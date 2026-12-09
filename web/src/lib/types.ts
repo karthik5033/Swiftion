@@ -182,7 +182,7 @@ export interface StoreSummary {
   name: string
   queue: number
   pickers: number
-  stock_alerts: number
+  stock_alerts: number | string[]
   riders_waiting: number
   orders_today: number
 }

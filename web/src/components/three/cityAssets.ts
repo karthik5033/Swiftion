@@ -1,5 +1,37 @@
 import * as THREE from 'three';
 
+export type CityStage = 0 | 1 | 2 | 3 | 4;
+
+export const CAMERA_TARGETS: Record<CityStage, { pos: [number, number, number]; look: [number, number, number] }> = {
+  0: { pos: [9.4, 8.6, 11.2], look: [0, 0.22, 0] },
+  1: { pos: [8.4, 8.8, 10.2], look: [-0.2, 0.35, 0.1] },
+  2: { pos: [8.8, 7.8, 9.6], look: [-0.25, 0.28, 0.1] },
+  3: { pos: [7.6, 9.6, 9.2], look: [0, 0.22, 0] },
+  4: { pos: [8.4, 7.6, 9.8], look: [0.35, 0.18, 0.55] },
+};
+
+const tempOffsetVec = new THREE.Vector3();
+
+export function getAspectAdjustedCamera(
+  basePos: [number, number, number],
+  look: [number, number, number],
+  width: number,
+  height: number,
+  out: THREE.Vector3,
+): void {
+  out.set(basePos[0], basePos[1], basePos[2]);
+  if (width <= 0 || height <= 0) return;
+  const aspect = width / height;
+  const halfTanV = Math.tan((30 * Math.PI) / 360);
+  const minDist = 5.35 / (halfTanV * Math.max(0.75, Math.min(aspect, 1.8)));
+  tempOffsetVec.set(basePos[0] - look[0], basePos[1] - look[1], basePos[2] - look[2]);
+  const baseDist = tempOffsetVec.length();
+  if (minDist > baseDist && baseDist > 0) {
+    tempOffsetVec.multiplyScalar(minDist / baseDist);
+    out.set(look[0] + tempOffsetVec.x, look[1] + tempOffsetVec.y, look[2] + tempOffsetVec.z);
+  }
+}
+
 export interface RouteMaterials {
   base: THREE.MeshStandardMaterial;
   loop: THREE.MeshStandardMaterial;
@@ -170,4 +202,14 @@ export function createRouteMaterials(textures: CityTextures): RouteMaterials {
       depthWrite: false,
     }),
   };
+}
+
+export function disposeCityResources(
+  geometries: THREE.BufferGeometry[],
+  materials: THREE.Material[],
+  textures: THREE.Texture[],
+): void {
+  geometries.forEach((g) => g.dispose());
+  materials.forEach((m) => m.dispose());
+  textures.forEach((t) => t.dispose());
 }

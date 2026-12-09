@@ -1,0 +1,241 @@
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import clsx from 'clsx'
+import type { AblationStep, Lever } from '../../lib/types'
+
+export interface AblationWaterfallProps {
+  steps: AblationStep[]
+  levers: Lever[]
+  height?: number
+  className?: string
+}
+
+type WaterfallKind = 'baseline' | 'lever' | 'swiftion'
+
+interface WaterfallRow {
+  id: string
+  label: string
+  description: string
+  base: number
+  delta: number
+  diff: number
+  avgMin: number
+  color: string
+  kind: WaterfallKind
+}
+
+interface TooltipPayloadEntry {
+  payload?: WaterfallRow
+}
+
+interface WaterfallTooltipProps {
+  active?: boolean
+  payload?: readonly TooltipPayloadEntry[]
+}
+
+const COLOR_GHOST = '#A7ADB3'
+const COLOR_TEAL = '#0F6E68'
+const COLOR_ROSE = '#B4402F'
+const COLOR_INK = '#1A1D21'
+
+function formatLeverFallback(id: string): string {
+  return id
+    .split('_')
+    .filter(Boolean)
+    .map((part, idx) => (idx === 0 ? part.charAt(0).toUpperCase() + part.slice(1) : part))
+    .join(' ')
+}
+
+function buildWaterfallRows(steps: AblationStep[], levers: Lever[]): WaterfallRow[] {
+  if (steps.length === 0) return []
+  const leverById = new Map(levers.map((item) => [item.id, item]))
+  const rows: WaterfallRow[] = []
+
+  const first = steps[0]
+  rows.push({
+    id: first.lever,
+    label: 'Baseline',
+    description: 'Standard nearest-store, single-order dispatch.',
+    base: 0,
+    delta: Number(first.avg_min.toFixed(2)),
+    diff: 0,
+    avgMin: first.avg_min,
+    color: COLOR_GHOST,
+    kind: 'baseline',
+  })
+
+  for (let i = 1; i < steps.length; i += 1) {
+    const prev = steps[i - 1]
+    const curr = steps[i]
+    const diff = curr.avg_min - prev.avg_min
+    const lowersTime = diff <= 0
+    const meta = leverById.get(curr.lever)
+
+    rows.push({
+      id: curr.lever,
+      label: meta?.name ?? formatLeverFallback(curr.lever),
+      description: meta?.description ?? '',
+      base: Number((lowersTime ? curr.avg_min : prev.avg_min).toFixed(2)),
+      delta: Number(Math.abs(diff).toFixed(2)),
+      diff: Number(diff.toFixed(2)),
+      avgMin: curr.avg_min,
+      color: lowersTime ? COLOR_TEAL : COLOR_ROSE,
+      kind: 'lever',
+    })
+  }
+
+  const last = steps[steps.length - 1]
+  rows.push({
+    id: 'swiftion_total',
+    label: 'Swiftion',
+    description: 'Full Swiftion fleet with all operational levers active.',
+    base: 0,
+    delta: Number(last.avg_min.toFixed(2)),
+    diff: Number((last.avg_min - first.avg_min).toFixed(2)),
+    avgMin: last.avg_min,
+    color: COLOR_INK,
+    kind: 'swiftion',
+  })
+
+  return rows
+}
+
+function WaterfallTooltip({ active, payload }: WaterfallTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null
+  const row = payload[0]?.payload
+  if (!row) return null
+
+  const diffSign = row.diff > 0 ? '+' : ''
+  const diffTone = row.diff <= 0 ? 'text-teal' : 'text-rose'
+
+  return (
+    <div className="max-w-[240px] rounded-control border border-line bg-paper px-3 py-2 text-xs shadow-soft">
+      <p className="font-medium text-ink">{row.label}</p>
+      {row.description ? (
+        <p className="mt-0.5 leading-snug text-slate">{row.description}</p>
+      ) : null}
+      <div className="mt-2 space-y-1 border-t border-line pt-1.5">
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-slate">Avg delivery</span>
+          <span className="tnum font-medium text-ink">{row.avgMin.toFixed(2)} min</span>
+        </div>
+        {row.kind === 'lever' ? (
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-slate">Step impact</span>
+            <span className={clsx('tnum font-medium', diffTone)}>
+              {diffSign}
+              {row.diff.toFixed(2)} min
+            </span>
+          </div>
+        ) : row.kind === 'swiftion' ? (
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-slate">Net vs baseline</span>
+            <span className={clsx('tnum font-medium', diffTone)}>
+              {diffSign}
+              {row.diff.toFixed(2)} min
+            </span>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+export function AblationWaterfall({
+  steps,
+  levers,
+  height = 300,
+  className,
+}: AblationWaterfallProps) {
+  const data = buildWaterfallRows(steps, levers)
+
+  if (data.length === 0) {
+    return (
+      <p className="py-8 text-sm text-slate">
+        No ablation steps returned for this simulation.
+      </p>
+    )
+  }
+
+  return (
+    <div className={clsx('tnum w-full', className)}>
+      <div className="mb-3 flex flex-wrap items-center gap-5 text-xs text-slate">
+        <span className="inline-flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-sm bg-ghost" aria-hidden="true" />
+          <span>Baseline avg</span>
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-sm bg-teal" aria-hidden="true" />
+          <span>Lowers delivery time</span>
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-sm bg-rose" aria-hidden="true" />
+          <span>Raises delivery time</span>
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-sm bg-ink" aria-hidden="true" />
+          <span className="font-medium text-ink">Swiftion total</span>
+        </span>
+      </div>
+
+      <div style={{ width: '100%', height }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={data}
+            barCategoryGap="22%"
+            margin={{ top: 10, right: 12, left: -12, bottom: 20 }}
+          >
+            <CartesianGrid stroke="#E3E5E1" strokeDasharray="3 3" vertical={false} />
+            <XAxis
+              dataKey="label"
+              interval={0}
+              angle={-22}
+              textAnchor="end"
+              height={72}
+              tick={{ fill: '#5B626B', fontSize: 11 }}
+              axisLine={{ stroke: '#E3E5E1' }}
+              tickLine={false}
+            />
+            <YAxis
+              tickFormatter={(v: number | string) => `${v}m`}
+              tick={{ fill: '#5B626B', fontSize: 12 }}
+              axisLine={false}
+              tickLine={false}
+              width={44}
+            />
+            <Tooltip
+              content={<WaterfallTooltip />}
+              cursor={{ fill: '#F5F6F4', fillOpacity: 0.7 }}
+            />
+            <Bar
+              dataKey="base"
+              stackId="waterfall"
+              fill="transparent"
+              tooltipType="none"
+              isAnimationActive={false}
+            />
+            <Bar
+              dataKey="delta"
+              stackId="waterfall"
+              radius={[3, 3, 3, 3]}
+              minPointSize={2}
+              maxBarSize={42}
+            >
+              {data.map((entry) => (
+                <Cell key={entry.id} fill={entry.color} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  )
+}

@@ -10,24 +10,24 @@ interface MetricSpec {
 
 const METRICS: MetricSpec[] = [
   {
-    target: 31,
+    target: 25,
     format: (v) => `−${Math.round(v)}%`,
-    label: 'average delivery time',
+    label: 'delivery time in monsoon peaks',
   },
   {
-    target: 21,
+    target: 53,
+    format: (v) => `−${Math.round(v)}%`,
+    label: 'when a store runs out of stock',
+  },
+  {
+    target: 46,
     format: (v) => `+${Math.round(v)} pts`,
-    label: 'on-time within 15 min',
+    label: 'on-time during stock-outs',
   },
   {
     target: 0,
     format: () => '0',
     label: 'speed or break violations',
-  },
-  {
-    target: 2,
-    format: (v) => `<${Math.max(1, Math.round(v))} s`,
-    label: 'per decision',
   },
 ];
 
@@ -94,7 +94,7 @@ export function Results() {
         </div>
 
         <p className="mt-10 text-sm text-faint max-w-[660px]">
-          Average over stress scenarios in the Bengaluru South simulation; normal days improve less.
+          Bengaluru South simulation, seed 7; a normal evening improves about 3%.
         </p>
       </div>
     </section>

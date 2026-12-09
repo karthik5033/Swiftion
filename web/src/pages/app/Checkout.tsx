@@ -1,20 +1,249 @@
-import { ShoppingBag } from 'lucide-react'
-import { EmptyState } from '../../components/ui'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AlertCircle, CheckCircle2, Info } from 'lucide-react'
+import { CheckoutPhone, type BasketItem } from '../../components/checkout/CheckoutPhone'
+import { ORDER_TIMELINE_STEPS } from '../../components/checkout/OrderConfirmation'
+import { Badge, Button, Card, Skeleton } from '../../components/ui'
+import { api, ApiError } from '../../lib/api'
+import { useSim } from '../../lib/sim-context'
+import type { EtaQuoteResponse } from '../../lib/types'
+
+const HSR_LAT = 12.912
+const HSR_LON = 77.641
+
+const INITIAL_BASKET: BasketItem[] = [
+  { id: 'milk', name: 'Nandini GoodLife Milk', pack: '500 ml', price: 28, qty: 1 },
+  { id: 'bread', name: 'Artisanal Sourdough', pack: '400 g', price: 75, qty: 1 },
+  { id: 'tomato', name: 'Farm Tomatoes', pack: '500 g', price: 32, qty: 1 },
+  { id: 'coffee', name: 'Filter Coffee Powder', pack: '200 g', price: 145, qty: 1 },
+]
+
+function splitExplanation(text: string): string[] {
+  return text
+    .split(/(?<=\.)\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+}
 
 export function Checkout() {
+  const { scenario } = useSim()
+
+  const [items, setItems] = useState<BasketItem[]>(INITIAL_BASKET)
+  const [gateMeet, setGateMeet] = useState(false)
+  const [greenSlot, setGreenSlot] = useState(false)
+  const [retryNonce, setRetryNonce] = useState(0)
+
+  const [quote, setQuote] = useState<EtaQuoteResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const [placed, setPlaced] = useState(false)
+  const [timelineStep, setTimelineStep] = useState(0)
+
+  const totalCount = useMemo(
+    () => Math.max(1, items.reduce((sum, item) => sum + item.qty, 0)),
+    [items],
+  )
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setError(null)
+
+    api
+      .etaQuote({
+        lat: HSR_LAT,
+        lon: HSR_LON,
+        items: totalCount,
+        gate_meet: gateMeet,
+        scenario,
+      })
+      .then((res) => {
+        if (!active) return
+        setQuote(res)
+        setLoading(false)
+      })
+      .catch((err: unknown) => {
+        if (!active) return
+        const msg =
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to fetch ETA quote from the backend.'
+        setError(msg)
+        setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [totalCount, gateMeet, scenario, retryNonce])
+
+  useEffect(() => {
+    if (!placed) {
+      setTimelineStep(0)
+      return
+    }
+    const timer = window.setInterval(() => {
+      setTimelineStep((prev) =>
+        prev < ORDER_TIMELINE_STEPS.length - 1 ? prev + 1 : prev,
+      )
+    }, 1800)
+    return () => {
+      window.clearInterval(timer)
+    }
+  }, [placed])
+
+  const handleAdjustQty = useCallback((id: string, delta: number) => {
+    setItems((prev) => {
+      const currentTotal = prev.reduce((sum, item) => sum + item.qty, 0)
+      return prev.map((item) => {
+        if (item.id !== id) return item
+        const nextQty = item.qty + delta
+        if (nextQty < 0) return item
+        if (delta < 0 && currentTotal <= 1) return item
+        return { ...item, qty: nextQty }
+      })
+    })
+  }, [])
+
+  const explanationLines = useMemo(() => {
+    if (!quote?.explanation) return []
+    return splitExplanation(quote.explanation)
+  }, [quote])
+
+  const slotOffset = greenSlot ? 4 : 0
+
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink">Checkout demo</h2>
+        <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink">
+          Checkout demo
+        </h2>
         <p className="text-sm text-slate">
-          Interactive customer checkout showing honest ETA windows and Gate-Meet narrowing.
+          Customer checkout view backed by live conformal ETA quotes and Gate-Meet society batching.
         </p>
       </header>
-      <EmptyState
-        icon={<ShoppingBag className="h-5 w-5" aria-hidden="true" />}
-        title="Checkout preview ready"
-        description="Configure a basket and drop pin to inspect live ETA quotes and Gate-Meet savings."
-      />
+
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex justify-center">
+          <CheckoutPhone
+            items={items}
+            onAdjustQty={handleAdjustQty}
+            gateMeet={gateMeet}
+            onToggleGateMeet={() => setGateMeet((prev) => !prev)}
+            greenSlot={greenSlot}
+            onToggleGreenSlot={() => setGreenSlot((prev) => !prev)}
+            quote={quote}
+            loading={loading}
+            error={error}
+            onRetry={() => setRetryNonce((n) => n + 1)}
+            placed={placed}
+            timelineStep={timelineStep}
+            onPlaceOrder={() => setPlaced(true)}
+            onResetOrder={() => setPlaced(false)}
+          />
+        </div>
+
+        <aside className="space-y-4">
+          <Card className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-semibold text-ink">Quote explanation</h3>
+              <Badge tone={gateMeet ? 'teal' : 'neutral'}>
+                {gateMeet ? 'Gate-Meet on' : 'Gate-Meet off'}
+              </Badge>
+            </div>
+
+            {loading && !quote ? (
+              <Skeleton lines={4} />
+            ) : error ? (
+              <div className="space-y-3 rounded-panel border border-rose/30 bg-rose/5 p-3.5">
+                <div className="flex items-center gap-2 text-sm font-medium text-rose">
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Quote unavailable</span>
+                </div>
+                <p className="text-xs text-slate">{error}</p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setRetryNonce((n) => n + 1)}
+                >
+                  Retry
+                </Button>
+              </div>
+            ) : quote ? (
+              <div className="space-y-4">
+                <dl className="grid grid-cols-2 gap-3 rounded-panel border border-line bg-mist/60 p-3 text-xs">
+                  <div>
+                    <dt className="text-slate">Assigned store</dt>
+                    <dd className="mt-0.5 font-semibold text-ink">{quote.store}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate">Promise window</dt>
+                    <dd className="tnum mt-0.5 font-semibold text-teal">
+                      {Math.round(quote.eta_lo) + slotOffset}–
+                      {Math.round(quote.eta_hi) + slotOffset} min
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate">Basket items</dt>
+                    <dd className="tnum mt-0.5 font-medium text-ink">{totalCount}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate">Target coverage</dt>
+                    <dd className="tnum mt-0.5 font-medium text-ink">{quote.coverage}%</dd>
+                  </div>
+                </dl>
+
+                <div className="space-y-2">
+                  <h4 className="text-xs font-semibold text-slate">
+                    Dispatch reasons from quote
+                  </h4>
+                  {explanationLines.length > 0 ? (
+                    <ul className="space-y-2">
+                      {explanationLines.map((line, index) => (
+                        <li
+                          key={index}
+                          className="flex items-start gap-2 text-sm leading-relaxed text-ink"
+                        >
+                          <CheckCircle2
+                            className="mt-1 h-3.5 w-3.5 shrink-0 text-teal"
+                            aria-hidden="true"
+                          />
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-slate">
+                      Assigned to the fastest store-to-gate path for HSR Layout, Sector 2.
+                    </p>
+                  )}
+                  <p className="text-xs text-slate">
+                    {gateMeet
+                      ? 'Gate-Meet trims apartment tower dwell from 4 min to 1 min, shifting and tightening the quoted window.'
+                      : 'Toggle Gate-Meet inside the phone to avoid tower lobby wait and watch the ETA window shrink.'}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+          </Card>
+
+          <Card tone="mist" className="space-y-2.5">
+            <div className="flex items-center gap-2">
+              <Info className="h-4 w-4 text-teal" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-ink">
+                How the window is computed
+              </h3>
+            </div>
+            <p className="text-xs leading-relaxed text-slate">
+              Swiftion predicts base prep, rider queue wait, monsoon-adjusted travel, and tower
+              handover time for your basket. Instead of guessing a single minute, it wraps that
+              estimate using online split-conformal prediction: it takes the 5th to 95th
+              percentile error residuals from the last 300 completed deliveries so 90% of real
+              orders arrive inside the quoted range.
+            </p>
+          </Card>
+        </aside>
+      </div>
     </div>
   )
 }

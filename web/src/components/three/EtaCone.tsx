@@ -64,7 +64,7 @@ function ConeModel({ narrow, reducedMotion }: { narrow: boolean; reducedMotion: 
         shadow-mapSize-width={512}
         shadow-mapSize-height={512}
       />
-      <Environment preset="city" environmentIntensity={0.22} />
+      <Environment preset="apartment" environmentIntensity={0.35} />
 
       <group ref={groupRef} position={[0, -0.55, 0]}>
         {/* Clean clay base */}
@@ -150,10 +150,15 @@ export default function EtaCone({ narrow, className = '' }: EtaConeProps) {
     <div ref={containerRef} className={`w-full h-full ${className}`} aria-hidden="true">
       <Canvas
         shadows
-        dpr={[1, 2]}
-        frameloop={reducedMotion || !inView ? 'demand' : 'always'}
+        dpr={[1, 1.75]}
+        frameloop={!inView ? 'never' : reducedMotion ? 'demand' : 'always'}
         camera={{ position: [2.8, 1.9, 3.6], fov: 30, near: 0.1, far: 30 }}
-        gl={{ antialias: true, alpha: true }}
+        gl={{
+          antialias: true,
+          alpha: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.05,
+        }}
         style={{ background: 'transparent' }}
       >
         <ConeModel narrow={narrow} reducedMotion={reducedMotion} />

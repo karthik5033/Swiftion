@@ -13,9 +13,9 @@ export function Hero() {
 
   return (
     <section className="relative overflow-hidden border-b border-line bg-paper">
-      <div className="max-w-[1200px] mx-auto px-6 pt-14 pb-16 lg:py-28">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center">
-          <div className="lg:col-span-6 relative z-10">
+      <div className="max-w-[1200px] mx-auto px-6 pt-12 pb-16 lg:py-24">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,45%)_minmax(0,55%)] gap-8 lg:gap-4 items-center">
+          <div className="relative z-10">
             <motion.h1
               initial={reducedMotion ? false : { opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
@@ -66,14 +66,14 @@ export function Hero() {
           </div>
 
           <motion.div
-            initial={reducedMotion ? false : { opacity: 0, y: 26 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.85, delay: 0.14, ease: easeCurve }}
-            className="lg:col-span-6 relative"
+            initial={reducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 1.2, ease: [0.33, 1, 0.68, 1] }}
+            className="relative w-full"
           >
-            <div className="h-[340px] sm:h-[420px] lg:h-[540px] lg:-mr-24 xl:-mr-36">
+            <div className="w-full h-[360px] sm:h-[440px] lg:h-[540px]">
               <Suspense fallback={<SceneSkeleton />}>
-                <CityScene stage={0} />
+                <CityScene stage={0} entrance />
               </Suspense>
             </div>
           </motion.div>

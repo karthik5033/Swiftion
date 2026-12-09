@@ -64,7 +64,7 @@ def parse(message: str) -> dict:
     changes = []
     levers = []
 
-    rain_m = re.search(r"\b(?:rain|monsoon|pour|pouring|downpour|storm|flood(?:ing)?)\b", lower)
+    rain_m = re.search(r"\b(?:rain\w*|monsoon|pour\w*|downpour|storm\w*|flood\w*)\b", lower)
     if rain_m:
         start = _nearest_time(times, rain_m.start(), 30)
         end = start + 60
@@ -91,7 +91,7 @@ def parse(message: str) -> dict:
         _add_lever(levers, "demand-aware repositioning")
         _add_lever(levers, "surge batching")
 
-    stock_m = re.search(r"\b(?:stock[\s-]?out|out\s+of\s+(?:milk|stock|bread|eggs|inventory)|ran\s+out)\b", lower)
+    stock_m = re.search(r"\b(?:stock[\s-]?out|out\s+of\s+(?:milk|stock|bread|eggs|inventory)|ran\s+out|runs?\s+out|running\s+out)\b", lower)
     if stock_m:
         store = _match_store(lower)
         start = _nearest_time(times, stock_m.start(), 30)

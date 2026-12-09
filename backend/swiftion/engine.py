@@ -338,6 +338,8 @@ class Sim:
         # adaptive mode: when orders outnumber free riders, batch harder to raise trip capacity
         surge = len(waiting) > len(free)
         cap, radius, extra = (4, 1.8, 8.0) if surge else (3, 1.2, 5.0)
+        # calm mode: plenty of free riders, so only batch drops in the same society (near-free time)
+        calm = len(free) >= 3 * len(waiting)
         by_store = {}
         for o in waiting:
             by_store.setdefault(o.store, []).append(o)
@@ -354,7 +356,7 @@ class Sim:
                         if len(group) >= cap:
                             break
                         same_soc = society and o.society == seed.society
-                        if (same_soc or geo.km(o.pos, seed.pos) <= radius) and self.ready_eta(o) <= ready + 3.0:
+                        if (same_soc or (not calm and geo.km(o.pos, seed.pos) <= radius)) and self.ready_eta(o) <= ready + 3.0:
                             group.append(o)
                     if len(group) > 1:
                         times = self.route(st.pos, group)
@@ -497,6 +499,9 @@ class Sim:
         if self.fleet == "swiftion" and "reposition" in self.levers:
             if abs(self.t % 10) > 1e-9:
                 return
+            online = [x for x in self.riders if not x.offline]
+            if sum(1 for x in online if x.free) > 0.6 * len(online):
+                return  # fleet mostly idle: every store already has riders, moving just burns km
             near = lambda s: sum(1 for x in self.riders if x.free and geo.km(x.pos, s.pos) < 0.8)
             score = lambda s: self.forecast(s.pos) / (near(s) + 1)
             here = min(fixed, key=lambda s: geo.km(r.pos, s.pos))

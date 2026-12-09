@@ -1,27 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Environment, Html } from '@react-three/drei';
-import { RouteMeshes, StoreMarkers } from './CityDioramaParts';
+import { ContactShadows, Html } from '@react-three/drei';
+import { DioramaLights, RouteMeshes, StoreMarkers, useCityResources, useIsDesktop } from './CityDioramaParts';
 import { buildCityLayout } from './cityData';
-import {
-  CAMERA_TARGETS,
-  createCityTextures,
-  createLakeGeometry,
-  createRiderPuckGeometry,
-  createRoundedHexPlinthGeometry,
-  createRouteMaterials,
-  disposeCityResources,
-  getAspectAdjustedCamera,
-} from './cityAssets';
+import { CAMERA_TARGETS, HEX_TILE_RADIUS, getAspectAdjustedCamera } from './cityAssets';
 import type { CityStage } from './cityAssets';
-import {
-  GHOST_COUNT,
-  PUCK_COUNT,
-  TRAIL_STEPS,
-  applyCityFrame,
-  populateStaticBuildings,
-} from './cityFrame';
+import { GHOST_COUNT, PUCK_COUNT, TRAIL_STEPS, applyCityFrame, populateStaticBuildings } from './cityFrame';
 import type { StageWeights } from './cityFrame';
 
 const tempTargetVec = new THREE.Vector3();
@@ -34,6 +19,8 @@ interface CityDioramaProps {
 
 export function CityDiorama({ stage, entrance, reducedMotion }: CityDioramaProps) {
   const layout = useMemo(() => buildCityLayout(), []);
+  const res = useCityResources(layout);
+  const isDesktop = useIsDesktop();
   const { camera, invalidate, size } = useThree();
 
   const rootRef = useRef<THREE.Group>(null);
@@ -41,47 +28,13 @@ export function CityDiorama({ stage, entrance, reducedMotion }: CityDioramaProps
   const demandPrismRef = useRef<THREE.InstancedMesh>(null);
   const bldgMeshRef = useRef<THREE.InstancedMesh>(null);
   const towerMeshRef = useRef<THREE.InstancedMesh>(null);
+  const treeMeshRef = useRef<THREE.InstancedMesh>(null);
   const puckMeshRef = useRef<THREE.InstancedMesh>(null);
   const puckDotMeshRef = useRef<THREE.InstancedMesh>(null);
+  const puckGlowMeshRef = useRef<THREE.InstancedMesh>(null);
   const trailMeshRef = useRef<THREE.InstancedMesh>(null);
   const ghostMeshRef = useRef<THREE.InstancedMesh>(null);
   const rainMeshRef = useRef<THREE.InstancedMesh>(null);
-
-  const plinthGeo = useMemo(() => createRoundedHexPlinthGeometry(), []);
-  const puckGeo = useMemo(() => createRiderPuckGeometry(0.07, 0.088), []);
-  const lakeGeo = useMemo(() => createLakeGeometry(), []);
-  const textures = useMemo(() => createCityTextures(), []);
-  const routeMaterials = useMemo(() => createRouteMaterials(textures), [textures]);
-
-  const bldgMaterial = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: '#FBFBF9', roughness: 0.8, metalness: 0 }),
-    [],
-  );
-
-  const plinthMaterials = useMemo(
-    () => [
-      new THREE.MeshStandardMaterial({ color: '#F2F3F0', roughness: 0.88, metalness: 0 }),
-      new THREE.MeshStandardMaterial({ color: '#EEF0EC', roughness: 0.88, metalness: 0 }),
-    ],
-    [],
-  );
-
-  const baseTubeGeos = useMemo(
-    () => layout.baseRoutes.map((c) => new THREE.TubeGeometry(c, 36, 0.035, 10, false)),
-    [layout],
-  );
-  const loopTubeGeos = useMemo(
-    () => layout.loopRoutes.map((c) => new THREE.TubeGeometry(c, 48, 0.035, 10, true)),
-    [layout],
-  );
-  const monsoonTubeGeos = useMemo(
-    () => layout.monsoonRoutes.map((c) => new THREE.TubeGeometry(c, 40, 0.035, 10, false)),
-    [layout],
-  );
-  const ghostTubeGeos = useMemo(
-    () => layout.ghostRoutes.map((c) => new THREE.TubeGeometry(c, 44, 0.025, 8, false)),
-    [layout],
-  );
 
   const weights = useRef<StageWeights>({
     forecast: 0,
@@ -96,17 +49,8 @@ export function CityDiorama({ stage, entrance, reducedMotion }: CityDioramaProps
     smoothPointerY: 0,
   });
 
-  useEffect(() => {
-    return () =>
-      disposeCityResources(
-        [plinthGeo, puckGeo, lakeGeo, ...baseTubeGeos, ...loopTubeGeos, ...monsoonTubeGeos, ...ghostTubeGeos],
-        [bldgMaterial, ...plinthMaterials, ...Object.values(routeMaterials)],
-        [textures.flowAlpha, textures.ghostAlpha],
-      );
-  }, [plinthGeo, puckGeo, lakeGeo, textures, bldgMaterial, plinthMaterials, routeMaterials, baseTubeGeos, loopTubeGeos, monsoonTubeGeos, ghostTubeGeos]);
-
   useLayoutEffect(() => {
-    populateStaticBuildings(layout, bldgMeshRef.current, towerMeshRef.current);
+    populateStaticBuildings(layout, bldgMeshRef.current, towerMeshRef.current, treeMeshRef.current);
   }, [layout]);
 
   const getRefs = () => ({
@@ -115,10 +59,11 @@ export function CityDiorama({ stage, entrance, reducedMotion }: CityDioramaProps
     demandPrismMesh: demandPrismRef.current,
     puckMesh: puckMeshRef.current,
     puckDotMesh: puckDotMeshRef.current,
+    puckGlowMesh: puckGlowMeshRef.current,
     trailMesh: trailMeshRef.current,
     ghostMesh: ghostMeshRef.current,
     rainMesh: rainMeshRef.current,
-    bldgMaterial,
+    bldgMaterial: res.bldgMaterial,
   });
 
   useLayoutEffect(() => {
@@ -129,11 +74,11 @@ export function CityDiorama({ stage, entrance, reducedMotion }: CityDioramaProps
       w.batch = stage === 3 ? 1 : 0;
       w.monsoon = stage === 4 ? 1 : 0;
       const target = CAMERA_TARGETS[stage];
-      getAspectAdjustedCamera(target.pos, target.look, size.width, size.height, w.camPos);
+      getAspectAdjustedCamera(target.pos, target.look, size.width, size.height, w.camPos, stage === 0);
       w.lookAt.set(...target.look);
       camera.position.copy(w.camPos);
       camera.lookAt(w.lookAt);
-      applyCityFrame(layout, getRefs(), routeMaterials, textures, w, 0, entrance, reducedMotion);
+      applyCityFrame(layout, getRefs(), res.routeMaterials, res.textures, w, 0, entrance, reducedMotion);
       invalidate();
     }
   });
@@ -157,7 +102,7 @@ export function CityDiorama({ stage, entrance, reducedMotion }: CityDioramaProps
     w.smoothPointerY = THREE.MathUtils.lerp(w.smoothPointerY, state.pointer.y, rate);
 
     const target = CAMERA_TARGETS[stage];
-    getAspectAdjustedCamera(target.pos, target.look, size.width, size.height, tempTargetVec);
+    getAspectAdjustedCamera(target.pos, target.look, size.width, size.height, tempTargetVec, stage === 0);
     w.camPos.lerp(tempTargetVec, rate * 0.78);
     tempTargetVec.set(...target.look);
     w.lookAt.lerp(tempTargetVec, rate * 0.78);
@@ -165,42 +110,27 @@ export function CityDiorama({ stage, entrance, reducedMotion }: CityDioramaProps
     camera.position.copy(w.camPos);
     camera.lookAt(w.lookAt);
 
-    applyCityFrame(layout, getRefs(), routeMaterials, textures, w, dt, entrance, false);
+    applyCityFrame(layout, getRefs(), res.routeMaterials, res.textures, w, dt, entrance, false);
   });
 
   return (
     <>
-      <ambientLight intensity={0.35} color="#FFFFFF" />
-      <directionalLight
-        position={[7, 11, 6]}
-        intensity={1.45}
-        color="#FFF4E6"
-        castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
-        shadow-radius={3.5}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
-        shadow-camera-near={1}
-        shadow-camera-far={28}
-        shadow-camera-left={-6}
-        shadow-camera-right={6}
-        shadow-camera-top={6}
-        shadow-camera-bottom={-6}
-      />
-      <directionalLight position={[-7, 5, -5]} intensity={0.42} color="#E6F0FF" />
-      <Environment preset="apartment" environmentIntensity={0.35} />
+      <DioramaLights />
 
       <group ref={rootRef}>
-        <mesh geometry={plinthGeo} material={plinthMaterials} receiveShadow castShadow />
+        <mesh geometry={res.plinthGeo} material={res.plinthMaterials} receiveShadow castShadow />
+
+        <mesh geometry={res.roadRingGeo} position={[0, 0.004, 0]} receiveShadow>
+          <meshStandardMaterial color="#E2E4DF" roughness={0.88} metalness={0} />
+        </mesh>
 
         <instancedMesh ref={hexMeshRef} args={[undefined, undefined, layout.hexes.length]} receiveShadow castShadow>
-          <cylinderGeometry args={[0.226, 0.226, 1, 6]} />
+          <cylinderGeometry args={[HEX_TILE_RADIUS, HEX_TILE_RADIUS, 1, 6]} />
           <meshStandardMaterial color="#FFFFFF" roughness={0.85} metalness={0} />
         </instancedMesh>
 
         <instancedMesh ref={demandPrismRef} args={[undefined, undefined, layout.hexes.length]}>
-          <cylinderGeometry args={[0.205, 0.205, 1, 6]} />
+          <cylinderGeometry args={[0.21, 0.21, 1, 6]} />
           <meshStandardMaterial
             color="#0F6E68"
             emissive="#0F6E68"
@@ -213,17 +143,21 @@ export function CityDiorama({ stage, entrance, reducedMotion }: CityDioramaProps
         </instancedMesh>
 
         <mesh
-          geometry={lakeGeo}
-          position={[layout.lakeCenter[0], 0.135, layout.lakeCenter[1]]}
+          geometry={res.lakeGeo}
+          position={[layout.lakeCenter[0], 0.022, layout.lakeCenter[1]]}
           receiveShadow
         >
           <meshStandardMaterial color="#DCE6EA" roughness={0.3} metalness={0} />
         </mesh>
 
+        <instancedMesh ref={treeMeshRef} args={[res.treeGeo, undefined, layout.trees.length]} castShadow receiveShadow>
+          <meshStandardMaterial color="#CFE0D5" roughness={0.85} metalness={0} />
+        </instancedMesh>
+
         <instancedMesh
           ref={bldgMeshRef}
           args={[undefined, undefined, layout.buildings.length]}
-          material={bldgMaterial}
+          material={res.bldgMaterial}
           castShadow
           receiveShadow
         >
@@ -233,34 +167,45 @@ export function CityDiorama({ stage, entrance, reducedMotion }: CityDioramaProps
         <instancedMesh
           ref={towerMeshRef}
           args={[undefined, undefined, layout.towers.length]}
-          material={bldgMaterial}
+          material={res.bldgMaterial}
           castShadow
           receiveShadow
         >
-          <boxGeometry args={[1, 1, 1]} />
+          <cylinderGeometry args={[0.58, 0.58, 1, 6]} />
         </instancedMesh>
 
-        <StoreMarkers stores={layout.stores} />
+        <StoreMarkers stores={layout.stores} isDesktop={isDesktop} />
 
         <RouteMeshes
-          baseTubeGeos={baseTubeGeos}
-          loopTubeGeos={loopTubeGeos}
-          monsoonTubeGeos={monsoonTubeGeos}
-          ghostTubeGeos={ghostTubeGeos}
-          routeMaterials={routeMaterials}
+          baseTubeGeos={res.baseTubeGeos}
+          loopTubeGeos={res.loopTubeGeos}
+          monsoonTubeGeos={res.monsoonTubeGeos}
+          ghostTubeGeos={res.ghostTubeGeos}
+          routeMaterials={res.routeMaterials}
         />
 
-        <instancedMesh ref={puckMeshRef} args={[puckGeo, undefined, PUCK_COUNT]} castShadow>
+        <instancedMesh ref={puckGlowMeshRef} args={[undefined, undefined, PUCK_COUNT]}>
+          <circleGeometry args={[0.17, 24]} />
+          <meshBasicMaterial
+            color="#0F6E68"
+            transparent
+            opacity={0.25}
+            blending={THREE.NormalBlending}
+            depthWrite={false}
+          />
+        </instancedMesh>
+
+        <instancedMesh ref={puckMeshRef} args={[res.puckGeo, undefined, PUCK_COUNT]} castShadow>
           <meshStandardMaterial color="#0F6E68" emissive="#0F6E68" emissiveIntensity={0.28} roughness={0.35} />
         </instancedMesh>
 
         <instancedMesh ref={puckDotMeshRef} args={[undefined, undefined, PUCK_COUNT]}>
-          <cylinderGeometry args={[0.026, 0.026, 0.012, 14]} />
+          <cylinderGeometry args={[0.034, 0.034, 0.014, 14]} />
           <meshStandardMaterial color="#FFFFFF" roughness={0.25} />
         </instancedMesh>
 
         <instancedMesh ref={trailMeshRef} args={[undefined, undefined, PUCK_COUNT * TRAIL_STEPS]}>
-          <sphereGeometry args={[0.04, 10, 10]} />
+          <sphereGeometry args={[0.052, 10, 10]} />
           <meshStandardMaterial
             color="#0F6E68"
             emissive="#0F6E68"
@@ -271,7 +216,7 @@ export function CityDiorama({ stage, entrance, reducedMotion }: CityDioramaProps
           />
         </instancedMesh>
 
-        <instancedMesh ref={ghostMeshRef} args={[puckGeo, undefined, GHOST_COUNT]}>
+        <instancedMesh ref={ghostMeshRef} args={[res.puckGeo, undefined, GHOST_COUNT]}>
           <meshStandardMaterial color="#A7ADB3" transparent opacity={0.4} roughness={0.65} depthWrite={false} />
         </instancedMesh>
 
@@ -281,7 +226,7 @@ export function CityDiorama({ stage, entrance, reducedMotion }: CityDioramaProps
         </instancedMesh>
 
         {stage === 4 && (
-          <Html position={[layout.floodCenter[0], 0.56, layout.floodCenter[1]]} center zIndexRange={[10, 0]}>
+          <Html position={[layout.floodCenter[0], 0.42, layout.floodCenter[1]]} center zIndexRange={[10, 0]}>
             <div className="pointer-events-none select-none whitespace-nowrap rounded-full bg-paper/95 border border-line px-2.5 py-1 text-[11px] font-medium text-ink shadow-soft flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-amber shrink-0" />
               <span>Silk Board flooded</span>

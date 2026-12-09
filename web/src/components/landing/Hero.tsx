@@ -13,8 +13,8 @@ export function Hero() {
 
   return (
     <section className="relative overflow-hidden border-b border-line bg-paper">
-      <div className="max-w-[1200px] mx-auto px-6 pt-12 pb-16 lg:py-24">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,45%)_minmax(0,55%)] gap-8 lg:gap-4 items-center">
+      <div className="max-w-[1200px] mx-auto px-6 pt-12 pb-16 lg:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,43%)_minmax(0,57%)] gap-8 lg:gap-4 items-center">
           <div className="relative z-10">
             <motion.h1
               initial={reducedMotion ? false : { opacity: 0, y: 18 }}

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CityLayout } from './cityData';
+import { HERO_HEX_TOP, ROUTE_Y } from './cityAssets';
 import type { CityTextures, RouteMaterials } from './cityAssets';
 
 export interface StageWeights {
@@ -21,6 +22,7 @@ export interface DioramaRefs {
   demandPrismMesh: THREE.InstancedMesh | null;
   puckMesh: THREE.InstancedMesh | null;
   puckDotMesh: THREE.InstancedMesh | null;
+  puckGlowMesh: THREE.InstancedMesh | null;
   trailMesh: THREE.InstancedMesh | null;
   ghostMesh: THREE.InstancedMesh | null;
   rainMesh: THREE.InstancedMesh | null;
@@ -31,9 +33,10 @@ export const PUCK_COUNT = 14;
 export const GHOST_COUNT = 6;
 export const TRAIL_STEPS = 5;
 
-const HEX_A = new THREE.Color('#F4F5F2');
-const HEX_B = new THREE.Color('#F0F2EE');
-const HEX_AO = new THREE.Color('#E3E6E0');
+const STREET_A = new THREE.Color('#F8F9F7');
+const STREET_B = new THREE.Color('#F5F6F3');
+const BLOCK_A = new THREE.Color('#ECEEE9');
+const BLOCK_B = new THREE.Color('#E8EAE4');
 const HEX_DIM = new THREE.Color('#E2E4DF');
 const LAKE_COLOR = new THREE.Color('#DCE6EA');
 const AMBER_COLOR = new THREE.Color('#B7791F');
@@ -41,7 +44,6 @@ const BLDG_BASE = new THREE.Color('#FBFBF9');
 const BLDG_DIM = new THREE.Color('#E5E7E3');
 
 const MAX_TILT_RAD = THREE.MathUtils.degToRad(4);
-const HERO_HEX_TOP = 0.19;
 
 const dummy = new THREE.Object3D();
 const tempColor = new THREE.Color();
@@ -52,6 +54,7 @@ export function populateStaticBuildings(
   layout: CityLayout,
   bldgMesh: THREE.InstancedMesh | null,
   towerMesh: THREE.InstancedMesh | null,
+  treeMesh: THREE.InstancedMesh | null = null,
 ): void {
   if (bldgMesh) {
     layout.buildings.forEach((b, i) => {
@@ -73,6 +76,17 @@ export function populateStaticBuildings(
       towerMesh.setMatrixAt(i, dummy.matrix);
     });
     towerMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  if (treeMesh) {
+    layout.trees.forEach((tr, i) => {
+      dummy.position.set(tr.x, HERO_HEX_TOP, tr.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(tr.scale, tr.scale, tr.scale);
+      dummy.updateMatrix();
+      treeMesh.setMatrixAt(i, dummy.matrix);
+    });
+    treeMesh.instanceMatrix.needsUpdate = true;
   }
 }
 
@@ -109,7 +123,7 @@ function samplePuckPosition(
 
     repoVec.set(
       THREE.MathUtils.lerp(store.x, targetX, eased),
-      0.235 + arcLift,
+      ROUTE_Y + arcLift,
       THREE.MathUtils.lerp(store.z, targetZ, eased),
     );
     out.lerp(repoVec, w.reposition);
@@ -153,18 +167,16 @@ export function applyCityFrame(
       let yCenter = HERO_HEX_TOP / 2;
 
       if (hex.isLake) {
-        height = 0.09;
-        yCenter = 0.045;
+        height = 0.015;
+        yCenter = 0.0075;
         tempColor.copy(LAKE_COLOR);
       } else if (hex.isFlood) {
-        height = THREE.MathUtils.lerp(HERO_HEX_TOP, 0.04, w.monsoon);
+        height = THREE.MathUtils.lerp(HERO_HEX_TOP, 0.012, w.monsoon);
         yCenter = height / 2;
-        tempColor.copy(hex.isAlt ? HEX_A : HEX_B).lerp(AMBER_COLOR, w.monsoon * 0.92);
+        tempColor.copy(hex.isAlt ? STREET_A : STREET_B).lerp(AMBER_COLOR, w.monsoon * 0.92);
       } else {
-        tempColor.copy(hex.isAlt ? HEX_A : HEX_B);
-        if (hex.hasBuilding || hex.isStore) {
-          tempColor.lerp(HEX_AO, 0.35);
-        }
+        const isBlockTile = hex.isBlock || hex.isStore;
+        tempColor.copy(isBlockTile ? (hex.isAlt ? BLOCK_A : BLOCK_B) : hex.isAlt ? STREET_A : STREET_B);
         if (w.forecast > 0.01 && hex.demand <= 0.32) {
           tempColor.lerp(HEX_DIM, w.forecast * 0.72);
         }
@@ -213,17 +225,24 @@ export function applyCityFrame(
   if (refs.puckMesh && refs.puckDotMesh) {
     for (let i = 0; i < PUCK_COUNT; i++) {
       samplePuckPosition(i, w.clock, layout, w, tempVec);
-
-      dummy.position.set(tempVec.x, tempVec.y - 0.025, tempVec.z);
+      const puckBaseY = tempVec.y - 0.04;
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
+
+      dummy.position.set(tempVec.x, puckBaseY, tempVec.z);
       dummy.updateMatrix();
       refs.puckMesh.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(tempVec.x, tempVec.y + 0.064, tempVec.z);
-      dummy.scale.set(1, 1, 1);
+      dummy.position.set(tempVec.x, puckBaseY + 0.115, tempVec.z);
       dummy.updateMatrix();
       refs.puckDotMesh.setMatrixAt(i, dummy.matrix);
+
+      if (refs.puckGlowMesh) {
+        dummy.position.set(tempVec.x, Math.max(HERO_HEX_TOP + 0.005, puckBaseY), tempVec.z);
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.updateMatrix();
+        refs.puckGlowMesh.setMatrixAt(i, dummy.matrix);
+      }
 
       if (refs.trailMesh) {
         for (let k = 0; k < TRAIL_STEPS; k++) {
@@ -234,7 +253,8 @@ export function applyCityFrame(
           } else {
             samplePuckPosition(i, w.clock - (k + 1) * 0.11, layout, w, tempVec);
             const s = (1 - k * 0.16) * w.reposition;
-            dummy.position.set(tempVec.x, tempVec.y + 0.012, tempVec.z);
+            dummy.position.set(tempVec.x, tempVec.y + 0.014, tempVec.z);
+            dummy.rotation.set(0, 0, 0);
             dummy.scale.set(s, s * 0.55, s);
           }
           dummy.updateMatrix();
@@ -244,6 +264,7 @@ export function applyCityFrame(
     }
     refs.puckMesh.instanceMatrix.needsUpdate = true;
     refs.puckDotMesh.instanceMatrix.needsUpdate = true;
+    if (refs.puckGlowMesh) refs.puckGlowMesh.instanceMatrix.needsUpdate = true;
     if (refs.trailMesh) refs.trailMesh.instanceMatrix.needsUpdate = true;
   }
 
@@ -252,9 +273,9 @@ export function applyCityFrame(
       const curve = layout.ghostRoutes[i % layout.ghostRoutes.length];
       const progress = (((w.clock * 0.08 + i / GHOST_COUNT) % 1) + 1) % 1;
       curve.getPointAt(progress, tempVec);
-      dummy.position.set(tempVec.x, tempVec.y - 0.022, tempVec.z);
+      dummy.position.set(tempVec.x, tempVec.y - 0.03, tempVec.z);
       dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(0.92, 0.9, 0.92);
+      dummy.scale.set(0.84, 0.82, 0.84);
       dummy.updateMatrix();
       refs.ghostMesh.setMatrixAt(i, dummy.matrix);
     }

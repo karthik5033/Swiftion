@@ -1,0 +1,7 @@
+Task W13: polish the Live control room and Analytics. Only edit web/src/components/map/*, web/src/pages/app/Live.tsx, web/src/pages/app/Analytics.tsx and chart components they use. Read them first.
+1) Live map: keep a short position history per Swiftion rider (last 12 frames) and draw it with deck.gl PathLayer as a fading teal trail (width 3px, opacity .35), baseline ghosts get a grey trail at opacity .15 when shown. Riders with status 'delivering' get a thin line from rider to its order's location if an order with the same store is out (skip if not derivable; do not invent data).
+2) Store markers: show a small queue bar (deck.gl ColumnLayer or a TextLayer badge) above each store with the live queue number; amber when queue > 6.
+3) Add a compact legend card (bottom-left above KPI strip): Swiftion rider, Baseline rider, Order, Store, Flood spot.
+4) Add a 'Follow scenario clock' line: simulated time + a progress bar of the 17:30–21:15 window.
+5) Analytics waterfall: set the Y axis domain to [floor(min*0.9), ceil(max*1.05)] instead of starting at 0 so lever deltas are visible; label each bar with its delta (e.g. '−1.4 min') on top; keep colours.
+Verify carefully by reading your code: types correct, imports exist. When done reply with one line per file changed, nothing else.

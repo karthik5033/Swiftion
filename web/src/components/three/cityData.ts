@@ -122,7 +122,7 @@ export function buildCityLayout(): CityLayout {
 
   const hexes: HexTileData[] = [];
   const blockCandidates: { hexIdx: number; zone: number; x: number; z: number }[] = [];
-  const shoreCandidates: { x: number; z: number; dist: number }[] = [];
+  const shoreCandidates: { x: number; z: number }[] = [];
 
   let idx = 0;
   for (let q = -gridRadius; q <= gridRadius; q++) {
@@ -165,7 +165,7 @@ export function buildCityLayout(): CityLayout {
       if (isBlock) {
         blockCandidates.push({ hexIdx, zone: getZoneIndex(q, r), x, z });
       } else if (!isLake && !isFlood && !isStore && !isStreet && dLake >= 0.84 && dLake <= 1.32 && ring <= 9) {
-        shoreCandidates.push({ x, z, dist: dLake });
+        shoreCandidates.push({ x, z });
       }
     }
   }

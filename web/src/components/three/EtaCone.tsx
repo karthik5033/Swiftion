@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Environment } from '@react-three/drei';
+import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import { useReducedMotion } from './useReducedMotion';
 
 interface EtaConeProps {
@@ -64,7 +64,11 @@ function ConeModel({ narrow, reducedMotion }: { narrow: boolean; reducedMotion: 
         shadow-mapSize-width={512}
         shadow-mapSize-height={512}
       />
-      <Environment preset="apartment" environmentIntensity={0.35} />
+      {/* local light rig: no remote HDR download, works offline */}
+      <Environment resolution={64} environmentIntensity={0.35}>
+        <Lightformer intensity={2} position={[0, 6, -4]} scale={[12, 6, 1]} />
+        <Lightformer intensity={0.8} color="#E6F0FF" position={[-6, 3, 4]} scale={[6, 6, 1]} />
+      </Environment>
 
       <group ref={groupRef} position={[0, -0.55, 0]}>
         {/* Clean clay base */}

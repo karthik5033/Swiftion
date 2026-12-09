@@ -14,6 +14,6 @@ Mark `[x]` when merged and verified.
 - [x] W10_states — loading/empty/error states, 404 page, toasts, keyboard focus pass
 - [ ] Claude — engine upgrades: tune normal-day gains, ETA coverage under overload, PyVRP-style 2-opt route improvement
 - [ ] W11_login_shell_polish — login right panel with live 3D mini-diorama + real stats from /api/sim/compare; shell polish (sidebar groups, active scenario chip, command-k style search)
-- [ ] W12_diorama_refine — flat hex slabs, real building footprints, closer framing, store labels (running)
+- [x] W12_diorama_refine — flat hex slabs, real building footprints, closer framing, store labels (running)
 - [ ] W13_live_polish — Live page: route lines for active Swiftion trips (PathLayer), rider trails (TripsLayer), store queue bars, waterfall y-axis zoomed to data range on Analytics
 - [ ] W14_mobile_pass — every page at 375px and 768px: fix overflow, stack layouts, sidebar drawer

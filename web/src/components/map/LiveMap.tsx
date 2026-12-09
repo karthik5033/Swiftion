@@ -1,20 +1,25 @@
 import { useCallback, useMemo } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import DeckGL from '@deck.gl/react'
-import { ScatterplotLayer, TextLayer } from '@deck.gl/layers'
+import { LineLayer, PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
 import type { PickingInfo } from '@deck.gl/core'
 import Map from 'react-map-gl/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { FloodSpot, LiveOrder, LiveRider } from '../../lib/types'
 import {
+  GHOST_RGB,
   INITIAL_VIEW_STATE,
   MAP_STYLE,
   RGBA,
+  TEAL_RGB,
   orderFillColor,
   orderStrokeColor,
   riderFillColor,
   statusLabel,
+  trailColors,
+  type DeliveryLink,
   type MergedStore,
+  type RiderTrail,
   type SelectedEntity,
 } from './live-utils'
 
@@ -24,6 +29,9 @@ export interface LiveMapProps {
   orders: LiveOrder[]
   swiftionRiders: LiveRider[]
   baselineRiders: LiveRider[]
+  swiftionTrails?: RiderTrail[]
+  baselineTrails?: RiderTrail[]
+  deliveryLinks?: DeliveryLink[]
   showSwiftion: boolean
   showBaseline: boolean
   onSelectEntity: (entity: SelectedEntity) => void
@@ -46,6 +54,9 @@ export function LiveMap({
   orders,
   swiftionRiders,
   baselineRiders,
+  swiftionTrails = [],
+  baselineTrails = [],
+  deliveryLinks = [],
   showSwiftion,
   showBaseline,
   onSelectEntity,
@@ -92,7 +103,7 @@ export function LiveMap({
       }
     }
 
-    if (layerId === 'stores' || layerId === 'store-labels') {
+    if (layerId === 'stores' || layerId === 'store-labels' || layerId === 'store-queues') {
       const s = info.object as MergedStore
       const alerts = Array.isArray(s.stock_alerts)
         ? s.stock_alerts.length
@@ -129,6 +140,43 @@ export function LiveMap({
         getFillColor: RGBA.amberFill,
         getLineColor: RGBA.amberStroke,
         getLineWidth: 1,
+      }),
+      new PathLayer<RiderTrail>({
+        id: 'baseline-trails',
+        data: baselineTrails,
+        visible: showBaseline,
+        pickable: false,
+        widthUnits: 'pixels',
+        getWidth: 3,
+        capRounded: true,
+        jointRounded: true,
+        opacity: 0.15,
+        getPath: (d) => d.path,
+        getColor: (d) => trailColors(d.path.length, GHOST_RGB),
+      }),
+      new PathLayer<RiderTrail>({
+        id: 'swiftion-trails',
+        data: swiftionTrails,
+        visible: showSwiftion,
+        pickable: false,
+        widthUnits: 'pixels',
+        getWidth: 3,
+        capRounded: true,
+        jointRounded: true,
+        opacity: 0.35,
+        getPath: (d) => d.path,
+        getColor: (d) => trailColors(d.path.length, TEAL_RGB),
+      }),
+      new LineLayer<DeliveryLink>({
+        id: 'delivering-links',
+        data: deliveryLinks,
+        visible: showSwiftion,
+        pickable: false,
+        widthUnits: 'pixels',
+        getWidth: 1.5,
+        getSourcePosition: (d) => d.from,
+        getTargetPosition: (d) => d.to,
+        getColor: RGBA.deliveringLine,
       }),
       new ScatterplotLayer<LiveOrder>({
         id: 'orders',
@@ -212,9 +260,36 @@ export function LiveMap({
         backgroundPadding: [6, 3],
         backgroundBorderRadius: 4,
       }),
+      new TextLayer<MergedStore>({
+        id: 'store-queues',
+        data: stores,
+        pickable: true,
+        characterSet: 'auto',
+        fontFamily: "'Instrument Sans Variable', system-ui, sans-serif",
+        fontWeight: 600,
+        sizeUnits: 'pixels',
+        getPosition: (d) => [d.lon, d.lat],
+        getText: (d) => `Queue ${d.queue}`,
+        getColor: (d) => (d.queue > 6 ? RGBA.amberBadgeText : RGBA.slate),
+        getSize: 11,
+        getTextAnchor: 'middle',
+        getAlignmentBaseline: 'bottom',
+        getPixelOffset: [0, -38],
+        background: true,
+        getBackgroundColor: (d) =>
+          d.queue > 6 ? RGBA.amberBadgeBg : RGBA.whiteSoft,
+        getBorderColor: (d) =>
+          d.queue > 6 ? RGBA.amberBadgeBorder : RGBA.line,
+        getBorderWidth: 1,
+        backgroundPadding: [5, 2],
+        backgroundBorderRadius: 4,
+      }),
     ],
     [
       floodSpots,
+      baselineTrails,
+      swiftionTrails,
+      deliveryLinks,
       orders,
       baselineRiders,
       swiftionRiders,

@@ -4,11 +4,18 @@ import { ChaosPanel } from '../../components/map/ChaosPanel'
 import { KpiStrip } from '../../components/map/KpiStrip'
 import { LiveControlsPanel } from '../../components/map/LiveControlsPanel'
 import { LiveMap } from '../../components/map/LiveMap'
+import { MapLegend } from '../../components/map/MapLegend'
 import { WhyDrawer } from '../../components/map/WhyDrawer'
 import {
+  buildDeliveryLinks,
+  buildRiderTrails,
   formatSimClock,
   mergeStores,
+  updatePositionHistory,
+  updateRiderLastStores,
   type ChaosEvent,
+  type RiderLastStoreMap,
+  type RiderPositionHistory,
   type SelectedEntity,
 } from '../../components/map/live-utils'
 import { Button, EmptyState, useToast } from '../../components/ui'
@@ -36,6 +43,9 @@ export function Live() {
 
   const [swiftionFrame, setSwiftionFrame] = useState<LiveTick | null>(null)
   const [baselineFrame, setBaselineFrame] = useState<LiveTick | null>(null)
+  const [swiftionHistory, setSwiftionHistory] = useState<RiderPositionHistory>({})
+  const [baselineHistory, setBaselineHistory] = useState<RiderPositionHistory>({})
+  const [riderLastStores, setRiderLastStores] = useState<RiderLastStoreMap>({})
   const [chaosEvents, setChaosEvents] = useState<ChaosEvent[]>([])
   const [selected, setSelected] = useState<SelectedEntity | null>(null)
 
@@ -59,6 +69,9 @@ export function Live() {
   useEffect(() => {
     setSwiftionFrame(null)
     setBaselineFrame(null)
+    setSwiftionHistory({})
+    setBaselineHistory({})
+    setRiderLastStores({})
     setChaosEvents([])
     setSelected(null)
     setSocketError(false)
@@ -99,8 +112,13 @@ export function Live() {
         receivedFrame = true
         if (frame.fleet === 'swiftion') {
           setSwiftionFrame(frame)
+          setSwiftionHistory((prev) => updatePositionHistory(prev, frame.riders))
+          setRiderLastStores((prev) =>
+            updateRiderLastStores(prev, frame.riders, frame.stores),
+          )
         } else if (frame.fleet === 'baseline') {
           setBaselineFrame(frame)
+          setBaselineHistory((prev) => updatePositionHistory(prev, frame.riders))
         }
       } catch {
         // Ignore malformed WebSocket frames
@@ -177,6 +195,26 @@ export function Live() {
     [meta?.stores, swiftionFrame?.stores],
   )
 
+  const swiftionTrails = useMemo(
+    () => buildRiderTrails(swiftionHistory, swiftionFrame?.riders ?? []),
+    [swiftionHistory, swiftionFrame?.riders],
+  )
+
+  const baselineTrails = useMemo(
+    () => buildRiderTrails(baselineHistory, baselineFrame?.riders ?? []),
+    [baselineHistory, baselineFrame?.riders],
+  )
+
+  const deliveryLinks = useMemo(
+    () =>
+      buildDeliveryLinks(
+        swiftionFrame?.riders ?? [],
+        swiftionFrame?.orders ?? [],
+        riderLastStores,
+      ),
+    [swiftionFrame?.riders, swiftionFrame?.orders, riderLastStores],
+  )
+
   const latestSelectedRider = useMemo(() => {
     if (selected?.kind !== 'rider') return undefined
     return swiftionFrame?.riders.find((r) => r.id === selected.rider.id)
@@ -195,6 +233,9 @@ export function Live() {
         orders={swiftionFrame?.orders ?? []}
         swiftionRiders={swiftionFrame?.riders ?? []}
         baselineRiders={baselineFrame?.riders ?? []}
+        swiftionTrails={swiftionTrails}
+        baselineTrails={baselineTrails}
+        deliveryLinks={deliveryLinks}
         showSwiftion={showSwiftion}
         showBaseline={showBaseline}
         onSelectEntity={setSelected}
@@ -225,7 +266,12 @@ export function Live() {
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex justify-center">
+      <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex flex-col items-center gap-2.5">
+        <div className="flex w-full max-w-[1040px] justify-start">
+          <div className="pointer-events-auto">
+            <MapLegend />
+          </div>
+        </div>
         <div className="pointer-events-auto w-full max-w-[1040px]">
           <KpiStrip
             swiftionKpi={swiftionFrame?.kpi ?? null}

@@ -3,6 +3,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -28,6 +29,7 @@ interface WaterfallRow {
   delta: number
   diff: number
   avgMin: number
+  barLabel: string
   color: string
   kind: WaterfallKind
 }
@@ -54,7 +56,32 @@ function formatLeverFallback(id: string): string {
     .join(' ')
 }
 
-function buildWaterfallRows(steps: AblationStep[], levers: Lever[]): WaterfallRow[] {
+function formatDeltaLabel(diff: number): string {
+  const rounded = Number(diff.toFixed(1))
+  if (rounded === 0) return '0.0 min'
+  const sign = rounded < 0 ? '−' : '+'
+  return `${sign}${Math.abs(rounded).toFixed(1)} min`
+}
+
+function computeYAxisDomain(steps: AblationStep[]): [number, number] {
+  if (steps.length === 0) return [0, 1]
+  let minAvg = steps[0].avg_min
+  let maxAvg = steps[0].avg_min
+  for (let i = 1; i < steps.length; i += 1) {
+    const val = steps[i].avg_min
+    if (val < minAvg) minAvg = val
+    if (val > maxAvg) maxAvg = val
+  }
+  const yMin = Math.floor(minAvg * 0.9)
+  const yMax = Math.max(yMin + 1, Math.ceil(maxAvg * 1.05))
+  return [yMin, yMax]
+}
+
+function buildWaterfallRows(
+  steps: AblationStep[],
+  levers: Lever[],
+  yMin: number,
+): WaterfallRow[] {
   if (steps.length === 0) return []
   const leverById = new Map(levers.map((item) => [item.id, item]))
   const rows: WaterfallRow[] = []
@@ -64,10 +91,11 @@ function buildWaterfallRows(steps: AblationStep[], levers: Lever[]): WaterfallRo
     id: first.lever,
     label: 'Baseline',
     description: 'Standard nearest-store, single-order dispatch.',
-    base: 0,
-    delta: Number(first.avg_min.toFixed(2)),
+    base: yMin,
+    delta: Number(Math.max(0, first.avg_min - yMin).toFixed(2)),
     diff: 0,
     avgMin: first.avg_min,
+    barLabel: `${first.avg_min.toFixed(1)} min`,
     color: COLOR_GHOST,
     kind: 'baseline',
   })
@@ -87,6 +115,7 @@ function buildWaterfallRows(steps: AblationStep[], levers: Lever[]): WaterfallRo
       delta: Number(Math.abs(diff).toFixed(2)),
       diff: Number(diff.toFixed(2)),
       avgMin: curr.avg_min,
+      barLabel: formatDeltaLabel(diff),
       color: lowersTime ? COLOR_TEAL : COLOR_ROSE,
       kind: 'lever',
     })
@@ -97,10 +126,11 @@ function buildWaterfallRows(steps: AblationStep[], levers: Lever[]): WaterfallRo
     id: 'swiftion_total',
     label: 'Swiftion',
     description: 'Full Swiftion fleet with all operational levers active.',
-    base: 0,
-    delta: Number(last.avg_min.toFixed(2)),
+    base: yMin,
+    delta: Number(Math.max(0, last.avg_min - yMin).toFixed(2)),
     diff: Number((last.avg_min - first.avg_min).toFixed(2)),
     avgMin: last.avg_min,
+    barLabel: `${last.avg_min.toFixed(1)} min`,
     color: COLOR_INK,
     kind: 'swiftion',
   })
@@ -155,7 +185,8 @@ export function AblationWaterfall({
   height = 300,
   className,
 }: AblationWaterfallProps) {
-  const data = buildWaterfallRows(steps, levers)
+  const [yMin, yMax] = computeYAxisDomain(steps)
+  const data = buildWaterfallRows(steps, levers, yMin)
 
   if (data.length === 0) {
     return (
@@ -191,7 +222,7 @@ export function AblationWaterfall({
           <BarChart
             data={data}
             barCategoryGap="22%"
-            margin={{ top: 10, right: 12, left: -12, bottom: 20 }}
+            margin={{ top: 24, right: 12, left: -12, bottom: 20 }}
           >
             <CartesianGrid stroke="#E3E5E1" strokeDasharray="3 3" vertical={false} />
             <XAxis
@@ -205,6 +236,7 @@ export function AblationWaterfall({
               tickLine={false}
             />
             <YAxis
+              domain={[yMin, yMax]}
               tickFormatter={(v: number | string) => `${v}m`}
               tick={{ fill: '#5B626B', fontSize: 12 }}
               axisLine={false}
@@ -232,6 +264,14 @@ export function AblationWaterfall({
               {data.map((entry) => (
                 <Cell key={entry.id} fill={entry.color} />
               ))}
+              <LabelList
+                dataKey="barLabel"
+                position="top"
+                offset={6}
+                fill="#1A1D21"
+                fontSize={11}
+                fontWeight={500}
+              />
             </Bar>
           </BarChart>
         </ResponsiveContainer>

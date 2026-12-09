@@ -1,7 +1,12 @@
 import { Pause, Play } from 'lucide-react'
 import clsx from 'clsx'
 import { Button, Card, Select } from '../ui'
-import { SPEED_OPTIONS, formatSimClock } from './live-utils'
+import {
+  SCENARIO_WINDOW_MINUTES,
+  SCENARIO_WINDOW_SECONDS,
+  SPEED_OPTIONS,
+  formatSimClock,
+} from './live-utils'
 
 export interface LiveControlsPanelProps {
   tSeconds: number
@@ -29,6 +34,11 @@ export function LiveControlsPanel({
   onToggleBaseline,
 }: LiveControlsPanelProps) {
   const { clock, elapsedMin } = formatSimClock(tSeconds)
+  const clampedElapsedMin = Math.min(SCENARIO_WINDOW_MINUTES, elapsedMin)
+  const clockProgressPct = Math.min(
+    100,
+    Math.max(0, (Math.max(0, tSeconds) / SCENARIO_WINDOW_SECONDS) * 100),
+  )
 
   return (
     <Card
@@ -62,6 +72,30 @@ export function LiveControlsPanel({
                 : 'Paused'}
           </span>
         </span>
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="text-slate">Follow scenario clock</span>
+          <span className="tnum font-medium text-ink">{clock}</span>
+        </div>
+        <div
+          role="progressbar"
+          aria-label="Scenario clock progress from 17:30 to 21:15"
+          aria-valuemin={0}
+          aria-valuemax={SCENARIO_WINDOW_MINUTES}
+          aria-valuenow={clampedElapsedMin}
+          className="h-1.5 w-full overflow-hidden rounded-full bg-mist"
+        >
+          <div
+            className="h-full rounded-full bg-teal transition-[width] duration-200"
+            style={{ width: `${clockProgressPct}%` }}
+          />
+        </div>
+        <div className="tnum flex items-center justify-between text-[11px] text-faint">
+          <span>17:30</span>
+          <span>21:15</span>
+        </div>
       </div>
 
       <div className="flex items-center gap-2">
@@ -134,28 +168,6 @@ export function LiveControlsPanel({
             <span>Baseline ghosts</span>
           </button>
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2 text-[11px] text-slate">
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-ink" aria-hidden="true" />
-          <span>Store</span>
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-teal" aria-hidden="true" />
-          <span>Out</span>
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span
-            className="h-2 w-2 rounded-full border border-teal bg-teal-soft"
-            aria-hidden="true"
-          />
-          <span>Ready</span>
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-amber/40" aria-hidden="true" />
-          <span>Flood</span>
-        </span>
       </div>
     </Card>
   )

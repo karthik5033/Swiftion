@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
-import { Environment, Lightformer, Html } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
+import { LabelSprite } from "./LabelSprite";
 import {
   HERO_HEX_TOP,
   createCityTextures,
@@ -186,11 +187,7 @@ export function StoreMarkers({ stores, isDesktop }: StoreMarkersProps) {
             </mesh>
           </group>
           {isDesktop && (
-            <Html position={[0, 0.48, 0]} center transform sprite distanceFactor={6.5} zIndexRange={[10, 0]}>
-              <div className="pointer-events-none select-none whitespace-nowrap rounded-full bg-paper/95 border border-line px-2 py-0.5 text-[11px] font-medium text-ink shadow-soft">
-                {s.name}
-              </div>
-            </Html>
+            <LabelSprite text={s.name} position={[0, 0.48, 0]} />
           )}
         </group>
       ))}

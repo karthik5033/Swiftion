@@ -1,14 +1,21 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { LoginPreviewPanel } from '../components/login/LoginPreviewPanel'
 import { Button, Input, Logo, Select } from '../components/ui'
 import { useAuth } from '../lib/auth'
-import type { UserRole } from '../lib/types'
+import type { LoginRequest, UserRole } from '../lib/types'
 
 const ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
   { value: 'Ops manager', label: 'Ops manager' },
   { value: 'Store lead', label: 'Store lead' },
   { value: 'Analyst', label: 'Analyst' },
 ]
+
+const DEMO_OPERATOR: LoginRequest = {
+  name: 'Demo operator',
+  email: 'demo@swiftion.local',
+  role: 'Ops manager',
+}
 
 export function Login() {
   const { user, login } = useAuth()
@@ -17,11 +24,26 @@ export function Login() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<UserRole>('Ops manager')
-  const [error, setError] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+  const [nameError, setNameError] = useState('')
+  const [emailError, setEmailError] = useState('')
+  const [submitError, setSubmitError] = useState('')
+  const [submittingMode, setSubmittingMode] = useState<'form' | 'demo' | null>(null)
 
   if (user) {
     return <Navigate to="/app" replace />
+  }
+
+  const performSignIn = async (payload: LoginRequest, mode: 'form' | 'demo') => {
+    setSubmitError('')
+    setSubmittingMode(mode)
+    try {
+      await login(payload)
+      navigate('/app', { replace: true })
+    } catch {
+      setSubmitError('Unable to sign in right now. Please try again.')
+    } finally {
+      setSubmittingMode(null)
+    }
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -29,28 +51,41 @@ export function Login() {
     const trimmedName = name.trim()
     const trimmedEmail = email.trim()
 
-    if (!trimmedName || !trimmedEmail) {
-      setError('Enter your name and work email to continue.')
+    const nextNameError = trimmedName ? '' : 'Enter your name.'
+    const nextEmailError = !trimmedEmail
+      ? 'Enter your work email.'
+      : !trimmedEmail.includes('@')
+        ? 'Email must contain @.'
+        : ''
+
+    setNameError(nextNameError)
+    setEmailError(nextEmailError)
+    if (nextNameError || nextEmailError) {
       return
     }
 
-    setError('')
-    setSubmitting(true)
-    try {
-      await login({ name: trimmedName, email: trimmedEmail, role })
-      navigate('/app', { replace: true })
-    } catch {
-      setError('Unable to sign in right now. Please try again.')
-    } finally {
-      setSubmitting(false)
-    }
+    await performSignIn({ name: trimmedName, email: trimmedEmail, role }, 'form')
   }
+
+  const handleDemoSignIn = async () => {
+    setNameError('')
+    setEmailError('')
+    await performSignIn(DEMO_OPERATOR, 'demo')
+  }
+
+  const isBusy = submittingMode !== null
 
   return (
     <div className="grid min-h-screen bg-paper text-ink lg:grid-cols-2">
       <div className="flex flex-col justify-between px-4 py-6 sm:px-12 sm:py-8 lg:px-16">
         <div>
-          <Logo />
+          <Link
+            to="/"
+            aria-label="Swiftion home"
+            className="inline-flex w-fit rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2"
+          >
+            <Logo />
+          </Link>
         </div>
 
         <div className="mx-auto w-full max-w-sm py-12">
@@ -66,7 +101,12 @@ export function Login() {
               label="Name"
               placeholder="Meera Nair"
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value)
+                if (nameError) setNameError('')
+                if (submitError) setSubmitError('')
+              }}
+              error={nameError || undefined}
               autoComplete="name"
               required
               className="h-10 lg:h-9"
@@ -76,7 +116,12 @@ export function Login() {
               type="email"
               placeholder="meera@swiftion.local"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value)
+                if (emailError) setEmailError('')
+                if (submitError) setSubmitError('')
+              }}
+              error={emailError || undefined}
               autoComplete="email"
               required
               className="h-10 lg:h-9"
@@ -89,17 +134,29 @@ export function Login() {
               className="h-10 lg:h-9"
             />
 
-            {error ? <p className="text-xs text-rose">{error}</p> : null}
+            {submitError ? <p className="text-xs text-rose">{submitError}</p> : null}
 
-            <div className="pt-2">
+            <div className="space-y-2.5 pt-2">
               <Button
                 type="submit"
                 variant="primary"
                 size="lg"
-                disabled={submitting}
+                disabled={isBusy}
                 className="w-full"
               >
-                {submitting ? 'Signing in...' : 'Continue'}
+                {submittingMode === 'form' ? 'Signing in...' : 'Continue'}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                disabled={isBusy}
+                onClick={handleDemoSignIn}
+                className="w-full"
+              >
+                {submittingMode === 'demo'
+                  ? 'Signing in...'
+                  : 'Continue as demo operator'}
               </Button>
             </div>
             <p className="text-xs text-faint">No password needed in this demo.</p>
@@ -111,35 +168,7 @@ export function Login() {
         </p>
       </div>
 
-      <aside className="hidden flex-col justify-between border-l border-line bg-mist p-12 lg:flex lg:p-16">
-        <div className="flex flex-1 flex-col justify-center">
-          <div className="max-w-md space-y-6">
-            <blockquote className="text-xl font-medium leading-relaxed tracking-[-0.01em] text-ink">
-              “Honest ETA windows and demand-aware rider positioning cut our Koramangala late
-              deliveries before the dinner rush even starts.”
-            </blockquote>
-            <div className="text-sm text-slate">
-              <p className="font-medium text-ink">Kavya Deshmukh</p>
-              <p>South Zone Operations Lead</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid max-w-md grid-cols-3 gap-6 border-t border-line pt-8">
-          <div>
-            <p className="tnum text-2xl font-semibold tracking-tight text-ink">11.4 min</p>
-            <p className="mt-1 text-xs text-slate">Median delivery</p>
-          </div>
-          <div>
-            <p className="tnum text-2xl font-semibold tracking-tight text-teal">96.2%</p>
-            <p className="mt-1 text-xs text-slate">On-time window</p>
-          </div>
-          <div>
-            <p className="tnum text-2xl font-semibold tracking-tight text-ink">3</p>
-            <p className="mt-1 text-xs text-slate">Dark stores</p>
-          </div>
-        </div>
-      </aside>
+      <LoginPreviewPanel />
     </div>
   )
 }

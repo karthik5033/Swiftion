@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Html } from '@react-three/drei';
+import { ContactShadows } from '@react-three/drei';
+import { LabelSprite } from './LabelSprite';
 import { DioramaLights, RouteMeshes, StoreMarkers, useCityResources, useIsDesktop } from './CityDioramaParts';
 import { buildCityLayout } from './cityData';
 import { CAMERA_TARGETS, HEX_TILE_RADIUS, getAspectAdjustedCamera } from './cityAssets';
@@ -226,12 +227,7 @@ export function CityDiorama({ stage, entrance, reducedMotion }: CityDioramaProps
         </instancedMesh>
 
         {stage === 4 && (
-          <Html position={[layout.floodCenter[0], 0.42, layout.floodCenter[1]]} center zIndexRange={[10, 0]}>
-            <div className="pointer-events-none select-none whitespace-nowrap rounded-full bg-paper/95 border border-line px-2.5 py-1 text-[11px] font-medium text-ink shadow-soft flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber shrink-0" />
-              <span>Silk Board flooded</span>
-            </div>
-          </Html>
+          <LabelSprite text="Silk Board flooded" dot="#B7791F" position={[layout.floodCenter[0], 0.42, layout.floodCenter[1]]} height={0.28} />
         )}
       </group>
 

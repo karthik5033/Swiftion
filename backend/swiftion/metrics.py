@@ -1,7 +1,7 @@
 """KPIs from a finished (or running) Sim."""
 from . import engine
 
-PAY_PER_ORDER, PAY_PER_KM, IDLE_PER_HOUR, CART_PER_HOUR = 30.0, 7.0, 90.0, 350.0
+PAY_PER_ORDER, PAY_PER_KM, IDLE_PER_HOUR, CART_PER_HOUR = 30.0, 7.0, 90.0, 220.0
 
 
 def _pct(xs, q):
@@ -24,7 +24,9 @@ def kpi(sim):
     times = [o.t_done - o.t for o in done]
     n = len(done)
     km = sum(r.km for r in sim.riders)
-    cost = PAY_PER_ORDER * n + PAY_PER_KM * km + IDLE_PER_HOUR * (sim.idle_minutes + sum(r.wait for r in sim.riders)) / 60
+    online_h = sum(1 for r in sim.riders if not r.offline) * sim.t / 60
+    # riders are paid for every online hour (same fleet size both sides) plus per order and per km
+    cost = PAY_PER_ORDER * n + PAY_PER_KM * km + IDLE_PER_HOUR * online_h * 0.25
     if "CART" in sim.stores:
         cost += CART_PER_HOUR * sim.t / 60
     shift = max(sim.t, 1) * max(1, sum(1 for r in sim.riders if not r.offline))

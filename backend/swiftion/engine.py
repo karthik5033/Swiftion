@@ -176,7 +176,9 @@ class Sim:
         base = self.sc["orders_per_hour"] / 60 * demand_mult(self.sc, self.t + horizon / 2) * horizon
         w = sum(h[0] * math.exp(-geo.km(pos, (h[1], h[2])) ** 2 / 1.2) for h in geo.HOTSPOTS)
         tot = sum(h[0] for h in geo.HOTSPOTS)
-        return base * w / tot * self.rng.uniform(0.9, 1.1)
+        # deterministic 10% forecast error per place and 10-minute bucket (stand-in for Chronos-2 error)
+        noise = random.Random(f'fc-{self.seed}-{pos[0]:.4f}-{pos[1]:.4f}-{int(self.t // 10)}').uniform(0.9, 1.1)
+        return base * w / tot * noise
 
     # ---------- chaos (live mode) ----------
     def chaos(self, kind):
@@ -479,10 +481,13 @@ class Sim:
             score = lambda s: self.forecast(s.pos) / (near(s) + 1)
             here = min(fixed, key=lambda s: geo.km(r.pos, s.pos))
             target = max(fixed, key=score)
-            if target is not here and score(target) > 2.0 * score(here) or geo.km(r.pos, here.pos) > 1.0:
-                target = target if score(target) > 2.0 * score(here) else here
+            worth = target is not here and score(target) > max(2.0 * score(here), 1.0) and geo.km(r.pos, target.pos) <= 2.5
+            if worth:
                 r.stops = [{"kind": "move", "pos": target.pos}]
                 r.last_decision = f"Repositioned to {target.name}: the forecast shows more orders there than free riders."
+            elif geo.km(r.pos, here.pos) > 1.5:
+                r.stops = [{"kind": "move", "pos": here.pos}]
+                r.last_decision = f"Moving to the nearest store, {here.name}, to wait for the next order."
         elif geo.km(r.pos, r.home.pos) > 0.2:
             r.stops = [{"kind": "move", "pos": r.home.pos}]
             r.last_decision = f"Returning to home store {r.home.name}."

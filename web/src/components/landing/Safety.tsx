@@ -17,7 +17,7 @@ const ORDER_REASONS = [
 export function Safety() {
   return (
     <section id="safety" className="border-b border-line bg-paper">
-      <div className="max-w-[1200px] mx-auto px-6 py-[72px] md:py-[128px]">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] md:py-[128px]">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           <div className="lg:col-span-6">
             <h2 className="text-[32px] sm:text-[36px] lg:text-[48px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
@@ -38,8 +38,8 @@ export function Safety() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="rounded-[12px] border border-line bg-mist/60 p-5 sm:p-7">
-              <div className="rounded-[12px] border border-line bg-paper p-5 sm:p-6 shadow-soft">
+            <div className="rounded-[12px] border border-line bg-mist/60 p-4 sm:p-7">
+              <div className="rounded-[12px] border border-line bg-paper p-4 sm:p-6 shadow-soft">
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-[6px] bg-teal-soft text-teal flex items-center justify-center">
@@ -55,7 +55,7 @@ export function Safety() {
                   </span>
                 </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-3 py-3 px-3.5 rounded-[8px] bg-mist/70 border border-line text-xs">
+                <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 py-3 px-3.5 rounded-[8px] bg-mist/70 border border-line text-xs">
                   <div>
                     <div className="text-faint">Rider</div>
                     <div className="mt-0.5 font-medium text-ink">Ramesh K.</div>

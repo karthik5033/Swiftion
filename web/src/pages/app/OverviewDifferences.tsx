@@ -62,7 +62,7 @@ export function OverviewDifferences({ steps, levers }: OverviewDifferencesProps)
             Top operational levers reducing delivery time on this seed.
           </p>
         </div>
-        <Button variant="ghost" size="sm" to="/app/analytics">
+        <Button variant="ghost" size="sm" to="/app/analytics" className="min-h-[40px] self-start sm:self-auto lg:min-h-0">
           <span>View analytics</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>

@@ -105,7 +105,7 @@ export function LiveMiniDashboard() {
       {/* Map + chart split */}
       <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-7 rounded-[12px] border border-line bg-mist/60 p-3 relative overflow-hidden">
-          <div className="flex items-center justify-between text-xs text-slate mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate mb-2">
             <span>HSR Layout, Koramangala, BTM corridors</span>
             <span className="text-amber">3 flood edges avoided</span>
           </div>

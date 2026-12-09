@@ -116,6 +116,7 @@ export function Copilot() {
               setMessages([])
               setError(null)
             }}
+            className="min-h-[40px] self-start lg:min-h-0"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Clear chat</span>
@@ -123,15 +124,16 @@ export function Copilot() {
         ) : null}
       </header>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <Card padding="none" className="flex min-h-[540px] flex-col overflow-hidden">
-          <div className="flex-1 space-y-6 overflow-y-auto p-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
+        <Card padding="none" className="flex min-h-[460px] flex-col overflow-hidden sm:min-h-[540px]">
+          <div className="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
             {isEmpty ? (
-              <div className="flex h-full flex-col justify-center py-6">
+              <div className="flex h-full flex-col justify-center py-4 sm:py-6">
                 <EmptyState
                   icon={<Sparkles className="h-5 w-5 text-teal" aria-hidden="true" />}
                   title="Ask a what-if question"
                   description="Describe rain, rider dropouts, dark-store stockouts, or high-rise gate spikes. Swiftion simulates the counterfactual against baseline on the current scenario."
+                  className="p-5 sm:p-8"
                   action={
                     <div className="flex flex-wrap gap-2" aria-label="Suggested prompts">
                       {SUGGESTED_PROMPTS.map((prompt) => (
@@ -139,7 +141,7 @@ export function Copilot() {
                           key={prompt}
                           type="button"
                           onClick={() => void sendPrompt(prompt)}
-                          className="rounded-full border border-line bg-paper px-3.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:border-teal/40 hover:bg-teal-soft/50"
+                          className="min-h-[40px] rounded-panel border border-line bg-paper px-3.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:border-teal/40 hover:bg-teal-soft/50 sm:rounded-full"
                         >
                           {prompt}
                         </button>
@@ -183,6 +185,7 @@ export function Copilot() {
                         variant="secondary"
                         size="sm"
                         onClick={() => void sendPrompt(error.failedPrompt, false)}
+                        className="min-h-[40px] lg:min-h-0"
                       >
                         Retry
                       </Button>
@@ -219,7 +222,7 @@ export function Copilot() {
                 size="md"
                 disabled={sending || !draft.trim()}
                 aria-label="Send message"
-                className="h-10 shrink-0"
+                className="h-11 shrink-0"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
                 <span>Send</span>
@@ -240,7 +243,7 @@ export function Copilot() {
             <dl className="space-y-2 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-slate">Scenario</dt>
-                <dd className="font-medium text-ink">{formatScenarioName(scenario)}</dd>
+                <dd className="truncate font-medium text-ink">{formatScenarioName(scenario)}</dd>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-slate">Seed</dt>

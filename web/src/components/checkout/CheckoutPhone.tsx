@@ -65,9 +65,9 @@ export function CheckoutPhone({
   const etaHi = quote ? Math.round(quote.eta_hi) + slotOffset : null
 
   return (
-    <div className="mx-auto w-full max-w-[380px] rounded-[44px] border-[3px] border-ink bg-ink p-2 shadow-soft">
+    <div className="mx-auto w-full max-w-[360px] rounded-[44px] border-[3px] border-ink bg-ink p-2 shadow-soft">
       <div className="overflow-hidden rounded-[36px] bg-paper">
-        <div className="flex items-center justify-between border-b border-line px-6 pb-2.5 pt-3">
+        <div className="flex items-center justify-between border-b border-line px-4 pb-2.5 pt-3 sm:px-6">
           <span className="tnum text-[11px] font-semibold text-ink">19:08</span>
           <div className="h-3.5 w-20 rounded-full bg-ink" aria-hidden="true" />
           <span className="tnum text-[11px] font-medium text-slate">5G</span>
@@ -112,7 +112,7 @@ export function CheckoutPhone({
                     <span>Could not load ETA quote</span>
                   </div>
                   <p className="text-xs text-slate">{error}</p>
-                  <Button variant="secondary" size="sm" onClick={onRetry}>
+                  <Button variant="secondary" size="sm" onClick={onRetry} className="min-h-[40px] lg:min-h-0">
                     Retry
                   </Button>
                 </div>
@@ -143,7 +143,7 @@ export function CheckoutPhone({
               ) : (
                 <div className="space-y-2">
                   <p className="text-xs text-slate">No ETA quote available yet.</p>
-                  <Button variant="secondary" size="sm" onClick={onRetry}>
+                  <Button variant="secondary" size="sm" onClick={onRetry} className="min-h-[40px] lg:min-h-0">
                     Retry
                   </Button>
                 </div>
@@ -171,13 +171,13 @@ export function CheckoutPhone({
                           {item.pack}, ₹{item.price}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1.5 rounded-control border border-line bg-mist/60 px-1 py-0.5">
+                      <div className="flex items-center gap-1 rounded-control border border-line bg-mist/60 px-1 py-0.5">
                         <button
                           type="button"
                           onClick={() => onAdjustQty(item.id, -1)}
                           disabled={disableMinus}
                           aria-label={`Decrease quantity of ${item.name}`}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-control text-ink transition-colors hover:bg-paper disabled:opacity-35"
+                          className="inline-flex h-10 w-8 items-center justify-center rounded-control text-ink transition-colors hover:bg-paper disabled:opacity-35 lg:h-7 lg:w-7"
                         >
                           <Minus className="h-3 w-3" aria-hidden="true" />
                         </button>
@@ -188,7 +188,7 @@ export function CheckoutPhone({
                           type="button"
                           onClick={() => onAdjustQty(item.id, 1)}
                           aria-label={`Increase quantity of ${item.name}`}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-control text-ink transition-colors hover:bg-paper"
+                          className="inline-flex h-10 w-8 items-center justify-center rounded-control text-ink transition-colors hover:bg-paper lg:h-7 lg:w-7"
                         >
                           <Plus className="h-3 w-3" aria-hidden="true" />
                         </button>
@@ -218,17 +218,22 @@ export function CheckoutPhone({
                   aria-checked={gateMeet}
                   aria-label="Meet the rider at the gate"
                   onClick={onToggleGateMeet}
-                  className={clsx(
-                    'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors',
-                    gateMeet ? 'bg-teal' : 'bg-line',
-                  )}
+                  className="inline-flex min-h-[40px] min-w-[44px] shrink-0 items-center justify-end"
                 >
                   <span
+                    aria-hidden="true"
                     className={clsx(
-                      'inline-block h-4 w-4 rounded-full bg-paper transition-transform',
-                      gateMeet ? 'translate-x-5' : 'translate-x-1',
+                      'relative inline-flex h-6 w-10 items-center rounded-full transition-colors',
+                      gateMeet ? 'bg-teal' : 'bg-line',
                     )}
-                  />
+                  >
+                    <span
+                      className={clsx(
+                        'inline-block h-4 w-4 rounded-full bg-paper transition-transform',
+                        gateMeet ? 'translate-x-5' : 'translate-x-1',
+                      )}
+                    />
+                  </span>
                 </button>
               </div>
 

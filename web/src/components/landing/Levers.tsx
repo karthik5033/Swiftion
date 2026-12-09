@@ -16,7 +16,7 @@ function DiagramHandoff() {
 
 function DiagramStoreChoice() {
   return (
-    <svg viewBox="0 0 180 56" className="w-[180px] h-[56px]" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 180 56" className="w-full max-w-[180px] h-[56px]" fill="none" aria-hidden="true">
       <rect x="8" y="10" width="22" height="22" rx="4" stroke="#1A1D21" strokeWidth="1.5" />
       <rect x="8" y="38" width="22" height="12" rx="3" stroke="#8D939A" strokeWidth="1.25" />
       <path d="M30 21C68 21 96 28 148 28" stroke="#0F6E68" strokeWidth="1.75" />
@@ -28,7 +28,7 @@ function DiagramStoreChoice() {
 
 function DiagramBatching() {
   return (
-    <svg viewBox="0 0 180 56" className="w-[180px] h-[56px]" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 180 56" className="w-full max-w-[180px] h-[56px]" fill="none" aria-hidden="true">
       <circle cx="22" cy="28" r="5" fill="#0F6E68" />
       <path
         d="M27 28C55 8 92 8 118 18C144 28 144 46 112 48C82 50 56 42 27 28Z"
@@ -44,7 +44,7 @@ function DiagramBatching() {
 
 function DiagramReposition() {
   return (
-    <svg viewBox="0 0 180 56" className="w-[180px] h-[56px]" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 180 56" className="w-full max-w-[180px] h-[56px]" fill="none" aria-hidden="true">
       <rect x="12" y="34" width="16" height="14" rx="2" stroke="#1A1D21" strokeWidth="1.4" />
       <rect x="34" y="24" width="16" height="24" rx="2" stroke="#1A1D21" strokeWidth="1.4" />
       <rect x="56" y="10" width="16" height="38" rx="2" fill="#E3F1EF" stroke="#0F6E68" strokeWidth="1.6" />
@@ -57,7 +57,7 @@ function DiagramReposition() {
 
 function DiagramMicroDepot() {
   return (
-    <svg viewBox="0 0 180 56" className="w-[180px] h-[56px]" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 180 56" className="w-full max-w-[180px] h-[56px]" fill="none" aria-hidden="true">
       <polygon points="34,10 52,20 52,38 34,48 16,38 16,20" stroke="#1A1D21" strokeWidth="1.4" />
       <rect x="26" y="23" width="16" height="12" rx="2" fill="#E3F1EF" stroke="#0F6E68" strokeWidth="1.5" />
       <path d="M56 29H122" stroke="#0F6E68" strokeWidth="1.6" strokeDasharray="3 3" />
@@ -69,7 +69,7 @@ function DiagramMicroDepot() {
 
 function DiagramSocietyGate() {
   return (
-    <svg viewBox="0 0 180 56" className="w-[180px] h-[56px]" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 180 56" className="w-full max-w-[180px] h-[56px]" fill="none" aria-hidden="true">
       <rect x="96" y="10" width="42" height="38" rx="4" stroke="#1A1D21" strokeWidth="1.5" />
       <line x1="108" y1="20" x2="114" y2="20" stroke="#1A1D21" strokeWidth="1.4" />
       <line x1="122" y1="20" x2="128" y2="20" stroke="#1A1D21" strokeWidth="1.4" />
@@ -102,12 +102,12 @@ function LeverTile({
 }: LeverCardProps) {
   return (
     <article
-      className={`rounded-[12px] border border-line p-6 sm:p-7 flex flex-col justify-between gap-6 ${
+      className={`rounded-[12px] border border-line p-5 sm:p-7 flex flex-col justify-between gap-6 ${
         featured ? 'bg-mist' : 'bg-paper'
       } ${className}`}
     >
       <div>
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-medium text-teal tabular-nums">{number}</span>
           <span className="text-xs text-faint tabular-nums">{metric}</span>
         </div>
@@ -136,7 +136,7 @@ function LeverTile({
 export function Levers() {
   return (
     <section id="product" className="border-b border-line bg-paper">
-      <div className="max-w-[1200px] mx-auto px-6 py-[72px] md:py-[128px]">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] md:py-[128px]">
         <div className="max-w-[640px]">
           <h2 className="text-[32px] sm:text-[36px] lg:text-[48px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
             Six operational levers, one dispatch brain

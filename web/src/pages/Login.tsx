@@ -48,7 +48,7 @@ export function Login() {
 
   return (
     <div className="grid min-h-screen bg-paper text-ink lg:grid-cols-2">
-      <div className="flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16">
+      <div className="flex flex-col justify-between px-4 py-6 sm:px-12 sm:py-8 lg:px-16">
         <div>
           <Logo />
         </div>
@@ -69,6 +69,7 @@ export function Login() {
               onChange={(event) => setName(event.target.value)}
               autoComplete="name"
               required
+              className="h-10 lg:h-9"
             />
             <Input
               label="Work email"
@@ -78,12 +79,14 @@ export function Login() {
               onChange={(event) => setEmail(event.target.value)}
               autoComplete="email"
               required
+              className="h-10 lg:h-9"
             />
             <Select
               label="Role"
               value={role}
               onChange={(event) => setRole(event.target.value as UserRole)}
               options={ROLE_OPTIONS}
+              className="h-10 lg:h-9"
             />
 
             {error ? <p className="text-xs text-rose">{error}</p> : null}

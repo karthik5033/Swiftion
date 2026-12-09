@@ -10,7 +10,7 @@ export function PromiseSection() {
 
   return (
     <section className="border-b border-line bg-paper">
-      <div className="max-w-[1200px] mx-auto px-6 py-[72px] md:py-[128px]">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] md:py-[128px]">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6">
             <h2 className="text-[32px] sm:text-[36px] lg:text-[48px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
@@ -39,7 +39,7 @@ export function PromiseSection() {
                   role="switch"
                   aria-checked={gateMeet}
                   onClick={() => setGateMeet((v) => !v)}
-                  className="inline-flex items-center gap-3 px-4 py-2.5 rounded-[6px] border border-line bg-paper hover:bg-mist transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+                  className="inline-flex min-h-[40px] items-center gap-3 px-4 py-2.5 rounded-[6px] border border-line bg-paper hover:bg-mist transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
                 >
                   <span className="text-sm font-medium text-ink">Gate-Meet</span>
                   <span
@@ -60,7 +60,7 @@ export function PromiseSection() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="h-[320px] sm:h-[380px] rounded-[20px] border border-line bg-mist/50 relative overflow-hidden">
+            <div className="h-[300px] sm:h-[380px] rounded-[20px] border border-line bg-mist/50 relative overflow-hidden">
               <Suspense fallback={<SceneSkeleton />}>
                 <EtaCone narrow={gateMeet} />
               </Suspense>

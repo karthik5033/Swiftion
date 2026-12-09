@@ -192,7 +192,7 @@ function OrderWhyBody({
         ) : error ? (
           <div className="space-y-3 rounded-panel border border-line bg-mist/60 p-4">
             <p className="text-sm text-slate">{error}</p>
-            <Button variant="secondary" size="sm" onClick={onRetry}>
+            <Button variant="secondary" size="sm" onClick={onRetry} className="min-h-[40px] lg:min-h-0">
               Retry
             </Button>
           </div>
@@ -281,7 +281,7 @@ function RiderWhyBody({
           </div>
           <div>
             <dt className="text-xs text-slate">Coordinates</dt>
-            <dd className="tnum mt-0.5 font-medium text-ink">
+            <dd className="tnum mt-0.5 break-words text-xs font-medium text-ink sm:text-sm">
               {rider.lat.toFixed(4)}, {rider.lon.toFixed(4)}
             </dd>
           </div>

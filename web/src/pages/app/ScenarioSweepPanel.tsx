@@ -164,7 +164,7 @@ export function ScenarioSweepPanel({ scenarios, seed }: ScenarioSweepPanelProps)
       : 0
 
   return (
-    <Card className="space-y-5">
+    <Card className="min-w-0 space-y-5 p-4 sm:p-6">
       <div className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -185,7 +185,7 @@ export function ScenarioSweepPanel({ scenarios, seed }: ScenarioSweepPanelProps)
           variant="primary"
           onClick={handleRunSweep}
           disabled={running || scenarios.length === 0}
-          className="self-start sm:self-center"
+          className="min-h-[40px] self-start sm:self-center lg:min-h-0"
         >
           {running ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -220,7 +220,7 @@ export function ScenarioSweepPanel({ scenarios, seed }: ScenarioSweepPanelProps)
           title="Scenario sweep failed"
           description={error}
           action={
-            <Button variant="primary" onClick={handleRunSweep}>
+            <Button variant="primary" onClick={handleRunSweep} className="min-h-[40px] lg:min-h-0">
               Retry
             </Button>
           }
@@ -255,7 +255,7 @@ export function ScenarioSweepPanel({ scenarios, seed }: ScenarioSweepPanelProps)
             ) : null}
           </div>
 
-          <div style={{ width: '100%', height: 290 }}>
+          <div className="w-full min-w-0" style={{ height: 290 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={visibleRows}

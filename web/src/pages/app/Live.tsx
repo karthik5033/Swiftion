@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { WifiOff } from 'lucide-react'
+import { ChevronDown, ChevronUp, WifiOff } from 'lucide-react'
 import { ChaosPanel } from '../../components/map/ChaosPanel'
 import { KpiStrip } from '../../components/map/KpiStrip'
 import { LiveControlsPanel } from '../../components/map/LiveControlsPanel'
@@ -18,7 +18,7 @@ import {
   type RiderPositionHistory,
   type SelectedEntity,
 } from '../../components/map/live-utils'
-import { Button, EmptyState, useToast } from '../../components/ui'
+import { Button, EmptyState, Tabs, useToast } from '../../components/ui'
 import { api, openLive } from '../../lib/api'
 import { useSim } from '../../lib/sim-context'
 import type {
@@ -48,6 +48,8 @@ export function Live() {
   const [riderLastStores, setRiderLastStores] = useState<RiderLastStoreMap>({})
   const [chaosEvents, setChaosEvents] = useState<ChaosEvent[]>([])
   const [selected, setSelected] = useState<SelectedEntity | null>(null)
+  const [mobileTab, setMobileTab] = useState<'controls' | 'chaos' | 'kpis'>('controls')
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(true)
 
   const socketRef = useRef<WebSocket | null>(null)
 
@@ -241,8 +243,8 @@ export function Live() {
         onSelectEntity={setSelected}
       />
 
-      <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div className="pointer-events-auto w-full md:w-[272px]">
+      <div className="pointer-events-none absolute inset-x-4 top-4 z-10 hidden gap-3 md:flex md:items-start md:justify-between">
+        <div className="pointer-events-auto w-[272px]">
           <LiveControlsPanel
             tSeconds={tSeconds}
             playing={playing}
@@ -257,7 +259,7 @@ export function Live() {
           />
         </div>
 
-        <div className="pointer-events-auto w-full md:w-[292px]">
+        <div className="pointer-events-auto w-[292px]">
           <ChaosPanel
             disabled={!connected || !playing}
             events={chaosEvents}
@@ -266,7 +268,7 @@ export function Live() {
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex flex-col items-center gap-2.5">
+      <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 hidden flex-col items-center gap-2.5 md:flex">
         <div className="flex w-full max-w-[1040px] justify-start">
           <div className="pointer-events-auto">
             <MapLegend />
@@ -280,14 +282,94 @@ export function Live() {
         </div>
       </div>
 
+      <section
+        aria-label="Live control panels"
+        className="absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-panel border-t border-line bg-paper/95 shadow-soft backdrop-blur-sm md:hidden"
+      >
+        <div className="flex items-center gap-2 px-4 py-2">
+          <Tabs
+            items={[
+              { id: 'controls', label: 'Controls' },
+              {
+                id: 'chaos',
+                label: 'Chaos',
+                badge: chaosEvents.length > 0 ? chaosEvents.length : undefined,
+              },
+              { id: 'kpis', label: 'KPIs' },
+            ]}
+            value={mobileTab}
+            onChange={(id) => {
+              setMobileTab(id as 'controls' | 'chaos' | 'kpis')
+              setMobileSheetOpen(true)
+            }}
+            className="min-w-0 flex-1 [&>button]:min-h-[40px] [&>button]:flex-1 [&>button]:justify-center [&>button]:px-2"
+          />
+          <button
+            type="button"
+            onClick={() => setMobileSheetOpen((open) => !open)}
+            aria-expanded={mobileSheetOpen}
+            aria-label={mobileSheetOpen ? 'Collapse bottom panel' : 'Expand bottom panel'}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-line bg-paper text-slate hover:bg-mist hover:text-ink"
+          >
+            {mobileSheetOpen ? (
+              <ChevronDown className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <ChevronUp className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+
+        {mobileSheetOpen ? (
+          <div className="max-h-[46dvh] space-y-3 overflow-y-auto border-t border-line px-4 py-3">
+            {mobileTab === 'controls' ? (
+              <>
+                <LiveControlsPanel
+                  tSeconds={tSeconds}
+                  playing={playing}
+                  connected={connected}
+                  speed={speed}
+                  showSwiftion={showSwiftion}
+                  showBaseline={showBaseline}
+                  onTogglePlay={handleTogglePlay}
+                  onSpeedChange={setSpeed}
+                  onToggleSwiftion={() => setShowSwiftion((v) => !v)}
+                  onToggleBaseline={() => setShowBaseline((v) => !v)}
+                  className="border-0 bg-transparent p-0 shadow-none backdrop-blur-none"
+                />
+                <div className="border-t border-line pt-3">
+                  <MapLegend className="border-0 bg-transparent p-0 shadow-none backdrop-blur-none" />
+                </div>
+              </>
+            ) : mobileTab === 'chaos' ? (
+              <ChaosPanel
+                disabled={!connected || !playing}
+                events={chaosEvents}
+                onTriggerChaos={handleTriggerChaos}
+                className="border-0 bg-transparent p-0 shadow-none backdrop-blur-none"
+              />
+            ) : (
+              <KpiStrip
+                swiftionKpi={swiftionFrame?.kpi ?? null}
+                baselineKpi={baselineFrame?.kpi ?? null}
+                className="border-0 bg-transparent p-0 shadow-none backdrop-blur-none"
+              />
+            )}
+          </div>
+        ) : null}
+      </section>
+
       {socketError ? (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-paper/75 p-6 backdrop-blur-[2px]">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-paper/75 p-4 backdrop-blur-[2px] sm:p-6">
           <EmptyState
             icon={<WifiOff className="h-5 w-5" aria-hidden="true" />}
             title="Live stream disconnected"
             description="Start the backend with: uvicorn app:app --port 8000"
-            action={<Button onClick={handleRetry}>Retry</Button>}
-            className="w-full max-w-md bg-paper shadow-soft"
+            action={
+              <Button onClick={handleRetry} className="min-h-[40px] lg:min-h-0">
+                Retry
+              </Button>
+            }
+            className="w-full max-w-md bg-paper p-6 shadow-soft sm:p-8"
           />
         </div>
       ) : null}

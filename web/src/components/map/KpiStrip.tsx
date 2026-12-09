@@ -1,9 +1,11 @@
+import clsx from 'clsx'
 import type { LiveKpi } from '../../lib/types'
 import { Card, Skeleton } from '../ui'
 
 export interface KpiStripProps {
   swiftionKpi: LiveKpi | null
   baselineKpi: LiveKpi | null
+  className?: string
 }
 
 interface MetricRowConfig {
@@ -19,13 +21,13 @@ const METRICS: MetricRowConfig[] = [
   { label: 'Decision ms', format: (k) => `${k.decision_ms.toFixed(2)} ms` },
 ]
 
-export function KpiStrip({ swiftionKpi, baselineKpi }: KpiStripProps) {
+export function KpiStrip({ swiftionKpi, baselineKpi, className }: KpiStripProps) {
   const ready = swiftionKpi !== null || baselineKpi !== null
 
   return (
     <Card
       padding="sm"
-      className="bg-paper/95 shadow-soft backdrop-blur-sm"
+      className={clsx('bg-paper/95 shadow-soft backdrop-blur-sm', className)}
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-xs">
         <span className="font-semibold text-ink">Live fleet comparison</span>

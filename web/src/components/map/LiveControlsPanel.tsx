@@ -19,6 +19,7 @@ export interface LiveControlsPanelProps {
   onSpeedChange: (speed: number) => void
   onToggleSwiftion: () => void
   onToggleBaseline: () => void
+  className?: string
 }
 
 export function LiveControlsPanel({
@@ -32,6 +33,7 @@ export function LiveControlsPanel({
   onSpeedChange,
   onToggleSwiftion,
   onToggleBaseline,
+  className,
 }: LiveControlsPanelProps) {
   const { clock, elapsedMin } = formatSimClock(tSeconds)
   const clampedElapsedMin = Math.min(SCENARIO_WINDOW_MINUTES, elapsedMin)
@@ -43,7 +45,7 @@ export function LiveControlsPanel({
   return (
     <Card
       padding="sm"
-      className="space-y-3 bg-paper/95 shadow-soft backdrop-blur-sm"
+      className={clsx('space-y-3 bg-paper/95 shadow-soft backdrop-blur-sm', className)}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-baseline gap-2">
@@ -104,7 +106,7 @@ export function LiveControlsPanel({
           size="sm"
           onClick={onTogglePlay}
           aria-label={playing ? 'Pause simulation stream' : 'Resume simulation stream'}
-          className="flex-1"
+          className="min-h-[40px] flex-1 md:min-h-0"
         >
           {playing ? (
             <>
@@ -125,7 +127,7 @@ export function LiveControlsPanel({
           onChange={(event) => onSpeedChange(Number(event.target.value))}
           options={SPEED_OPTIONS}
           wrapperClassName="w-20 shrink-0"
-          className="tnum h-8 text-xs"
+          className="tnum h-10 text-xs md:h-8"
         />
       </div>
 
@@ -137,7 +139,7 @@ export function LiveControlsPanel({
             aria-pressed={showSwiftion}
             onClick={onToggleSwiftion}
             className={clsx(
-              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-control border px-2.5 py-1.5 text-xs font-medium transition-colors',
+              'inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-control border px-2.5 py-2 text-xs font-medium transition-colors md:min-h-0 md:py-1.5',
               showSwiftion
                 ? 'border-teal/30 bg-teal-soft text-teal'
                 : 'border-line bg-paper text-slate hover:bg-mist',
@@ -155,7 +157,7 @@ export function LiveControlsPanel({
             aria-pressed={showBaseline}
             onClick={onToggleBaseline}
             className={clsx(
-              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-control border px-2.5 py-1.5 text-xs font-medium transition-colors',
+              'inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-control border px-2.5 py-2 text-xs font-medium transition-colors md:min-h-0 md:py-1.5',
               showBaseline
                 ? 'border-line bg-mist text-ink'
                 : 'border-line bg-paper text-slate hover:bg-mist',

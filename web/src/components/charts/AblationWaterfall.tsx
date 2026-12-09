@@ -197,8 +197,8 @@ export function AblationWaterfall({
   }
 
   return (
-    <div className={clsx('tnum w-full', className)}>
-      <div className="mb-3 flex flex-wrap items-center gap-5 text-xs text-slate">
+    <div className={clsx('tnum w-full min-w-0', className)}>
+      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate">
         <span className="inline-flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-sm bg-ghost" aria-hidden="true" />
           <span>Baseline avg</span>
@@ -217,7 +217,7 @@ export function AblationWaterfall({
         </span>
       </div>
 
-      <div style={{ width: '100%', height }}>
+      <div className="w-full min-w-0" style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data}

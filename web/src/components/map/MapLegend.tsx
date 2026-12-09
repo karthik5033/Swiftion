@@ -1,11 +1,16 @@
+import clsx from 'clsx'
 import { Card } from '../ui'
 
-export function MapLegend() {
+export interface MapLegendProps {
+  className?: string
+}
+
+export function MapLegend({ className }: MapLegendProps) {
   return (
     <Card
       padding="none"
       aria-label="Map legend"
-      className="bg-paper/95 px-3 py-2 shadow-soft backdrop-blur-sm"
+      className={clsx('bg-paper/95 px-3 py-2 shadow-soft backdrop-blur-sm', className)}
     >
       <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-slate">
         <span className="inline-flex items-center gap-1.5">

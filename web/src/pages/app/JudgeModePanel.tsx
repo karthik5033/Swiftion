@@ -110,8 +110,9 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
             options={SEED_OPTIONS}
             disabled={loading}
             wrapperClassName="w-36"
+            className="h-10 lg:h-9"
           />
-          <Button variant="primary" onClick={handleRun} disabled={loading}>
+          <Button variant="primary" onClick={handleRun} disabled={loading} className="min-h-[40px] lg:min-h-0">
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
@@ -142,7 +143,7 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
           title="Judge mode run failed"
           description={error}
           action={
-            <Button variant="primary" onClick={handleRun}>
+            <Button variant="primary" onClick={handleRun} className="min-h-[40px] lg:min-h-0">
               Retry
             </Button>
           }
@@ -154,9 +155,9 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
               Completed {visible.rows.length} seeds for{' '}
               <span className="font-medium text-ink">{scenarioName}</span>
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs text-slate">Seed hash</span>
-              <code className="tnum rounded-control border border-line bg-mist px-2.5 py-1 font-mono text-xs text-ink">
+              <code className="tnum max-w-full truncate rounded-control border border-line bg-mist px-2.5 py-1 font-mono text-xs text-ink">
                 {visible.seed_hash}
               </code>
               <Button
@@ -164,6 +165,7 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
                 size="sm"
                 onClick={() => handleCopyHash(visible.seed_hash)}
                 aria-label="Copy seed hash"
+                className="min-h-[40px] lg:min-h-0"
               >
                 {copiedHash ? (
                   <Check className="h-3.5 w-3.5 text-teal" aria-hidden="true" />
@@ -176,7 +178,7 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
           </div>
 
           <div className="overflow-x-auto rounded-panel border border-line">
-            <table className="w-full border-collapse text-left text-sm">
+            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-mist/60 text-xs font-medium text-slate">
                   <th scope="col" className="px-4 py-3">Seed</th>

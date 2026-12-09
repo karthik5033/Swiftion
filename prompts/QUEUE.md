@@ -16,4 +16,4 @@ Mark `[x]` when merged and verified.
 - [ ] W11_login_shell_polish — login right panel with live 3D mini-diorama + real stats from /api/sim/compare; shell polish (sidebar groups, active scenario chip, command-k style search)
 - [x] W12_diorama_refine — flat hex slabs, real building footprints, closer framing, store labels (running)
 - [x] W13_live_polish — Live page: route lines for active Swiftion trips (PathLayer), rider trails (TripsLayer), store queue bars, waterfall y-axis zoomed to data range on Analytics
-- [ ] W14_mobile_pass — every page at 375px and 768px: fix overflow, stack layouts, sidebar drawer
+- [x] W14_mobile_pass — every page at 375px and 768px: fix overflow, stack layouts, sidebar drawer

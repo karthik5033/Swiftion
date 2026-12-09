@@ -28,7 +28,7 @@ function formatScenarioFallback(id: string): string {
 function OverviewSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
         {Array.from({ length: 5 }).map((_, idx) => (
           <Card key={idx} padding="sm" className="space-y-3">
             <Skeleton className="h-4 w-28" />
@@ -199,7 +199,7 @@ export function Overview() {
           variant="secondary"
           onClick={handleRunAgain}
           disabled={loading}
-          className="self-start"
+          className="min-h-[40px] self-start lg:min-h-0"
         >
           <RefreshCw
             className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'}
@@ -217,7 +217,7 @@ export function Overview() {
           title="Could not load simulation overview"
           description={error}
           action={
-            <Button variant="primary" onClick={handleRunAgain}>
+            <Button variant="primary" onClick={handleRunAgain} className="min-h-[40px] lg:min-h-0">
               Retry
             </Button>
           }
@@ -226,7 +226,7 @@ export function Overview() {
         <>
           <section
             aria-label="Key performance comparisons"
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"
+            className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5"
           >
             {kpiCards.map((item) => (
               <Card key={item.label} padding="sm" className="flex flex-col justify-between gap-3">
@@ -246,7 +246,7 @@ export function Overview() {
           </section>
 
           <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Card>
+            <Card className="min-w-0 p-4 sm:p-6">
               <div className="mb-4 space-y-1">
                 <h3 className="text-base font-semibold text-ink">
                   Average delivery time over evening
@@ -261,7 +261,7 @@ export function Overview() {
               />
             </Card>
 
-            <Card>
+            <Card className="min-w-0 p-4 sm:p-6">
               <div className="mb-4 space-y-1">
                 <h3 className="text-base font-semibold text-ink">
                   Delivery-time distribution
@@ -285,7 +285,7 @@ export function Overview() {
           title="No comparison data available"
           description="Run the simulation again to compare baseline and Swiftion on this seed."
           action={
-            <Button variant="secondary" onClick={handleRunAgain}>
+            <Button variant="secondary" onClick={handleRunAgain} className="min-h-[40px] lg:min-h-0">
               Run again
             </Button>
           }

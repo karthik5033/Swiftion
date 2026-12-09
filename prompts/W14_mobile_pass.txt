@@ -1,0 +1,11 @@
+Task W14: responsive pass for every page at 375px, 768px and 1024px widths. Files: web/src/pages/**, web/src/components/shell/*, web/src/components/landing/*, web/src/components/map/*, web/src/components/checkout/*, web/src/components/charts/*. Do not change behaviour or data logic; only layout/CSS classes and small markup changes.
+Checklist (read each file and reason about Tailwind breakpoints):
+- No horizontal page scroll at 375px anywhere (tables wrap in overflow-x-auto containers with a min-width; long text truncates; charts use ResponsiveContainer width 100%).
+- App shell: below 1024px the sidebar becomes an off-canvas drawer opened by a menu button in the top bar (aria-expanded, Esc closes, overlay click closes); top bar wraps scenario select and seed into a second row under 640px.
+- Stat rows: 1 column at 375, 2 at 768, 5 at 1280.
+- Live page under 768px: controls, chaos and legend panels collapse into a bottom sheet with tabs (Controls, Chaos, KPIs); map stays full screen.
+- Checkout: phone frame scales to fit width (max-w-[360px] w-full), explanation panel stacks below.
+- Landing: hero stacks text above the 3D scene with the scene at 300px height; scroll story on mobile uses a non-pinned stacked layout (each stage text followed by a static scene still at that stage) to avoid scroll-jacking; levers grid becomes one column; results 2x2.
+- Copilot: conversation full width, side context panel moves below input under 1024px.
+- 16px side gutters on mobile, touch targets at least 40px tall.
+When done reply with one line per file changed, nothing else.

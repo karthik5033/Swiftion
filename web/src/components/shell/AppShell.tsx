@@ -317,9 +317,9 @@ export function AppShell() {
         key={item.to}
         to={item.to}
         end={item.end}
-        className={({ isActive }) =>
+            className={({ isActive }) =>
           clsx(
-            'relative flex items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors',
+            'relative flex min-h-[40px] items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors',
             isActive
               ? 'bg-mist text-ink'
               : 'text-slate hover:bg-mist/60 hover:text-ink',
@@ -352,7 +352,7 @@ export function AppShell() {
           type="button"
           onClick={() => setSidebarOpen(false)}
           aria-label="Close navigation"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-control text-slate hover:bg-mist hover:text-ink lg:hidden"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-control text-slate hover:bg-mist hover:text-ink lg:hidden"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -375,13 +375,19 @@ export function AppShell() {
   )
 
   return (
-    <div className="flex min-h-screen bg-paper text-ink">
+    <div
+      className={clsx(
+        'flex bg-paper text-ink',
+        isFullBleed ? 'h-[100dvh] overflow-hidden' : 'min-h-screen',
+      )}
+    >
       <aside className="hidden w-[248px] shrink-0 border-r border-line lg:block">
         <div className="sticky top-0 h-screen">{sidebarNav}</div>
       </aside>
 
       {sidebarOpen ? (
         <div
+          id="mobile-nav-drawer"
           className="fixed inset-0 z-40 flex lg:hidden"
           role="dialog"
           aria-modal="true"
@@ -395,21 +401,23 @@ export function AppShell() {
           <aside
             ref={mobileAsideRef}
             tabIndex={-1}
-            className="relative z-10 h-full w-[248px] border-r border-line bg-paper shadow-soft"
+            className="relative z-10 h-full w-[248px] max-w-[85vw] border-r border-line bg-paper shadow-soft"
           >
             {sidebarNav}
           </aside>
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-line bg-paper/95 px-4 backdrop-blur-sm sm:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-paper/95 px-4 py-2.5 backdrop-blur-sm sm:h-16 sm:flex-nowrap sm:gap-4 sm:px-8 sm:py-0">
+          <div className="order-1 flex min-w-0 flex-1 items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-line text-slate hover:bg-mist hover:text-ink lg:hidden"
+              aria-expanded={sidebarOpen}
+              aria-controls="mobile-nav-drawer"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-line text-slate hover:bg-mist hover:text-ink lg:hidden"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -425,18 +433,19 @@ export function AppShell() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="order-3 flex w-full items-center gap-2.5 sm:order-2 sm:w-auto sm:gap-3">
             <Select
               aria-label="Scenario"
               value={scenario}
               onChange={(event) => setScenario(event.target.value)}
               options={scenarioOptions}
-              wrapperClassName="w-32 sm:w-48"
+              wrapperClassName="min-w-0 flex-1 sm:w-48 sm:flex-none"
+              className="h-10 lg:h-9"
             />
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1.5">
               <label
                 htmlFor="global-seed-input"
-                className="hidden text-xs font-medium text-slate sm:inline"
+                className="text-xs font-medium text-slate"
               >
                 Seed
               </label>
@@ -453,67 +462,67 @@ export function AppShell() {
                     setSeed(parsed)
                   }
                 }}
-                className="tnum w-16 sm:w-20"
+                className="tnum h-10 w-20 lg:h-9"
               />
             </div>
+          </div>
 
-            <div className="relative" ref={menuRef}>
-              <button
-                type="button"
-                onClick={() => setMenuOpen((prev) => !prev)}
-                aria-label="Account menu"
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                className="tnum inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-mist text-xs font-semibold text-ink transition-colors hover:border-faint"
+          <div className="relative order-2 shrink-0 sm:order-3" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label="Account menu"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              className="tnum inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-mist text-xs font-semibold text-ink transition-colors hover:border-faint"
+            >
+              {getInitials(user?.name ?? 'Swiftion')}
+            </button>
+
+            {menuOpen ? (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-48 rounded-panel border border-line bg-paper p-1.5 shadow-soft"
               >
-                {getInitials(user?.name ?? 'Swiftion')}
-              </button>
-
-              {menuOpen ? (
-                <div
-                  role="menu"
-                  className="absolute right-0 mt-2 w-48 rounded-panel border border-line bg-paper p-1.5 shadow-soft"
+                {user ? (
+                  <div className="border-b border-line px-2.5 py-2">
+                    <p className="truncate text-sm font-medium text-ink">{user.name}</p>
+                    <p className="truncate text-xs text-slate">{user.role}</p>
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    navigate('/app/settings')
+                  }}
+                  className="mt-1 flex min-h-[40px] w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-sm text-ink hover:bg-mist"
                 >
-                  {user ? (
-                    <div className="border-b border-line px-2.5 py-2">
-                      <p className="truncate text-sm font-medium text-ink">{user.name}</p>
-                      <p className="truncate text-xs text-slate">{user.role}</p>
-                    </div>
-                  ) : null}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      navigate('/app/settings')
-                    }}
-                    className="mt-1 flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-sm text-ink hover:bg-mist"
-                  >
-                    <Settings className="h-4 w-4 text-slate" aria-hidden="true" />
-                    <span>Settings</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={handleSignOut}
-                    className="flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-sm text-rose hover:bg-rose/10"
-                  >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                    <span>Sign out</span>
-                  </button>
-                </div>
-              ) : null}
-            </div>
+                  <Settings className="h-4 w-4 text-slate" aria-hidden="true" />
+                  <span>Settings</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleSignOut}
+                  className="flex min-h-[40px] w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-sm text-rose hover:bg-rose/10"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            ) : null}
           </div>
         </header>
 
-        <main className={isFullBleed ? 'relative min-h-0 flex-1' : 'flex-1'}>
+        <main className={isFullBleed ? 'relative flex min-h-0 flex-1 flex-col' : 'min-w-0 flex-1'}>
           {isFullBleed ? (
-            <div className="h-[calc(100vh-4rem)] w-full">
+            <div className="relative min-h-0 w-full flex-1">
               <Outlet />
             </div>
           ) : (
-            <div className="mx-auto w-full max-w-[1400px] p-8">
+            <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:p-8">
               <Outlet />
             </div>
           )}

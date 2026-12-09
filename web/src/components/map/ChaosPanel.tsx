@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { CloudRain, PackageX, Trophy, UserMinus, type LucideIcon } from 'lucide-react'
 import type { ChaosKind } from '../../lib/types'
 import { Button, Card } from '../ui'
@@ -20,17 +21,19 @@ export interface ChaosPanelProps {
   disabled: boolean
   events: ChaosEvent[]
   onTriggerChaos: (kind: ChaosKind, label: string) => void
+  className?: string
 }
 
 export function ChaosPanel({
   disabled,
   events,
   onTriggerChaos,
+  className,
 }: ChaosPanelProps) {
   return (
     <Card
       padding="sm"
-      className="space-y-3 bg-paper/95 shadow-soft backdrop-blur-sm"
+      className={clsx('space-y-3 bg-paper/95 shadow-soft backdrop-blur-sm', className)}
     >
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-ink">Chaos injection</h3>
@@ -47,7 +50,7 @@ export function ChaosPanel({
               size="sm"
               disabled={disabled}
               onClick={() => onTriggerChaos(action.kind, action.label)}
-              className="justify-start px-2.5"
+              className="min-h-[40px] justify-start px-2.5 md:min-h-0"
             >
               <Icon className="h-3.5 w-3.5 shrink-0 text-amber" aria-hidden="true" />
               <span className="truncate">{action.label}</span>

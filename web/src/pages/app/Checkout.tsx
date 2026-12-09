@@ -124,7 +124,7 @@ export function Checkout() {
         </p>
       </header>
 
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex justify-center">
           <CheckoutPhone
             items={items}
@@ -174,6 +174,7 @@ export function Checkout() {
                     variant="secondary"
                     size="sm"
                     onClick={() => setRetryNonce((n) => n + 1)}
+                    className="min-h-[40px] lg:min-h-0"
                   >
                     Retry
                   </Button>
@@ -244,6 +245,7 @@ export function Checkout() {
                     variant="secondary"
                     size="sm"
                     onClick={() => setRetryNonce((n) => n + 1)}
+                    className="min-h-[40px] lg:min-h-0"
                   >
                     Retry
                   </Button>

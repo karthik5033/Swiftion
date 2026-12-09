@@ -60,7 +60,7 @@ function CountUpStat({ metric, active, reducedMotion }: { metric: MetricSpec; ac
 
   return (
     <div className="pt-6 border-t border-line">
-      <div className="text-[40px] sm:text-[48px] lg:text-[56px] font-semibold tracking-[-0.03em] leading-[1.05] text-ink tabular-nums">
+      <div className="text-[34px] sm:text-[48px] lg:text-[56px] font-semibold tracking-[-0.03em] leading-[1.05] text-ink tabular-nums">
         {metric.format(active || reducedMotion ? value : 0)}
       </div>
       <div className="mt-2.5 text-sm sm:text-base text-slate">{metric.label}</div>
@@ -75,14 +75,14 @@ export function Results() {
 
   return (
     <section className="border-b border-line bg-paper">
-      <div ref={ref} className="max-w-[1200px] mx-auto px-6 py-[72px] md:py-[128px]">
+      <div ref={ref} className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] md:py-[128px]">
         <div className="max-w-[580px]">
           <h2 className="text-[32px] sm:text-[36px] lg:text-[48px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
             Measured across 70 reproducible simulation runs
           </h2>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
           {METRICS.map((metric) => (
             <CountUpStat
               key={metric.label}

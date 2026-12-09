@@ -17,7 +17,7 @@ const COMPARISON = [
 export function CopilotPreview() {
   return (
     <section id="copilot" className="border-b border-line bg-mist/40">
-      <div className="max-w-[1200px] mx-auto px-6 py-[72px] md:py-[128px]">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] md:py-[128px]">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           <div className="lg:col-span-5">
             <h2 className="text-[32px] sm:text-[36px] lg:text-[48px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
@@ -41,7 +41,7 @@ export function CopilotPreview() {
                 <span className="text-xs text-faint tabular-nums">60-min forked simulation</span>
               </div>
 
-              <div className="p-5 sm:p-6 space-y-5">
+              <div className="p-4 sm:p-6 space-y-5">
                 {/* User prompt */}
                 <div className="flex items-start gap-3">
                   <div className="w-7 h-7 rounded-[6px] bg-mist border border-line flex items-center justify-center shrink-0 mt-0.5">
@@ -70,14 +70,14 @@ export function CopilotPreview() {
                   </ol>
 
                   <div className="pt-3 border-t border-line">
-                    <div className="grid grid-cols-3 text-xs text-faint pb-2">
+                    <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)] gap-2 text-xs text-faint pb-2">
                       <span>Metric</span>
                       <span className="text-right">Unchanged ops</span>
                       <span className="text-right text-teal font-medium">With plan</span>
                     </div>
                     <div className="divide-y divide-line">
                       {COMPARISON.map((row) => (
-                        <div key={row.metric} className="py-2 grid grid-cols-3 text-sm tabular-nums items-center">
+                        <div key={row.metric} className="py-2 grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)] gap-2 text-xs sm:text-sm tabular-nums items-center">
                           <span className="text-slate">{row.metric}</span>
                           <span className="text-right text-faint">{row.before}</span>
                           <span className="text-right font-semibold text-ink">{row.after}</span>

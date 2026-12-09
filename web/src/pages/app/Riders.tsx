@@ -124,7 +124,7 @@ export function Riders() {
           </p>
         </div>
 
-        <Button variant="secondary" onClick={handleRetry} disabled={loading} className="self-start">
+        <Button variant="secondary" onClick={handleRetry} disabled={loading} className="min-h-[40px] self-start lg:min-h-0">
           <RefreshCw className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden="true" />
           <span>Refresh</span>
         </Button>
@@ -137,7 +137,7 @@ export function Riders() {
           icon={<AlertCircle className="h-5 w-5 text-rose" aria-hidden="true" />}
           title="Could not load riders"
           description={error}
-          action={<Button variant="primary" onClick={handleRetry}>Retry</Button>}
+          action={<Button variant="primary" onClick={handleRetry} className="min-h-[40px] lg:min-h-0">Retry</Button>}
         />
       ) : riders.length === 0 ? (
         <EmptyState
@@ -145,7 +145,7 @@ export function Riders() {
           title="No riders in this simulation"
           description="Try selecting another scenario or seed, or refresh to re-run."
           action={
-            <Button variant="secondary" onClick={handleRetry}>
+            <Button variant="secondary" onClick={handleRetry} className="min-h-[40px] lg:min-h-0">
               Retry
             </Button>
           }
@@ -164,7 +164,7 @@ export function Riders() {
                   placeholder="Search rider ID or decision..."
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  className="pl-9"
+                  className="h-10 pl-9 lg:h-9"
                 />
               </div>
 
@@ -174,6 +174,7 @@ export function Riders() {
                 onChange={(event) => setStatusFilter(event.target.value)}
                 options={statusOptions}
                 wrapperClassName="w-full sm:w-48"
+                className="h-10 lg:h-9"
               />
             </div>
 
@@ -196,6 +197,7 @@ export function Riders() {
                       setSearchQuery('')
                       setStatusFilter('all')
                     }}
+                    className="min-h-[40px] lg:min-h-0"
                   >
                     Clear filters
                   </Button>
@@ -204,7 +206,7 @@ export function Riders() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
+              <table className="w-full min-w-[760px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-line bg-mist/60 text-xs font-medium text-slate">
                     <th scope="col" className="px-4 py-3">Rider</th>
@@ -231,7 +233,7 @@ export function Riders() {
                           isSelected ? 'bg-teal-soft/25' : undefined,
                         )}
                       >
-                        <td className="tnum px-4 py-3 font-medium text-ink">{rider.id}</td>
+                        <td className="tnum whitespace-nowrap px-4 py-3 font-medium text-ink">{rider.id}</td>
                         <td className="whitespace-nowrap px-4 py-3">
                           <Badge tone={statusBadgeTone(rider.status)}>
                             {statusLabel(rider.status)}

@@ -30,9 +30,9 @@ export function Settings() {
               </h3>
               {user?.role ? <Badge tone="teal">{user.role}</Badge> : null}
             </div>
-            <p className="text-sm text-slate">{user?.email ?? 'No email set'}</p>
+            <p className="break-all text-sm text-slate">{user?.email ?? 'No email set'}</p>
           </div>
-          <Button variant="secondary" onClick={handleSignOut}>
+          <Button variant="secondary" onClick={handleSignOut} className="min-h-[40px] self-start sm:self-auto lg:min-h-0">
             Sign out
           </Button>
         </div>

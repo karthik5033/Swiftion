@@ -195,7 +195,7 @@ export function Analytics() {
           </p>
         </div>
 
-        <Button variant="secondary" onClick={handleRetry} disabled={loading} className="self-start">
+        <Button variant="secondary" onClick={handleRetry} disabled={loading} className="min-h-[40px] self-start lg:min-h-0">
           <RefreshCw className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden="true" />
           <span>Refresh</span>
         </Button>
@@ -208,11 +208,11 @@ export function Analytics() {
           icon={<AlertCircle className="h-5 w-5 text-rose" aria-hidden="true" />}
           title="Could not load analytics"
           description={error}
-          action={<Button variant="primary" onClick={handleRetry}>Retry</Button>}
+          action={<Button variant="primary" onClick={handleRetry} className="min-h-[40px] lg:min-h-0">Retry</Button>}
         />
       ) : ablation && compare ? (
         <>
-          <Card>
+          <Card className="min-w-0 p-4 sm:p-6">
             <div className="mb-4 space-y-1">
               <h3 className="text-base font-semibold text-ink">
                 Ablation waterfall on average delivery time
@@ -225,20 +225,20 @@ export function Analytics() {
           </Card>
 
           <Card padding="none" className="overflow-hidden">
-            <div className="border-b border-line px-6 py-4">
+            <div className="border-b border-line px-4 py-4 sm:px-6">
               <h3 className="text-base font-semibold text-ink">Operational KPI breakdown</h3>
               <p className="mt-0.5 text-xs text-slate">
                 Baseline vs Swiftion performance on {activeScenarioName} (seed {seed}).
               </p>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
+              <table className="w-full min-w-[600px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-line bg-mist/60 text-xs font-medium text-slate">
-                    <th scope="col" className="px-6 py-3">Metric</th>
+                    <th scope="col" className="px-4 py-3 sm:px-6">Metric</th>
                     <th scope="col" className="px-4 py-3 text-right">Baseline</th>
                     <th scope="col" className="px-4 py-3 text-right">Swiftion</th>
-                    <th scope="col" className="px-6 py-3 text-right">Change</th>
+                    <th scope="col" className="px-4 py-3 text-right sm:px-6">Change</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -248,7 +248,7 @@ export function Analytics() {
                     const delta = row.formatDelta(baseVal, swVal)
                     return (
                       <tr key={row.key} className="hover:bg-mist/30">
-                        <td className="px-6 py-3.5">
+                        <td className="px-4 py-3.5 sm:px-6">
                           <div className="font-medium text-ink">{row.label}</div>
                           <p className="mt-0.5 max-w-xl text-xs text-slate">{row.explanation}</p>
                         </td>
@@ -260,7 +260,7 @@ export function Analytics() {
                         </td>
                         <td
                           className={clsx(
-                            'tnum px-6 py-3.5 text-right align-top font-medium',
+                            'tnum px-4 py-3.5 text-right align-top font-medium sm:px-6',
                             delta.tone === 'teal'
                               ? 'text-teal'
                               : delta.tone === 'rose'
@@ -278,7 +278,7 @@ export function Analytics() {
             </div>
           </Card>
 
-          <Card>
+          <Card className="min-w-0 p-4 sm:p-6">
             <div className="mb-4 space-y-1">
               <h3 className="text-base font-semibold text-ink">Delivery-time distribution</h3>
               <p className="text-xs text-slate">
@@ -294,7 +294,7 @@ export function Analytics() {
           title="No analytics data available"
           description="Refresh to compute lever ablation and efficiency metrics for this seed."
           action={
-            <Button variant="secondary" onClick={handleRetry}>
+            <Button variant="secondary" onClick={handleRetry} className="min-h-[40px] lg:min-h-0">
               Refresh
             </Button>
           }

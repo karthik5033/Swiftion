@@ -84,7 +84,7 @@ export function Scenarios() {
             title="Could not load scenarios"
             description={error}
             action={
-              <Button variant="primary" onClick={loadScenarios}>
+              <Button variant="primary" onClick={loadScenarios} className="min-h-[40px] lg:min-h-0">
                 Retry
               </Button>
             }
@@ -95,7 +95,7 @@ export function Scenarios() {
             title="No scenarios available"
             description="Unable to find any simulation scenarios right now."
             action={
-              <Button variant="secondary" onClick={loadScenarios}>
+              <Button variant="secondary" onClick={loadScenarios} className="min-h-[40px] lg:min-h-0">
                 Retry
               </Button>
             }

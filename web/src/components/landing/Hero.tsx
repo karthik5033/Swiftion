@@ -13,14 +13,14 @@ export function Hero() {
 
   return (
     <section className="relative overflow-hidden border-b border-line bg-paper">
-      <div className="max-w-[1200px] mx-auto px-6 pt-12 pb-16 lg:py-20">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-10 pb-14 lg:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,43%)_minmax(0,57%)] gap-8 lg:gap-4 items-center">
           <div className="relative z-10">
             <motion.h1
               initial={reducedMotion ? false : { opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, ease: easeCurve }}
-              className="text-[40px] sm:text-[52px] lg:text-[64px] font-semibold tracking-[-0.03em] leading-[1.05] text-ink"
+              className="text-[36px] sm:text-[52px] lg:text-[64px] font-semibold tracking-[-0.03em] leading-[1.05] text-ink"
             >
               <span className="block">Faster deliveries</span>
               <span className="block">without faster riders.</span>
@@ -71,7 +71,7 @@ export function Hero() {
             transition={{ duration: 1.2, ease: [0.33, 1, 0.68, 1] }}
             className="relative w-full"
           >
-            <div className="w-full h-[360px] sm:h-[440px] lg:h-[540px]">
+            <div className="w-full h-[300px] sm:h-[420px] lg:h-[540px]">
               <Suspense fallback={<SceneSkeleton />}>
                 <CityScene stage={0} entrance />
               </Suspense>

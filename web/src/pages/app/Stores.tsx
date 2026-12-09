@@ -147,7 +147,7 @@ export function Stores() {
           variant="secondary"
           onClick={handleRetry}
           disabled={loading}
-          className="self-start"
+          className="min-h-[40px] self-start lg:min-h-0"
         >
           <RefreshCw
             className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'}
@@ -165,7 +165,7 @@ export function Stores() {
           title="Could not load stores"
           description={error}
           action={
-            <Button variant="primary" onClick={handleRetry}>
+            <Button variant="primary" onClick={handleRetry} className="min-h-[40px] lg:min-h-0">
               Retry
             </Button>
           }
@@ -176,7 +176,7 @@ export function Stores() {
           title="No store data available"
           description="Run a simulation to inspect dark-store queues and order throughput."
           action={
-            <Button variant="secondary" onClick={handleRetry}>
+            <Button variant="secondary" onClick={handleRetry} className="min-h-[40px] lg:min-h-0">
               Retry
             </Button>
           }
@@ -251,14 +251,14 @@ export function Stores() {
             })}
           </section>
 
-          <Card>
+          <Card className="min-w-0 p-4 sm:p-6">
             <div className="mb-4 space-y-1">
               <h3 className="text-base font-semibold text-ink">Orders per store</h3>
               <p className="text-xs text-slate">
                 Completed evening-peak orders fulfilled from each dark store and micro-depot.
               </p>
             </div>
-            <div className="tnum" style={{ width: '100%', height: 220 }}>
+            <div className="tnum w-full min-w-0" style={{ height: 220 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={stores}

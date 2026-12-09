@@ -19,10 +19,10 @@ export function NotFound({ embedded = false }: NotFoundProps) {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" to="/app/live">
+        <Button variant="primary" to="/app/live" className="min-h-[40px] lg:min-h-0">
           Open control room
         </Button>
-        <Button variant="secondary" to="/">
+        <Button variant="secondary" to="/" className="min-h-[40px] lg:min-h-0">
           Back to home
         </Button>
       </div>
@@ -34,7 +34,7 @@ export function NotFound({ embedded = false }: NotFoundProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-paper px-6 py-8 text-ink sm:px-12 lg:px-16">
+    <div className="flex min-h-screen flex-col justify-between bg-paper px-4 py-6 text-ink sm:px-12 sm:py-8 lg:px-16">
       <header className="mx-auto w-full max-w-[1200px]">
         <Link to="/" aria-label="Swiftion landing page" className="inline-flex items-center">
           <Logo />

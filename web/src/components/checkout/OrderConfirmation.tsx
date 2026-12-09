@@ -107,7 +107,7 @@ export function OrderConfirmation({
         {quote ? <p className="mt-1 text-faint">Dispatched from {quote.store}</p> : null}
       </div>
 
-      <Button variant="secondary" className="w-full" onClick={onResetOrder}>
+      <Button variant="secondary" className="min-h-[40px] w-full" onClick={onResetOrder}>
         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Edit basket &amp; options</span>
       </Button>

@@ -17,7 +17,7 @@ export function ProductFrame() {
 
   return (
     <section className="border-b border-line bg-mist/40">
-      <div className="max-w-[1200px] mx-auto px-6 py-[72px] md:py-[128px]">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] md:py-[128px]">
         <div className="max-w-[600px]">
           <h2 className="text-[32px] sm:text-[36px] lg:text-[48px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
             See your fleet and the ghost baseline side by side
@@ -51,7 +51,7 @@ export function ProductFrame() {
                 <span className="w-2.5 h-2.5 rounded-full bg-line" />
                 <span className="w-2.5 h-2.5 rounded-full bg-line" />
               </div>
-              <div className="px-3 py-1 rounded-[6px] bg-paper border border-line text-xs text-faint truncate max-w-[260px]">
+              <div className="min-w-0 px-3 py-1 rounded-[6px] bg-paper border border-line text-xs text-faint truncate max-w-[200px] sm:max-w-[260px]">
                 app.swiftion.in/app/live
               </div>
               <div className="w-10 hidden sm:block" aria-hidden="true" />

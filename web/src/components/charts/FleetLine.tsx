@@ -110,8 +110,8 @@ export function FleetLine({
   const data = mergeTimelines(baseline, swiftion)
 
   return (
-    <div className={clsx('tnum w-full', className)}>
-      <div className="mb-3 flex flex-wrap items-center gap-5 text-xs text-slate">
+    <div className={clsx('tnum w-full min-w-0', className)}>
+      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate">
         <span className="inline-flex items-center gap-2">
           <span className="h-[2px] w-4 rounded-full bg-teal" aria-hidden="true" />
           <span className="font-medium text-ink">Swiftion</span>
@@ -124,7 +124,7 @@ export function FleetLine({
           <span>Baseline</span>
         </span>
       </div>
-      <div style={{ width: '100%', height }}>
+      <div className="w-full min-w-0" style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 6, right: 12, left: -12, bottom: 2 }}>
             <CartesianGrid stroke="#E3E5E1" strokeDasharray="3 3" vertical={false} />

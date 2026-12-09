@@ -1,0 +1,15 @@
+# Night-shift queue
+Each item = one agy prompt file in this folder (run with `powershell -File prompts/run.ps1 <name>`), then Claude reviews, builds, tests in the browser, fixes, commits and pushes to `origin main`.
+Mark `[x]` when merged and verified.
+
+- [ ] W1_shell — design system, app shell, routing, fake login
+- [ ] W2_landing — 3D landing page
+- [ ] W3_backend — FastAPI routes, copilot, tests
+- [ ] W4_overview_scenarios — Overview + Scenarios/Judge pages wired to API
+- [ ] W5_live — Live control room map (deck.gl, ghost fleet, chaos, Why drawer)
+- [ ] W6_analytics_riders_stores — Analytics, Riders, Stores pages
+- [ ] W7_copilot_checkout — Copilot chat + Checkout demo (phone frame, ETA cone)
+- [ ] W8_polish_landing — landing QA fixes from screenshots, mobile, perf
+- [ ] W9_readme_docker — README with screenshots, run scripts, docker-compose
+- [ ] W10_states — loading/empty/error states, 404 page, toasts, keyboard focus pass
+- [ ] Claude — engine upgrades: tune normal-day gains, ETA coverage under overload, PyVRP-style 2-opt route improvement

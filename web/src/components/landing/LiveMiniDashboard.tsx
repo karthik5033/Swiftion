@@ -1,0 +1,270 @@
+import { motion } from 'framer-motion';
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { useReducedMotion } from '../three/useReducedMotion';
+
+const CHART_DATA = [
+  { min: '0m', swiftion: 11.4, baseline: 14.2 },
+  { min: '10m', swiftion: 11.1, baseline: 15.1 },
+  { min: '20m', swiftion: 10.6, baseline: 16.4 },
+  { min: '30m', swiftion: 10.9, baseline: 17.8 },
+  { min: '40m', swiftion: 10.4, baseline: 16.9 },
+  { min: '50m', swiftion: 10.8, baseline: 15.7 },
+];
+
+const KPIS = [
+  { label: 'Avg delivery', value: '10.8 min', delta: '-31% vs baseline', tone: 'text-teal' },
+  { label: 'On-time within 15m', value: '91%', delta: '+21 pts', tone: 'text-teal' },
+  { label: 'Speed breaches', value: '0', delta: 'Hard cap active', tone: 'text-ink' },
+  { label: 'Decision tick', value: '1.4 s', delta: '512 active orders', tone: 'text-ink' },
+] as const;
+
+const TEAL_PATHS = [
+  {
+    d: 'M 72 92 L 136 92 L 154 58 L 210 58',
+    cx: [72, 136, 154, 210, 154, 72],
+    cy: [92, 92, 58, 58, 58, 92],
+    duration: 7.5,
+  },
+  {
+    d: 'M 218 164 L 218 118 L 274 118 L 296 86',
+    cx: [218, 218, 274, 296, 218],
+    cy: [164, 118, 118, 86, 164],
+    duration: 6.4,
+  },
+  {
+    d: 'M 332 94 L 388 94 L 388 148 L 328 148',
+    cx: [332, 388, 388, 328, 332],
+    cy: [94, 94, 148, 148, 94],
+    duration: 8.2,
+  },
+];
+
+const GHOST_PATHS = [
+  {
+    cx: [72, 175, 292, 175, 72],
+    cy: [92, 146, 146, 146, 92],
+    duration: 11.5,
+  },
+  {
+    cx: [218, 132, 92, 218],
+    cy: [164, 186, 118, 164],
+    duration: 12.2,
+  },
+];
+
+export function LiveMiniDashboard() {
+  const reducedMotion = useReducedMotion();
+
+  return (
+    <div className="bg-paper text-ink p-4 sm:p-6">
+      {/* Top strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-block w-2 h-2 rounded-full bg-teal" aria-hidden="true" />
+          <span className="text-sm font-semibold text-ink">Bengaluru South live twin</span>
+          <span className="text-xs px-2 py-0.5 rounded-[6px] bg-mist border border-line text-slate tabular-nums">
+            Monsoon evening, seed 42
+          </span>
+        </div>
+        <div className="flex items-center gap-4 text-xs text-slate">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-teal" aria-hidden="true" />
+            Swiftion fleet
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-ghost opacity-70" aria-hidden="true" />
+            Baseline ghost
+          </span>
+        </div>
+      </div>
+
+      {/* KPI row */}
+      <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {KPIS.map((kpi) => (
+          <div
+            key={kpi.label}
+            className="rounded-[10px] border border-line bg-mist/40 px-3.5 py-2.5"
+          >
+            <div className="text-xs text-slate">{kpi.label}</div>
+            <div className="mt-1 text-xl font-semibold tracking-[-0.02em] text-ink tabular-nums">
+              {kpi.value}
+            </div>
+            <div className={`mt-0.5 text-xs tabular-nums ${kpi.tone}`}>{kpi.delta}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Map + chart split */}
+      <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-7 rounded-[12px] border border-line bg-mist/60 p-3 relative overflow-hidden">
+          <div className="flex items-center justify-between text-xs text-slate mb-2">
+            <span>HSR Layout, Koramangala, BTM corridors</span>
+            <span className="text-amber">3 flood edges avoided</span>
+          </div>
+
+          <svg
+            viewBox="0 0 460 220"
+            className="w-full h-[200px] sm:h-[220px] rounded-[8px] bg-paper border border-line"
+            role="img"
+            aria-label="Stylised street map showing Swiftion teal riders and baseline grey ghost riders"
+          >
+            {/* Subtle street grid */}
+            <g stroke="#E3E5E1" strokeWidth="1">
+              <line x1="40" y1="36" x2="430" y2="36" />
+              <line x1="30" y1="92" x2="440" y2="92" />
+              <line x1="30" y1="148" x2="430" y2="148" />
+              <line x1="50" y1="192" x2="410" y2="192" />
+              <line x1="72" y1="18" x2="72" y2="205" />
+              <line x1="154" y1="18" x2="154" y2="205" />
+              <line x1="218" y1="18" x2="218" y2="205" />
+              <line x1="332" y1="18" x2="332" y2="205" />
+              <line x1="388" y1="18" x2="388" y2="205" />
+            </g>
+
+            {/* Agara-like lake */}
+            <path
+              d="M 304 166 Q 345 154 374 172 Q 380 198 340 202 Q 302 198 304 166 Z"
+              fill="#DCE7ED"
+            />
+
+            {/* Flood zone indicator */}
+            <circle cx="272" cy="148" r="14" fill="#B7791F" fillOpacity="0.18" stroke="#B7791F" strokeDasharray="3 2" strokeWidth="1.2" />
+
+            {/* Ghost baseline paths */}
+            <path
+              d="M 72 92 L 175 146 L 292 146"
+              fill="none"
+              stroke="#A7ADB3"
+              strokeWidth="1.75"
+              strokeDasharray="4 4"
+              opacity="0.7"
+            />
+            <path
+              d="M 218 164 L 132 186 L 92 118"
+              fill="none"
+              stroke="#A7ADB3"
+              strokeWidth="1.75"
+              strokeDasharray="4 4"
+              opacity="0.7"
+            />
+
+            {/* Swiftion teal paths */}
+            {TEAL_PATHS.map((p, idx) => (
+              <path
+                key={idx}
+                d={p.d}
+                fill="none"
+                stroke="#0F6E68"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ))}
+
+            {/* 3 Dark stores */}
+            <rect x="65" y="85" width="14" height="14" rx="3" fill="#1A1D21" />
+            <rect x="211" y="157" width="14" height="14" rx="3" fill="#1A1D21" />
+            <rect x="325" y="87" width="14" height="14" rx="3" fill="#1A1D21" />
+
+            {/* Ghost riders */}
+            {GHOST_PATHS.map((gp, i) => (
+              <motion.circle
+                key={`ghost-${i}`}
+                r="5.5"
+                fill="#A7ADB3"
+                fillOpacity="0.65"
+                cx={gp.cx[0]}
+                cy={gp.cy[0]}
+                animate={reducedMotion ? undefined : { cx: gp.cx, cy: gp.cy }}
+                transition={
+                  reducedMotion
+                    ? undefined
+                    : { duration: gp.duration, repeat: Infinity, ease: 'linear' }
+                }
+              />
+            ))}
+
+            {/* Swiftion teal riders */}
+            {TEAL_PATHS.map((tp, i) => (
+              <motion.circle
+                key={`teal-${i}`}
+                r="6"
+                fill="#0F6E68"
+                stroke="#FFFFFF"
+                strokeWidth="1.5"
+                cx={tp.cx[1]}
+                cy={tp.cy[1]}
+                animate={reducedMotion ? undefined : { cx: tp.cx, cy: tp.cy }}
+                transition={
+                  reducedMotion
+                    ? undefined
+                    : { duration: tp.duration, repeat: Infinity, ease: 'linear' }
+                }
+              />
+            ))}
+          </svg>
+        </div>
+
+        <div className="lg:col-span-5 rounded-[12px] border border-line bg-paper p-3.5 flex flex-col justify-between">
+          <div>
+            <div className="text-sm font-medium text-ink">Delivery time over 50 min</div>
+            <div className="text-xs text-slate">Swiftion vs baseline on identical order stream</div>
+          </div>
+
+          <div className="h-[175px] w-full min-w-0 mt-2">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={CHART_DATA} margin={{ top: 8, right: 8, left: -22, bottom: 0 }}>
+                <CartesianGrid stroke="#E3E5E1" strokeDasharray="3 3" vertical={false} />
+                <XAxis
+                  dataKey="min"
+                  tick={{ fontSize: 11, fill: '#8D939A' }}
+                  axisLine={{ stroke: '#E3E5E1' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  domain={[8, 20]}
+                  tick={{ fontSize: 11, fill: '#8D939A' }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: '8px',
+                    border: '1px solid #E3E5E1',
+                    fontSize: '12px',
+                  }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="baseline"
+                  name="Baseline (min)"
+                  stroke="#A7ADB3"
+                  strokeWidth={2}
+                  dot={false}
+                  isAnimationActive={!reducedMotion}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="swiftion"
+                  name="Swiftion (min)"
+                  stroke="#0F6E68"
+                  strokeWidth={2.5}
+                  dot={{ r: 2.5, fill: '#0F6E68' }}
+                  isAnimationActive={!reducedMotion}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,8 @@
+Task W10: product polish pass across the dashboard in web/src/pages/app/, web/src/components/shell/, web/src/components/ui/ and web/src/App.tsx. Do NOT edit web/src/components/three or web/src/components/landing.
+1) Add web/src/pages/NotFound.tsx (calm 404 with link home and to the control room) and a catch-all route in App.tsx.
+2) Add a tiny toast system web/src/components/ui/Toast.tsx (context provider + useToast; bottom-right white cards with line border, auto-dismiss 3.5s, aria-live polite). Wire it in: judge mode finished, copilot plan applied, chaos event sent, order placed in checkout, seed/scenario changed.
+3) Every page: confirm loading skeletons, error state with Retry, and empty state exist and look consistent (same EmptyState component). Fix any page missing one.
+4) Shell: add a small 'Scenario: <name> · seed N' chip under the page title on each page; sidebar groups ('Operate': Overview, Live, Copilot; 'Analyse': Scenarios, Analytics, Riders, Stores; 'Customer': Checkout demo; bottom: Settings); keyboard shortcut G then O/L/A to jump pages is NOT needed — skip it.
+5) Keyboard and a11y: all icon-only buttons have aria-labels, drawers trap focus and restore it, tables have header scope, focus ring visible everywhere.
+6) Default scenario: change the SimContext default from 'normal_weekday' to 'monsoon_evening' (the more telling demo), keeping any saved choice.
+Read each file before editing; keep diffs small. When done reply with one line per file changed, nothing else.

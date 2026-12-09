@@ -1,9 +1,15 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 
+const PREFS_KEY = 'swiftion:prefs'
 const SCENARIO_KEY = 'swiftion.scenario'
 const SEED_KEY = 'swiftion.seed'
 const DEFAULT_SCENARIO = 'monsoon_evening'
 const DEFAULT_SEED = 7
+
+interface StoredPrefs {
+  scenario?: unknown
+  seed?: unknown
+}
 
 interface SimContextValue {
   scenario: string
@@ -14,23 +20,38 @@ interface SimContextValue {
 
 const SimContext = createContext<SimContextValue | null>(null)
 
-function readStoredScenario(): string {
+function readPrefs(): StoredPrefs | null {
   try {
-    return window.localStorage.getItem(SCENARIO_KEY) || DEFAULT_SCENARIO
+    const raw = window.localStorage.getItem(PREFS_KEY)
+    if (!raw) return null
+    const parsed: unknown = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? (parsed as StoredPrefs) : null
   } catch {
-    return DEFAULT_SCENARIO
+    return null
   }
 }
 
-function readStoredSeed(): number {
+// Last-used scenario/seed win; saved preferences are the default for a fresh session.
+function readStoredScenario(): string {
   try {
-    const raw = window.localStorage.getItem(SEED_KEY)
-    if (!raw) return DEFAULT_SEED
-    const parsed = Number.parseInt(raw, 10)
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_SEED
+    const last = window.localStorage.getItem(SCENARIO_KEY)
+    if (last) return last
   } catch {
-    return DEFAULT_SEED
+    // storage unavailable: fall through to defaults
   }
+  const prefs = readPrefs()
+  return typeof prefs?.scenario === 'string' && prefs.scenario.trim() ? prefs.scenario : DEFAULT_SCENARIO
+}
+
+function readStoredSeed(): number {
+  let raw: unknown = null
+  try {
+    raw = window.localStorage.getItem(SEED_KEY)
+  } catch {
+    // storage unavailable: fall through to defaults
+  }
+  const parsed = Number.parseInt(String(raw ?? readPrefs()?.seed ?? ''), 10)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_SEED
 }
 
 export function SimProvider({ children }: { children: ReactNode }) {

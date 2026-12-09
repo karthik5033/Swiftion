@@ -1,0 +1,13 @@
+TASK W17_stores_settings. Touch ONLY: web/src/lib/types.ts (StoreStatus type only), web/src/pages/app/Stores.tsx, web/src/pages/app/Settings.tsx, web/src/lib/sim-context.tsx.
+
+A) GET /api/stores?scenario=&seed= now returns per store:
+{ id, name, queue: number (end of run, usually 0), peak_queue: number, avg_queue: number, pickers: number | null, mobile: boolean, stock_alerts: string[], riders_waiting: number (PEAK riders waiting at the store during the run), orders_today: number }
+- Update the store type in types.ts to match (pickers nullable, add peak_queue, avg_queue, mobile).
+- Stores.tsx cards: replace the 'Queue' stat with 'Peak queue' (peak_queue) and add 'Avg queue' (avg_queue); rename 'Riders waiting' to 'Peak riders waiting'; for mobile stores show 'Mobile depot' text instead of a pickers number (never show 99 or null). Add a thin horizontal bar per card showing avg_queue relative to the largest peak_queue across stores (teal #0F6E68 on #E3E5E1 track). Stock alerts: amber badge per alert when present. Keep the existing 'Orders per store' chart. Add a one-line caption under the header: 'Figures cover the whole evening peak for the selected scenario.'
+B) Settings.tsx: replace the 'Workspace preferences' placeholder card with real preferences, persisted in localStorage key 'swiftion:prefs':
+- Default scenario (Select listing the scenarios from api, same source as the top-bar scenario picker) and default seed (number input 1-999). Saving applies them to SimContext immediately.
+- Live playback default speed: 2x / 4x / 8x segmented control (store only; Live page may read 'swiftion:prefs'.speed if trivial, otherwise skip).
+- 'Reset demo' button: clears swiftion:* localStorage keys except auth, resets SimContext to monsoon_evening seed 7, shows a toast via the existing Toast component.
+- sim-context.tsx: on init read swiftion:prefs for default scenario/seed if present (fallback monsoon_evening, 7). Do not break existing consumers.
+Follow the design system in PROMPTS.md (white, single teal accent, sentence case, existing ui components in web/src/components/ui). No new dependencies.
+Reply with one line per file changed, nothing else.

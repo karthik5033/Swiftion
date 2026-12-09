@@ -25,7 +25,6 @@ import { Input, Logo, Select, useToast } from '../ui'
 interface NavItem {
   to: string
   label: string
-  title: string
   icon: LucideIcon
   end?: boolean
 }
@@ -39,24 +38,24 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Operate',
     items: [
-      { to: '/app', label: 'Overview', title: 'Overview', icon: LayoutDashboard, end: true },
-      { to: '/app/live', label: 'Live control room', title: 'Live control room', icon: Radio },
-      { to: '/app/copilot', label: 'Copilot', title: 'Copilot', icon: Sparkles },
+      { to: '/app', label: 'Overview', icon: LayoutDashboard, end: true },
+      { to: '/app/live', label: 'Live control room', icon: Radio },
+      { to: '/app/copilot', label: 'Copilot', icon: Sparkles },
     ],
   },
   {
     label: 'Analyse',
     items: [
-      { to: '/app/scenarios', label: 'Scenarios', title: 'Scenarios & judge mode', icon: FlaskConical },
-      { to: '/app/analytics', label: 'Analytics', title: 'Analytics', icon: BarChart3 },
-      { to: '/app/riders', label: 'Riders', title: 'Riders', icon: Bike },
-      { to: '/app/stores', label: 'Stores', title: 'Stores', icon: Store },
+      { to: '/app/scenarios', label: 'Scenarios', icon: FlaskConical },
+      { to: '/app/analytics', label: 'Analytics', icon: BarChart3 },
+      { to: '/app/riders', label: 'Riders', icon: Bike },
+      { to: '/app/stores', label: 'Stores', icon: Store },
     ],
   },
   {
     label: 'Customer',
     items: [
-      { to: '/app/checkout', label: 'Checkout demo', title: 'Checkout demo', icon: ShoppingBag },
+      { to: '/app/checkout', label: 'Checkout demo', icon: ShoppingBag },
     ],
   },
 ]
@@ -64,14 +63,8 @@ const NAV_GROUPS: NavGroup[] = [
 const SETTINGS_ITEM: NavItem = {
   to: '/app/settings',
   label: 'Settings',
-  title: 'Settings',
   icon: Settings,
 }
-
-const ALL_NAV_ITEMS: NavItem[] = [
-  ...NAV_GROUPS.flatMap((group) => group.items),
-  SETTINGS_ITEM,
-]
 
 const FALLBACK_SCENARIOS: ScenarioItem[] = [
   {
@@ -288,11 +281,6 @@ export function AppShell() {
 
   const isFullBleed = location.pathname === '/app/live'
 
-  const activeItem = ALL_NAV_ITEMS.find((item) =>
-    item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
-  )
-  const pageTitle = activeItem?.title ?? 'Page not found'
-
   const activeScenarioName =
     scenarios.find((item) => item.id === scenario)?.name ?? formatScenarioFallback(scenario)
 
@@ -410,7 +398,7 @@ export function AppShell() {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-paper/95 px-4 py-2.5 backdrop-blur-sm sm:h-16 sm:flex-nowrap sm:gap-4 sm:px-8 sm:py-0">
-          <div className="order-1 flex min-w-0 flex-1 items-center gap-3">
+          <div className="order-1 flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
@@ -421,16 +409,23 @@ export function AppShell() {
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
-            <div className="min-w-0">
-              <h1 className="truncate text-base font-semibold leading-tight tracking-tight text-ink sm:text-lg">
-                {pageTitle}
-              </h1>
-              <div className="mt-0.5">
-                <span className="tnum inline-flex max-w-full items-center truncate rounded-full border border-line bg-mist px-2 py-0.5 text-[11px] font-medium leading-none text-slate">
-                  Scenario: {activeScenarioName} · seed {seed}
-                </span>
-              </div>
-            </div>
+            <NavLink
+              to="/"
+              aria-label="Swiftion landing page"
+              className="inline-flex shrink-0 items-center lg:hidden"
+            >
+              <Logo size="sm" />
+            </NavLink>
+            <span
+              title={`Scenario: ${activeScenarioName}, seed ${seed}`}
+              className="tnum inline-flex min-w-0 max-w-full items-center gap-1.5 truncate rounded-full border border-line bg-mist px-2.5 py-1 text-xs font-medium leading-none text-slate"
+            >
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-teal" aria-hidden="true" />
+              <span className="truncate">
+                <span className="hidden sm:inline">Scenario: </span>
+                {activeScenarioName}, seed {seed}
+              </span>
+            </span>
           </div>
 
           <div className="order-3 flex w-full items-center gap-2.5 sm:order-2 sm:w-auto sm:gap-3">

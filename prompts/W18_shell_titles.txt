@@ -1,0 +1,5 @@
+TASK W18_shell_titles. Touch ONLY web/src/components/shell/AppShell.tsx and web/src/pages/app/Riders.tsx.
+1) AppShell top bar currently shows the page name (e.g. 'Riders') plus a small chip, and every page then repeats the same name as its own H1. Remove the page-name text from the top bar; keep the active scenario chip, scenario select, seed input and any search/actions, aligned left-to-right sensibly (chip left, controls right). On mobile keep the menu button and logo. Do not change the sidebar.
+2) Riders.tsx table 'Last decision' column: let the text wrap to at most 2 lines (line-clamp-2 via Tailwind arbitrary or style WebkitLineClamp), add a title attribute with the full text, and give the column a sensible max width so other columns are not squeezed.
+Follow PROMPTS.md design rules. No new dependencies.
+Reply with one line per file changed, nothing else.

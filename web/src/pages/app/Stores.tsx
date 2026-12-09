@@ -24,11 +24,15 @@ interface StoreTooltipProps {
 }
 
 function normalizeAlerts(alerts: StoreSummary['stock_alerts']): string[] {
-  if (Array.isArray(alerts)) return alerts
-  if (typeof alerts === 'number' && alerts > 0) {
-    return Array.from({ length: alerts }, (_, idx) => `Stock alert ${idx + 1}`)
-  }
-  return []
+  return Array.isArray(alerts) ? alerts : []
+}
+
+function isMobileStore(store: StoreSummary): boolean {
+  return Boolean(store.mobile) || store.pickers === null || store.pickers === 99
+}
+
+function formatPickers(store: StoreSummary): string {
+  return isMobileStore(store) ? 'Mobile depot' : String(store.pickers)
 }
 
 function StoreOrdersTooltip({ active, payload }: StoreTooltipProps) {
@@ -48,7 +52,7 @@ function StoreOrdersTooltip({ active, payload }: StoreTooltipProps) {
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="text-slate">Pickers</span>
-          <span className="tnum font-medium text-ink">{store.pickers}</span>
+          <span className="tnum font-medium text-ink">{formatPickers(store)}</span>
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="text-slate">Stock alerts</span>
@@ -123,6 +127,11 @@ export function Stores() {
     setRunNonce((n) => n + 1)
   }, [])
 
+  const maxPeakQueue = stores.reduce(
+    (max, store) => Math.max(max, Number.isFinite(store.peak_queue) ? store.peak_queue : 0),
+    0,
+  )
+
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -140,6 +149,9 @@ export function Stores() {
           </div>
           <p className="text-sm text-slate">
             Dark-store picker queues, stock alerts, waiting riders, and fulfilled order volume.
+          </p>
+          <p className="text-xs text-slate">
+            Figures cover the whole evening peak for the selected scenario.
           </p>
         </div>
 
@@ -189,6 +201,12 @@ export function Stores() {
           >
             {stores.map((store) => {
               const alerts = normalizeAlerts(store.stock_alerts)
+              const mobileStore = isMobileStore(store)
+              const avgQueue = Number.isFinite(store.avg_queue) ? store.avg_queue : 0
+              const peakQueue = Number.isFinite(store.peak_queue) ? store.peak_queue : 0
+              const barPct =
+                maxPeakQueue > 0 ? Math.min(100, Math.max(0, (avgQueue / maxPeakQueue) * 100)) : 0
+
               return (
                 <Card key={store.id} className="flex flex-col justify-between gap-5">
                   <div className="flex items-start justify-between gap-3">
@@ -198,39 +216,73 @@ export function Stores() {
                         <Badge tone="neutral" className="tnum">
                           {store.id}
                         </Badge>
-                        {store.id === 'CART' ? (
-                          <Badge tone="teal">Mobile depot</Badge>
-                        ) : null}
+                        {mobileStore ? <Badge tone="teal">Mobile depot</Badge> : null}
                       </div>
                     </div>
                   </div>
 
-                  <dl className="grid grid-cols-2 gap-3 rounded-panel border border-line bg-mist/50 p-3.5">
-                    <div>
-                      <dt className="text-xs text-slate">Orders today</dt>
-                      <dd className="tnum mt-0.5 text-lg font-semibold text-ink">
-                        {store.orders_today}
-                      </dd>
+                  <div className="space-y-3 rounded-panel border border-line bg-mist/50 p-3.5">
+                    <dl className="grid grid-cols-2 gap-3">
+                      <div>
+                        <dt className="text-xs text-slate">Orders today</dt>
+                        <dd className="tnum mt-0.5 text-lg font-semibold text-ink">
+                          {store.orders_today}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-slate">Pickers</dt>
+                        <dd
+                          className={
+                            mobileStore
+                              ? 'mt-1 text-sm font-semibold text-ink'
+                              : 'tnum mt-0.5 text-lg font-semibold text-ink'
+                          }
+                        >
+                          {formatPickers(store)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-slate">Peak queue</dt>
+                        <dd className="tnum mt-0.5 text-lg font-semibold text-ink">
+                          {peakQueue}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-slate">Avg queue</dt>
+                        <dd className="tnum mt-0.5 text-lg font-semibold text-ink">
+                          {avgQueue.toFixed(1)}
+                        </dd>
+                      </div>
+                      <div className="col-span-2">
+                        <dt className="text-xs text-slate">Peak riders waiting</dt>
+                        <dd className="tnum mt-0.5 text-lg font-semibold text-ink">
+                          {store.riders_waiting}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <div className="space-y-1.5 border-t border-line pt-2.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate">Avg queue vs max peak</span>
+                        <span className="tnum font-medium text-ink">
+                          {avgQueue.toFixed(1)} / {maxPeakQueue}
+                        </span>
+                      </div>
+                      <div
+                        className="h-1.5 w-full overflow-hidden rounded-full bg-line"
+                        role="progressbar"
+                        aria-label={`Average queue ${avgQueue.toFixed(1)} relative to largest peak queue ${maxPeakQueue}`}
+                        aria-valuenow={avgQueue}
+                        aria-valuemin={0}
+                        aria-valuemax={maxPeakQueue}
+                      >
+                        <div
+                          className="h-full rounded-full bg-teal transition-[width] duration-300"
+                          style={{ width: `${barPct}%` }}
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <dt className="text-xs text-slate">Pickers</dt>
-                      <dd className="tnum mt-0.5 text-lg font-semibold text-ink">
-                        {store.pickers}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-slate">Queue</dt>
-                      <dd className="tnum mt-0.5 text-lg font-semibold text-ink">
-                        {store.queue}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-slate">Riders waiting</dt>
-                      <dd className="tnum mt-0.5 text-lg font-semibold text-ink">
-                        {store.riders_waiting}
-                      </dd>
-                    </div>
-                  </dl>
+                  </div>
 
                   <div className="space-y-2 border-t border-line pt-3">
                     <div className="text-xs font-medium text-slate">Stock alerts</div>

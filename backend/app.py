@@ -233,9 +233,12 @@ def get_stores(scenario: str = "normal_weekday", seed: int = 7):
             "id": s.id,
             "name": s.name,
             "queue": len(s.queue) + len(s.picking),
-            "pickers": s.pickers,
-            "stock_alerts": [f"SKU {x} out of stock" for x in sorted(s.out_of_stock)],
-            "riders_waiting": 0,
+            "peak_queue": s.peak_q,
+            "avg_queue": round(s.q_sum / s.q_n, 1) if s.q_n else 0.0,
+            "pickers": None if s.mobile else s.pickers,
+            "mobile": s.mobile,
+            "stock_alerts": [f"SKU {x} ran out during the peak" for x in sorted(s.stock_seen)],
+            "riders_waiting": s.peak_wait,
             "orders_today": s.done,
         }
         for s in sim.stores.values()

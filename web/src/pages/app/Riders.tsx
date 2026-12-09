@@ -216,7 +216,7 @@ export function Riders() {
                     <th scope="col" className="px-4 py-3 text-right">km</th>
                     <th scope="col" className="px-4 py-3 text-right">Hours</th>
                     <th scope="col" className="px-4 py-3">Fairness</th>
-                    <th scope="col" className="px-4 py-3">Last decision</th>
+                    <th scope="col" className="max-w-[260px] px-4 py-3">Last decision</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -255,10 +255,12 @@ export function Riders() {
                           <RiderMeter kind="fairness" value={rider.fairness} compact />
                         </td>
                         <td
-                          className="max-w-[260px] truncate px-4 py-3 text-slate"
+                          className="max-w-[260px] px-4 py-3 text-slate"
                           title={rider.last_decision}
                         >
-                          {rider.last_decision}
+                          <div className="line-clamp-2 max-w-[260px] whitespace-normal leading-snug">
+                            {rider.last_decision}
+                          </div>
                         </td>
                       </tr>
                     )

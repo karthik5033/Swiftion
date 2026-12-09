@@ -181,8 +181,11 @@ export interface StoreSummary {
   id: string
   name: string
   queue: number
-  pickers: number
-  stock_alerts: number | string[]
+  peak_queue: number
+  avg_queue: number
+  pickers: number | null
+  mobile: boolean
+  stock_alerts: string[]
   riders_waiting: number
   orders_today: number
 }

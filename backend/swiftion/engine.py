@@ -107,6 +107,9 @@ class Store:
         self.id, self.name, self.pos, self.pickers = s["id"], s["name"], (s["lat"], s["lon"]), s["pickers"]
         self.queue, self.picking, self.out_of_stock, self.done = [], [], set(), 0
         self.mobile = False
+        self.peak_q = self.peak_wait = 0
+        self.q_sum = self.q_n = 0
+        self.stock_seen = set()  # every SKU that ran out during the run
 
     def pick_minutes(self, o):
         return 0.4 if self.mobile else 1.2 + 0.25 * len(o.items)
@@ -222,8 +225,16 @@ class Sim:
             self.rain_off_done = True
         while self.pending and self.pending[0].t <= t:
             self.place(self.pending.pop(0))
+        at_store = {}
+        for r in self.riders:
+            if r.status == "at_store" and r.stops and r.stops[0]["kind"] == "store":
+                at_store[r.stops[0]["store"].id] = at_store.get(r.stops[0]["store"].id, 0) + 1
         for s in self.stores.values():
             self.advance_store(s)
+            q = len(s.queue) + len(s.picking)
+            s.peak_q, s.q_sum, s.q_n = max(s.peak_q, q), s.q_sum + q, s.q_n + 1
+            s.peak_wait = max(s.peak_wait, at_store.get(s.id, 0))
+            s.stock_seen |= s.out_of_stock
         t0 = time.perf_counter()
         self.dispatch()
         self.decision_ms.append((time.perf_counter() - t0) * 1000)

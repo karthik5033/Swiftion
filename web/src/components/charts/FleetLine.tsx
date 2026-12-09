@@ -1,0 +1,175 @@
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import clsx from 'clsx'
+import type { TimelinePoint } from '../../lib/types'
+
+export interface FleetLineProps {
+  baseline: TimelinePoint[]
+  swiftion: TimelinePoint[]
+  height?: number
+  className?: string
+}
+
+interface MergedPoint {
+  minute: number
+  baseline_avg: number | null
+  swiftion_avg: number | null
+}
+
+interface TooltipPayloadItem {
+  dataKey?: string | number
+  name?: string | number
+  value?: string | number
+  color?: string
+}
+
+interface CustomTooltipProps {
+  active?: boolean
+  payload?: readonly TooltipPayloadItem[]
+  label?: string | number
+}
+
+function mergeTimelines(
+  baseline: TimelinePoint[],
+  swiftion: TimelinePoint[],
+): MergedPoint[] {
+  const byMinute = new Map<number, MergedPoint>()
+
+  for (const pt of baseline) {
+    byMinute.set(pt.minute, {
+      minute: pt.minute,
+      baseline_avg: pt.avg_min,
+      swiftion_avg: null,
+    })
+  }
+
+  for (const pt of swiftion) {
+    const existing = byMinute.get(pt.minute)
+    if (existing) {
+      existing.swiftion_avg = pt.avg_min
+    } else {
+      byMinute.set(pt.minute, {
+        minute: pt.minute,
+        baseline_avg: null,
+        swiftion_avg: pt.avg_min,
+      })
+    }
+  }
+
+  return Array.from(byMinute.values()).sort((a, b) => a.minute - b.minute)
+}
+
+function LineTooltip({ active, payload, label }: CustomTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null
+
+  return (
+    <div className="rounded-control border border-line bg-paper px-3 py-2 text-xs shadow-soft">
+      <p className="tnum mb-1.5 font-medium text-ink">Minute {label}</p>
+      <div className="space-y-1">
+        {payload.map((entry) => {
+          const val =
+            typeof entry.value === 'number' ? `${entry.value.toFixed(1)} min` : '—'
+          const isSwiftion = entry.dataKey === 'swiftion_avg'
+          return (
+            <div
+              key={String(entry.dataKey)}
+              className="flex items-center justify-between gap-4"
+            >
+              <span className="inline-flex items-center gap-1.5 text-slate">
+                <span
+                  className={clsx(
+                    'inline-block h-2 w-2 rounded-full',
+                    isSwiftion ? 'bg-teal' : 'bg-ghost',
+                  )}
+                  aria-hidden="true"
+                />
+                {entry.name}
+              </span>
+              <span className="tnum font-medium text-ink">{val}</span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+export function FleetLine({
+  baseline,
+  swiftion,
+  height = 260,
+  className,
+}: FleetLineProps) {
+  const data = mergeTimelines(baseline, swiftion)
+
+  return (
+    <div className={clsx('tnum w-full', className)}>
+      <div className="mb-3 flex flex-wrap items-center gap-5 text-xs text-slate">
+        <span className="inline-flex items-center gap-2">
+          <span className="h-[2px] w-4 rounded-full bg-teal" aria-hidden="true" />
+          <span className="font-medium text-ink">Swiftion</span>
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span
+            className="h-0 w-4 border-t-2 border-dashed border-ghost"
+            aria-hidden="true"
+          />
+          <span>Baseline</span>
+        </span>
+      </div>
+      <div style={{ width: '100%', height }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 6, right: 12, left: -12, bottom: 2 }}>
+            <CartesianGrid stroke="#E3E5E1" strokeDasharray="3 3" vertical={false} />
+            <XAxis
+              dataKey="minute"
+              tickFormatter={(v: number | string) => `${v}m`}
+              tick={{ fill: '#5B626B', fontSize: 12 }}
+              axisLine={{ stroke: '#E3E5E1' }}
+              tickLine={false}
+            />
+            <YAxis
+              tickFormatter={(v: number | string) => `${v}m`}
+              tick={{ fill: '#5B626B', fontSize: 12 }}
+              axisLine={false}
+              tickLine={false}
+              width={44}
+            />
+            <Tooltip
+              content={<LineTooltip />}
+              cursor={{ stroke: '#E3E5E1', strokeWidth: 1 }}
+            />
+            <Line
+              type="monotone"
+              dataKey="baseline_avg"
+              name="Baseline"
+              stroke="#A7ADB3"
+              strokeWidth={2}
+              strokeDasharray="5 4"
+              dot={false}
+              activeDot={{ r: 4, fill: '#A7ADB3', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+              connectNulls
+            />
+            <Line
+              type="monotone"
+              dataKey="swiftion_avg"
+              name="Swiftion"
+              stroke="#0F6E68"
+              strokeWidth={2.25}
+              dot={false}
+              activeDot={{ r: 4, fill: '#0F6E68', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+              connectNulls
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  )
+}

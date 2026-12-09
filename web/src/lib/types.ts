@@ -136,10 +136,17 @@ export interface JudgeRow {
   swiftion_on_time: number
 }
 
+export interface JudgeStatSummary {
+  baseline_avg: number
+  swiftion_avg: number
+  baseline_on_time: number
+  swiftion_on_time: number
+}
+
 export interface JudgeResult {
   rows: JudgeRow[]
-  mean: number
-  std: number
+  mean: JudgeStatSummary
+  std: JudgeStatSummary
   seed_hash: string
 }
 

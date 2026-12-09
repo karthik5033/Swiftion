@@ -130,6 +130,8 @@ export function AppShell() {
     }
   }, [menuOpen, sidebarOpen])
 
+  const isFullBleed = location.pathname === '/app/live'
+
   const activeItem =
     NAV_ITEMS.find((item) =>
       item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
@@ -320,10 +322,16 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="flex-1">
-          <div className="mx-auto w-full max-w-[1400px] p-8">
-            <Outlet />
-          </div>
+        <main className={isFullBleed ? 'relative min-h-0 flex-1' : 'flex-1'}>
+          {isFullBleed ? (
+            <div className="h-[calc(100vh-4rem)] w-full">
+              <Outlet />
+            </div>
+          ) : (
+            <div className="mx-auto w-full max-w-[1400px] p-8">
+              <Outlet />
+            </div>
+          )}
         </main>
       </div>
     </div>

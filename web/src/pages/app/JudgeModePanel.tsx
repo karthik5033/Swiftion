@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertCircle, Check, Copy, FlaskConical, Loader2, Play } from 'lucide-react'
 import clsx from 'clsx'
-import { Button, Card, EmptyState, Select, Skeleton } from '../../components/ui'
+import { Button, Card, EmptyState, Select, Skeleton, useToast } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
 import type { JudgeResult } from '../../lib/types'
 
@@ -26,6 +26,7 @@ function formatDeltaPct(baselineAvg: number, swiftionAvg: number) {
 }
 
 export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps) {
+  const { toast } = useToast()
   const [seedsCount, setSeedsCount] = useState('5')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -58,6 +59,11 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
         if (runSeqRef.current !== seq) return
         setResult({ scenarioId: target, data })
         setLoading(false)
+        toast({
+          title: 'Judge mode finished',
+          description: `${scenarioName} · ${data.rows.length} seeds`,
+          tone: 'teal',
+        })
       })
       .catch((err: unknown) => {
         if (runSeqRef.current !== seq) return
@@ -66,7 +72,7 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
         setError(msg)
         setLoading(false)
       })
-  }, [scenarioId, seedsCount])
+  }, [scenarioId, scenarioName, seedsCount, toast])
 
   const handleCopyHash = useCallback(async (hash: string) => {
     try {
@@ -173,12 +179,12 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-mist/60 text-xs font-medium text-slate">
-                  <th className="px-4 py-3">Seed</th>
-                  <th className="px-4 py-3 text-right">Baseline avg</th>
-                  <th className="px-4 py-3 text-right">Swiftion avg</th>
-                  <th className="px-4 py-3 text-right">Baseline on-time</th>
-                  <th className="px-4 py-3 text-right">Swiftion on-time</th>
-                  <th className="px-4 py-3 text-right">Delta</th>
+                  <th scope="col" className="px-4 py-3">Seed</th>
+                  <th scope="col" className="px-4 py-3 text-right">Baseline avg</th>
+                  <th scope="col" className="px-4 py-3 text-right">Swiftion avg</th>
+                  <th scope="col" className="px-4 py-3 text-right">Baseline on-time</th>
+                  <th scope="col" className="px-4 py-3 text-right">Swiftion on-time</th>
+                  <th scope="col" className="px-4 py-3 text-right">Delta</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">

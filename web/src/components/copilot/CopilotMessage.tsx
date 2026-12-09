@@ -109,10 +109,10 @@ export function CopilotMessage({
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-line bg-mist text-slate">
-                      <th className="px-3 py-2 font-medium">Metric</th>
-                      <th className="px-3 py-2 text-right font-medium">Baseline</th>
-                      <th className="px-3 py-2 text-right font-medium">Plan</th>
-                      <th className="px-3 py-2 text-right font-medium">Delta</th>
+                      <th scope="col" className="px-3 py-2 font-medium">Metric</th>
+                      <th scope="col" className="px-3 py-2 text-right font-medium">Baseline</th>
+                      <th scope="col" className="px-3 py-2 text-right font-medium">Plan</th>
+                      <th scope="col" className="px-3 py-2 text-right font-medium">Delta</th>
                     </tr>
                   </thead>
                   <tbody className="tnum divide-y divide-line bg-paper">

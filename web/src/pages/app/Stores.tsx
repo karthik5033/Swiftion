@@ -175,6 +175,11 @@ export function Stores() {
           icon={<StoreIcon className="h-5 w-5" aria-hidden="true" />}
           title="No store data available"
           description="Run a simulation to inspect dark-store queues and order throughput."
+          action={
+            <Button variant="secondary" onClick={handleRetry}>
+              Retry
+            </Button>
+          }
         />
       ) : (
         <>

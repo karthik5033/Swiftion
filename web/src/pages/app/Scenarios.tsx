@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, FlaskConical } from 'lucide-react'
 import clsx from 'clsx'
 import {
   Badge,
@@ -85,6 +85,17 @@ export function Scenarios() {
             description={error}
             action={
               <Button variant="primary" onClick={loadScenarios}>
+                Retry
+              </Button>
+            }
+          />
+        ) : scenarios.length === 0 ? (
+          <EmptyState
+            icon={<FlaskConical className="h-5 w-5" aria-hidden="true" />}
+            title="No scenarios available"
+            description="Unable to find any simulation scenarios right now."
+            action={
+              <Button variant="secondary" onClick={loadScenarios}>
                 Retry
               </Button>
             }

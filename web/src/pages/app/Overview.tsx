@@ -279,7 +279,18 @@ export function Overview() {
 
           <OverviewDifferences steps={ablationSteps} levers={levers} />
         </>
-      ) : null}
+      ) : (
+        <EmptyState
+          icon={<AlertCircle className="h-5 w-5 text-slate" aria-hidden="true" />}
+          title="No comparison data available"
+          description="Run the simulation again to compare baseline and Swiftion on this seed."
+          action={
+            <Button variant="secondary" onClick={handleRunAgain}>
+              Run again
+            </Button>
+          }
+        />
+      )}
     </div>
   )
 }

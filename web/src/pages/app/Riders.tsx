@@ -139,6 +139,17 @@ export function Riders() {
           description={error}
           action={<Button variant="primary" onClick={handleRetry}>Retry</Button>}
         />
+      ) : riders.length === 0 ? (
+        <EmptyState
+          icon={<Bike className="h-5 w-5" aria-hidden="true" />}
+          title="No riders in this simulation"
+          description="Try selecting another scenario or seed, or refresh to re-run."
+          action={
+            <Button variant="secondary" onClick={handleRetry}>
+              Retry
+            </Button>
+          }
+        />
       ) : (
         <Card padding="none" className="overflow-hidden">
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -196,14 +207,14 @@ export function Riders() {
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-line bg-mist/60 text-xs font-medium text-slate">
-                    <th className="px-4 py-3">Rider</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Fatigue</th>
-                    <th className="px-4 py-3 text-right">Orders</th>
-                    <th className="px-4 py-3 text-right">km</th>
-                    <th className="px-4 py-3 text-right">Hours</th>
-                    <th className="px-4 py-3">Fairness</th>
-                    <th className="px-4 py-3">Last decision</th>
+                    <th scope="col" className="px-4 py-3">Rider</th>
+                    <th scope="col" className="px-4 py-3">Status</th>
+                    <th scope="col" className="px-4 py-3">Fatigue</th>
+                    <th scope="col" className="px-4 py-3 text-right">Orders</th>
+                    <th scope="col" className="px-4 py-3 text-right">km</th>
+                    <th scope="col" className="px-4 py-3 text-right">Hours</th>
+                    <th scope="col" className="px-4 py-3">Fairness</th>
+                    <th scope="col" className="px-4 py-3">Last decision</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -216,7 +227,7 @@ export function Riders() {
                         onClick={() => setSelectedRider(rider)}
                         onKeyDown={(event) => handleRowKeyDown(event, rider)}
                         className={clsx(
-                          'cursor-pointer transition-colors hover:bg-mist/50 focus-visible:bg-mist/60',
+                          'cursor-pointer transition-colors hover:bg-mist/50 focus-visible:bg-mist/60 focus-visible:outline-offset-[-2px]',
                           isSelected ? 'bg-teal-soft/25' : undefined,
                         )}
                       >

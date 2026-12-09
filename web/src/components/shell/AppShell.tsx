@@ -20,7 +20,7 @@ import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { useSim } from '../../lib/sim-context'
 import type { ScenarioItem } from '../../lib/types'
-import { Input, Logo, Select } from '../ui'
+import { Input, Logo, Select, useToast } from '../ui'
 
 interface NavItem {
   to: string
@@ -30,44 +30,104 @@ interface NavItem {
   end?: boolean
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { to: '/app', label: 'Overview', title: 'Overview', icon: LayoutDashboard, end: true },
-  { to: '/app/live', label: 'Live control room', title: 'Live control room', icon: Radio },
-  { to: '/app/scenarios', label: 'Scenarios', title: 'Scenarios & judge mode', icon: FlaskConical },
-  { to: '/app/analytics', label: 'Analytics', title: 'Analytics', icon: BarChart3 },
-  { to: '/app/riders', label: 'Riders', title: 'Riders', icon: Bike },
-  { to: '/app/stores', label: 'Stores', title: 'Stores', icon: Store },
-  { to: '/app/copilot', label: 'Copilot', title: 'Copilot', icon: Sparkles },
-  { to: '/app/checkout', label: 'Checkout demo', title: 'Checkout demo', icon: ShoppingBag },
-  { to: '/app/settings', label: 'Settings', title: 'Settings', icon: Settings },
+interface NavGroup {
+  label: string
+  items: NavItem[]
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    label: 'Operate',
+    items: [
+      { to: '/app', label: 'Overview', title: 'Overview', icon: LayoutDashboard, end: true },
+      { to: '/app/live', label: 'Live control room', title: 'Live control room', icon: Radio },
+      { to: '/app/copilot', label: 'Copilot', title: 'Copilot', icon: Sparkles },
+    ],
+  },
+  {
+    label: 'Analyse',
+    items: [
+      { to: '/app/scenarios', label: 'Scenarios', title: 'Scenarios & judge mode', icon: FlaskConical },
+      { to: '/app/analytics', label: 'Analytics', title: 'Analytics', icon: BarChart3 },
+      { to: '/app/riders', label: 'Riders', title: 'Riders', icon: Bike },
+      { to: '/app/stores', label: 'Stores', title: 'Stores', icon: Store },
+    ],
+  },
+  {
+    label: 'Customer',
+    items: [
+      { to: '/app/checkout', label: 'Checkout demo', title: 'Checkout demo', icon: ShoppingBag },
+    ],
+  },
+]
+
+const SETTINGS_ITEM: NavItem = {
+  to: '/app/settings',
+  label: 'Settings',
+  title: 'Settings',
+  icon: Settings,
+}
+
+const ALL_NAV_ITEMS: NavItem[] = [
+  ...NAV_GROUPS.flatMap((group) => group.items),
+  SETTINGS_ITEM,
 ]
 
 const FALLBACK_SCENARIOS: ScenarioItem[] = [
   {
     id: 'normal_weekday',
     name: 'Normal weekday',
-    description: 'Baseline demand across HSR Layout, Koramangala, and BTM.',
-    tags: ['weekday'],
+    description: 'A regular evening peak across HSR, Koramangala and BTM.',
+    tags: ['baseline'],
   },
   {
-    id: 'evening_peak',
-    name: 'Evening peak',
-    description: 'High-volume evening grocery surge.',
-    tags: ['peak'],
+    id: 'monsoon_evening',
+    name: 'Monsoon evening',
+    description: 'Heavy rain from 6 to 8 pm with flood spots active.',
+    tags: ['weather'],
   },
   {
-    id: 'monsoon_rush',
-    name: 'Monsoon rush',
-    description: 'Heavy rain with flooded road segments.',
-    tags: ['monsoon'],
+    id: 'rider_shortage',
+    name: 'Rider shortage',
+    description: 'A quarter of riders are absent for the whole evening.',
+    tags: ['supply'],
   },
   {
-    id: 'store_outage',
-    name: 'Store outage',
-    description: 'Reduced picker capacity at a dark store.',
-    tags: ['chaos'],
+    id: 'stockout_store2',
+    name: 'Stock-out at Koramangala',
+    description: 'Milk, bread and eggs run out at the Koramangala store at 6 pm.',
+    tags: ['inventory'],
+  },
+  {
+    id: 'match_night',
+    name: 'Match night',
+    description: 'Orders jump 70% from 7 pm when the match starts.',
+    tags: ['demand'],
+  },
+  {
+    id: 'gated_peak',
+    name: 'Gated high-rise peak',
+    description: '70% of orders go to gated apartment towers.',
+    tags: ['last-100m'],
+  },
+  {
+    id: 'combined_chaos',
+    name: 'Combined chaos',
+    description: 'Monsoon, rider shortage, a stock-out and a match surge at once.',
+    tags: ['stress'],
   },
 ]
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+function formatScenarioFallback(id: string): string {
+  return id
+    .split('_')
+    .filter(Boolean)
+    .map((part, idx) => (idx === 0 ? part.charAt(0).toUpperCase() + part.slice(1) : part))
+    .join(' ')
+}
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -76,9 +136,17 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
 }
 
+function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return []
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) => el.getClientRects().length > 0,
+  )
+}
+
 export function AppShell() {
   const { user, logout } = useAuth()
   const { scenario, seed, setScenario, setSeed } = useSim()
+  const { toast } = useToast()
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -86,6 +154,15 @@ export function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const mobileAsideRef = useRef<HTMLElement | null>(null)
+  const previousSidebarFocusRef = useRef<HTMLElement | null>(null)
+
+  const scenariosRef = useRef(scenarios)
+  useEffect(() => {
+    scenariosRef.current = scenarios
+  }, [scenarios])
+  const prevScenarioRef = useRef(scenario)
+  const prevSeedRef = useRef(seed)
 
   useEffect(() => {
     let active = true
@@ -105,20 +182,45 @@ export function AppShell() {
   }, [])
 
   useEffect(() => {
+    if (prevScenarioRef.current === scenario) return
+    prevScenarioRef.current = scenario
+    const label =
+      scenariosRef.current.find((item) => item.id === scenario)?.name ??
+      formatScenarioFallback(scenario)
+    toast({
+      title: 'Scenario changed',
+      description: label,
+      tone: 'neutral',
+    })
+  }, [scenario, toast])
+
+  useEffect(() => {
+    if (prevSeedRef.current === seed) return
+    const timer = window.setTimeout(() => {
+      prevSeedRef.current = seed
+      toast({
+        title: 'Seed updated',
+        description: `Seed ${seed}`,
+        tone: 'neutral',
+      })
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [seed, toast])
+
+  useEffect(() => {
     setSidebarOpen(false)
     setMenuOpen(false)
   }, [location.pathname])
 
   useEffect(() => {
-    if (!menuOpen && !sidebarOpen) return
+    if (!menuOpen) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMenuOpen(false)
-        setSidebarOpen(false)
       }
     }
     const onPointerDown = (event: MouseEvent) => {
-      if (menuOpen && menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setMenuOpen(false)
       }
     }
@@ -128,27 +230,116 @@ export function AppShell() {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('mousedown', onPointerDown)
     }
-  }, [menuOpen, sidebarOpen])
+  }, [menuOpen])
+
+  useEffect(() => {
+    if (!sidebarOpen) return
+    previousSidebarFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    const focusTimer = window.requestAnimationFrame(() => {
+      const focusables = getFocusableElements(mobileAsideRef.current)
+      if (focusables.length > 0) {
+        focusables[0].focus()
+      } else {
+        mobileAsideRef.current?.focus()
+      }
+    })
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSidebarOpen(false)
+        return
+      }
+      if (event.key !== 'Tab') return
+      const aside = mobileAsideRef.current
+      if (!aside) return
+      const focusables = getFocusableElements(aside)
+      if (focusables.length === 0) {
+        event.preventDefault()
+        aside.focus()
+        return
+      }
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      const active = document.activeElement
+      if (event.shiftKey) {
+        if (active === first || !aside.contains(active)) {
+          event.preventDefault()
+          last.focus()
+        }
+      } else if (active === last || !aside.contains(active)) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.cancelAnimationFrame(focusTimer)
+      window.removeEventListener('keydown', onKeyDown)
+      const prev = previousSidebarFocusRef.current
+      previousSidebarFocusRef.current = null
+      if (prev && prev.isConnected) {
+        prev.focus()
+      }
+    }
+  }, [sidebarOpen])
 
   const isFullBleed = location.pathname === '/app/live'
 
-  const activeItem =
-    NAV_ITEMS.find((item) =>
-      item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
-    ) ?? NAV_ITEMS[0]
+  const activeItem = ALL_NAV_ITEMS.find((item) =>
+    item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
+  )
+  const pageTitle = activeItem?.title ?? 'Page not found'
+
+  const activeScenarioName =
+    scenarios.find((item) => item.id === scenario)?.name ?? formatScenarioFallback(scenario)
 
   const scenarioOptions = scenarios.map((item) => ({
     value: item.id,
     label: item.name,
   }))
   if (!scenarioOptions.some((opt) => opt.value === scenario)) {
-    scenarioOptions.unshift({ value: scenario, label: scenario })
+    scenarioOptions.unshift({ value: scenario, label: activeScenarioName })
   }
 
   const handleSignOut = () => {
     setMenuOpen(false)
     logout()
     navigate('/login', { replace: true })
+  }
+
+  const renderNavLink = (item: NavItem) => {
+    const Icon = item.icon
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        end={item.end}
+        className={({ isActive }) =>
+          clsx(
+            'relative flex items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors',
+            isActive
+              ? 'bg-mist text-ink'
+              : 'text-slate hover:bg-mist/60 hover:text-ink',
+          )
+        }
+      >
+        {({ isActive }) => (
+          <>
+            {isActive ? (
+              <span
+                className="absolute bottom-1.5 left-0 top-1.5 w-[2px] rounded-full bg-teal"
+                aria-hidden="true"
+              />
+            ) : null}
+            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{item.label}</span>
+          </>
+        )}
+      </NavLink>
+    )
   }
 
   const sidebarNav = (
@@ -166,39 +357,17 @@ export function AppShell() {
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Primary navigation">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                clsx(
-                  'relative flex items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors',
-                  isActive
-                    ? 'bg-mist text-ink'
-                    : 'text-slate hover:bg-mist/60 hover:text-ink',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive ? (
-                    <span
-                      className="absolute bottom-1.5 left-0 top-1.5 w-[2px] rounded-full bg-teal"
-                      aria-hidden="true"
-                    />
-                  ) : null}
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{item.label}</span>
-                </>
-              )}
-            </NavLink>
-          )
-        })}
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Primary navigation">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label} className="space-y-1">
+            <p className="px-3 pb-0.5 text-xs font-medium text-faint">{group.label}</p>
+            <div className="space-y-1">{group.items.map(renderNavLink)}</div>
+          </div>
+        ))}
       </nav>
+      <div className="border-t border-line px-3 py-2.5">
+        {renderNavLink(SETTINGS_ITEM)}
+      </div>
       <div className="border-t border-line px-5 py-3 text-xs text-faint">
         Bengaluru South zone
       </div>
@@ -212,13 +381,22 @@ export function AppShell() {
       </aside>
 
       {sidebarOpen ? (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
+        <div
+          className="fixed inset-0 z-40 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation"
+        >
           <div
             className="fixed inset-0 bg-ink/20"
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 h-full w-[248px] border-r border-line bg-paper shadow-soft">
+          <aside
+            ref={mobileAsideRef}
+            tabIndex={-1}
+            className="relative z-10 h-full w-[248px] border-r border-line bg-paper shadow-soft"
+          >
             {sidebarNav}
           </aside>
         </div>
@@ -235,9 +413,16 @@ export function AppShell() {
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
-            <h1 className="truncate text-base font-semibold tracking-tight text-ink sm:text-lg">
-              {activeItem.title}
-            </h1>
+            <div className="min-w-0">
+              <h1 className="truncate text-base font-semibold leading-tight tracking-tight text-ink sm:text-lg">
+                {pageTitle}
+              </h1>
+              <div className="mt-0.5">
+                <span className="tnum inline-flex max-w-full items-center truncate rounded-full border border-line bg-mist px-2 py-0.5 text-[11px] font-medium leading-none text-slate">
+                  Scenario: {activeScenarioName} · seed {seed}
+                </span>
+              </div>
+            </div>
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
@@ -246,7 +431,7 @@ export function AppShell() {
               value={scenario}
               onChange={(event) => setScenario(event.target.value)}
               options={scenarioOptions}
-              wrapperClassName="w-36 sm:w-48"
+              wrapperClassName="w-32 sm:w-48"
             />
             <div className="flex items-center gap-1.5">
               <label

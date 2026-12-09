@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react'
 import { CheckoutPhone, type BasketItem } from '../../components/checkout/CheckoutPhone'
 import { ORDER_TIMELINE_STEPS } from '../../components/checkout/OrderConfirmation'
-import { Badge, Button, Card, Skeleton } from '../../components/ui'
+import { Badge, Button, Card, EmptyState, Skeleton, useToast } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
 import { useSim } from '../../lib/sim-context'
 import type { EtaQuoteResponse } from '../../lib/types'
@@ -26,6 +26,7 @@ function splitExplanation(text: string): string[] {
 
 export function Checkout() {
   const { scenario } = useSim()
+  const { toast } = useToast()
 
   const [items, setItems] = useState<BasketItem[]>(INITIAL_BASKET)
   const [gateMeet, setGateMeet] = useState(false)
@@ -138,7 +139,16 @@ export function Checkout() {
             onRetry={() => setRetryNonce((n) => n + 1)}
             placed={placed}
             timelineStep={timelineStep}
-            onPlaceOrder={() => setPlaced(true)}
+            onPlaceOrder={() => {
+              setPlaced(true)
+              toast({
+                title: 'Order placed',
+                description: quote
+                  ? `Promise ${Math.round(quote.eta_lo) + slotOffset}–${Math.round(quote.eta_hi) + slotOffset} min from ${quote.store}`
+                  : 'Order confirmed in Bengaluru South.',
+                tone: 'teal',
+              })
+            }}
             onResetOrder={() => setPlaced(false)}
           />
         </div>
@@ -155,20 +165,21 @@ export function Checkout() {
             {loading && !quote ? (
               <Skeleton lines={4} />
             ) : error ? (
-              <div className="space-y-3 rounded-panel border border-rose/30 bg-rose/5 p-3.5">
-                <div className="flex items-center gap-2 text-sm font-medium text-rose">
-                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Quote unavailable</span>
-                </div>
-                <p className="text-xs text-slate">{error}</p>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setRetryNonce((n) => n + 1)}
-                >
-                  Retry
-                </Button>
-              </div>
+              <EmptyState
+                icon={<AlertCircle className="h-5 w-5 text-rose" aria-hidden="true" />}
+                title="Quote unavailable"
+                description={error}
+                action={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setRetryNonce((n) => n + 1)}
+                  >
+                    Retry
+                  </Button>
+                }
+                className="p-5"
+              />
             ) : quote ? (
               <div className="space-y-4">
                 <dl className="grid grid-cols-2 gap-3 rounded-panel border border-line bg-mist/60 p-3 text-xs">
@@ -224,7 +235,22 @@ export function Checkout() {
                   </p>
                 </div>
               </div>
-            ) : null}
+            ) : (
+              <EmptyState
+                title="No quote loaded"
+                description="Request an ETA quote for the current basket."
+                action={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setRetryNonce((n) => n + 1)}
+                  >
+                    Retry
+                  </Button>
+                }
+                className="p-5"
+              />
+            )}
           </Card>
 
           <Card tone="mist" className="space-y-2.5">

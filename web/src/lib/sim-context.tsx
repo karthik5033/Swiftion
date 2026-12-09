@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 
 const SCENARIO_KEY = 'swiftion.scenario'
 const SEED_KEY = 'swiftion.seed'
-const DEFAULT_SCENARIO = 'normal_weekday'
+const DEFAULT_SCENARIO = 'monsoon_evening'
 const DEFAULT_SEED = 7
 
 interface SimContextValue {

@@ -235,10 +235,10 @@ export function Analytics() {
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-line bg-mist/60 text-xs font-medium text-slate">
-                    <th className="px-6 py-3">Metric</th>
-                    <th className="px-4 py-3 text-right">Baseline</th>
-                    <th className="px-4 py-3 text-right">Swiftion</th>
-                    <th className="px-6 py-3 text-right">Change</th>
+                    <th scope="col" className="px-6 py-3">Metric</th>
+                    <th scope="col" className="px-4 py-3 text-right">Baseline</th>
+                    <th scope="col" className="px-4 py-3 text-right">Swiftion</th>
+                    <th scope="col" className="px-6 py-3 text-right">Change</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -288,7 +288,18 @@ export function Analytics() {
             <FleetHistogram baseline={compare.baseline.hist} swiftion={compare.swiftion.hist} />
           </Card>
         </>
-      ) : null}
+      ) : (
+        <EmptyState
+          icon={<AlertCircle className="h-5 w-5 text-slate" aria-hidden="true" />}
+          title="No analytics data available"
+          description="Refresh to compute lever ablation and efficiency metrics for this seed."
+          action={
+            <Button variant="secondary" onClick={handleRetry}>
+              Refresh
+            </Button>
+          }
+        />
+      )}
 
       <ScenarioSweepPanel scenarios={scenarios} seed={seed} />
     </div>

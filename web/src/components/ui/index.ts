@@ -30,3 +30,6 @@ export type { StatProps } from './Stat'
 
 export { Tabs } from './Tabs'
 export type { TabItem, TabsProps } from './Tabs'
+
+export { ToastProvider, useToast } from './Toast'
+export type { ToastInput, ToastTone } from './Toast'

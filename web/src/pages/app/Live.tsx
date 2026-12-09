@@ -11,7 +11,7 @@ import {
   type ChaosEvent,
   type SelectedEntity,
 } from '../../components/map/live-utils'
-import { Button, EmptyState } from '../../components/ui'
+import { Button, EmptyState, useToast } from '../../components/ui'
 import { api, openLive } from '../../lib/api'
 import { useSim } from '../../lib/sim-context'
 import type {
@@ -22,6 +22,7 @@ import type {
 
 export function Live() {
   const { scenario, seed } = useSim()
+  const { toast } = useToast()
 
   const [meta, setMeta] = useState<MetaResponse | null>(null)
   const [playing, setPlaying] = useState(true)
@@ -162,8 +163,13 @@ export function Live() {
         message: `${label} started at ${clock}`,
       }
       setChaosEvents((prev) => [entry, ...prev].slice(0, 6))
+      toast({
+        title: `${label} event sent`,
+        description: `Live shock active at ${clock}`,
+        tone: 'amber',
+      })
     },
-    [tSeconds],
+    [tSeconds, toast],
   )
 
   const stores = useMemo(

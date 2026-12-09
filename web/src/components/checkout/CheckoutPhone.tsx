@@ -140,7 +140,14 @@ export function CheckoutPhone({
                     <span>{quote.coverage}% of orders arrive in this window</span>
                   </p>
                 </div>
-              ) : null}
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-xs text-slate">No ETA quote available yet.</p>
+                  <Button variant="secondary" size="sm" onClick={onRetry}>
+                    Retry
+                  </Button>
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { useNavigate } from 'react-router-dom'
 import { AlertCircle, RotateCcw, Send, Sparkles } from 'lucide-react'
 import { CopilotMessage, type ChatMessage } from '../../components/copilot/CopilotMessage'
-import { Badge, Button, Card, Logo } from '../../components/ui'
+import { Badge, Button, Card, EmptyState, Logo, Skeleton, useToast } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
 import { useSim } from '../../lib/sim-context'
 
@@ -23,6 +23,7 @@ function formatScenarioName(id: string): string {
 
 export function Copilot() {
   const { scenario, seed } = useSim()
+  const { toast } = useToast()
   const navigate = useNavigate()
 
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -88,8 +89,13 @@ export function Copilot() {
   }, [])
 
   const handleApplyToLive = useCallback(() => {
+    toast({
+      title: 'Copilot plan applied',
+      description: 'Opening live control room on the active scenario.',
+      tone: 'teal',
+    })
     navigate('/app/live')
-  }, [navigate])
+  }, [navigate, toast])
 
   const isEmpty = messages.length === 0 && !sending && !error
 
@@ -121,30 +127,26 @@ export function Copilot() {
         <Card padding="none" className="flex min-h-[540px] flex-col overflow-hidden">
           <div className="flex-1 space-y-6 overflow-y-auto p-6">
             {isEmpty ? (
-              <div className="flex h-full flex-col justify-center space-y-5 py-8">
-                <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-2 text-sm font-medium text-teal">
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
-                    <span>Ask a what-if question</span>
-                  </div>
-                  <p className="max-w-xl text-sm text-slate">
-                    Describe rain, rider dropouts, dark-store stockouts, or high-rise gate spikes.
-                    Swiftion simulates the counterfactual against baseline on the current scenario.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-2" aria-label="Suggested prompts">
-                  {SUGGESTED_PROMPTS.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => void sendPrompt(prompt)}
-                      className="rounded-full border border-line bg-mist/60 px-3.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:border-teal/40 hover:bg-teal-soft/50"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
+              <div className="flex h-full flex-col justify-center py-6">
+                <EmptyState
+                  icon={<Sparkles className="h-5 w-5 text-teal" aria-hidden="true" />}
+                  title="Ask a what-if question"
+                  description="Describe rain, rider dropouts, dark-store stockouts, or high-rise gate spikes. Swiftion simulates the counterfactual against baseline on the current scenario."
+                  action={
+                    <div className="flex flex-wrap gap-2" aria-label="Suggested prompts">
+                      {SUGGESTED_PROMPTS.map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          onClick={() => void sendPrompt(prompt)}
+                          className="rounded-full border border-line bg-paper px-3.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:border-teal/40 hover:bg-teal-soft/50"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                  }
+                />
               </div>
             ) : (
               <div className="space-y-6">
@@ -165,13 +167,9 @@ export function Copilot() {
                     >
                       <Logo showWordmark={false} size="sm" />
                     </div>
-                    <div className="flex items-center gap-2 pt-1.5 text-sm text-slate">
-                      <span className="inline-flex items-center gap-1" aria-label="Simulating response">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-teal" />
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-teal [animation-delay:150ms]" />
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-teal [animation-delay:300ms]" />
-                      </span>
+                    <div className="flex-1 space-y-2 pt-1">
                       <span className="text-xs text-faint">Simulating scenario...</span>
+                      <Skeleton lines={2} className="max-w-md" />
                     </div>
                   </div>
                 ) : null}

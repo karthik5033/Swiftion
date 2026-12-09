@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HEX_SIZE, ROUTE_Y } from './cityAssets';
 
 export interface RouteSets {
   baseRoutes: THREE.CatmullRomCurve3[];
@@ -7,65 +8,81 @@ export interface RouteSets {
   ghostRoutes: THREE.CatmullRomCurve3[];
 }
 
-function makeCurve(points: [number, number, number][], closed = false): THREE.CatmullRomCurve3 {
+function hexPt(q: number, r: number, y = ROUTE_Y): [number, number, number] {
+  const x = HEX_SIZE * Math.sqrt(3) * (q + r / 2);
+  const z = HEX_SIZE * 1.5 * r;
+  return [x, y, z];
+}
+
+function makeStreetCurve(
+  coords: [number, number][],
+  closed = false,
+  y = ROUTE_Y,
+  tension = 0.25,
+): THREE.CatmullRomCurve3 {
   return new THREE.CatmullRomCurve3(
-    points.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+    coords.map(([q, r]) => {
+      const [x, py, z] = hexPt(q, r, y);
+      return new THREE.Vector3(x, py, z);
+    }),
     closed,
     'catmullrom',
-    0.45,
+    tension,
   );
 }
 
-export function buildCityRoutes(stores: { x: number; z: number }[]): RouteSets {
-  const s0: [number, number] = [stores[0].x, stores[0].z];
-  const s1: [number, number] = [stores[1].x, stores[1].z];
-  const s2: [number, number] = [stores[2].x, stores[2].z];
-  const yR = 0.235;
+export function buildCityRoutes(stores: { q: number; r: number }[]): RouteSets {
+  const s0: [number, number] = [stores[0].q, stores[0].r]; // Koramangala (-2, -3)
+  const s1: [number, number] = [stores[1].q, stores[1].r]; // HSR (2, -1)
+  const s2: [number, number] = [stores[2].q, stores[2].r]; // BTM (-4, 3)
 
-  // 10 active delivery routes, every route starting at one of the 3 dark stores
+  // 10 active delivery routes starting at the 3 dark stores and following 1-tile-wide streets
   const baseRoutes: THREE.CatmullRomCurve3[] = [
-    makeCurve([[s0[0], yR, s0[1]], [-1.65, yR, -1.35], [-2.15, yR, -1.75]]),
-    makeCurve([[s0[0], yR, s0[1]], [-0.45, yR, -1.55], [0.55, yR, -2.1]]),
-    makeCurve([[s0[0], yR, s0[1]], [-1.95, yR, -0.85], [-2.45, yR, -0.55]]),
-    makeCurve([[s1[0], yR, s1[1]], [0.75, yR, -1.15], [1.05, yR, -1.9]]),
-    makeCurve([[s1[0], yR, s1[1]], [1.35, yR, -0.45], [2.4, yR, -0.6]]),
-    makeCurve([[s1[0], yR, s1[1]], [0.25, yR, 0.15], [0.15, yR, 0.75]]),
-    makeCurve([[s1[0], yR, s1[1]], [0.45, yR, 0.7], [0.35, yR, 1.55], [-0.15, yR, 2.35]]),
-    makeCurve([[s2[0], yR, s2[1]], [-2.05, yR, 0.9], [-2.7, yR, 0.65]]),
-    makeCurve([[s2[0], yR, s2[1]], [-2.1, yR, 1.45], [-2.4, yR, 1.75]]),
-    makeCurve([[s2[0], yR, s2[1]], [-1.1, yR, 1.75], [-0.65, yR, 2.45]]),
+    makeStreetCurve([s0, [-2, -4], [-1, -4], [-1, -6], [-1, -7]]),
+    makeStreetCurve([s0, [-2, -4], [-5, -4], [-5, -2], [-5, 0]]),
+    makeStreetCurve([s0, [-1, -3], [-1, 0], [-3, 0], [-5, 0]]),
+    makeStreetCurve([s0, [-2, -4], [1, -4], [3, -4], [6, -4]]),
+    makeStreetCurve([s1, [2, 0], [-1, 0], [-1, 2], [-1, 4]]),
+    makeStreetCurve([s1, [3, -1], [3, -4], [3, -6], [3, -8]]),
+    makeStreetCurve([s1, [3, -1], [3, 0], [5, 0], [8, 0]]),
+    makeStreetCurve([s1, [2, 0], [-1, 0], [-1, 4], [-1, 7], [-1, 8]]),
+    makeStreetCurve([s2, [-5, 3], [-5, 0], [-7, 0], [-8, 0]]),
+    makeStreetCurve([s2, [-4, 4], [-1, 4], [-1, 6], [-1, 8]]),
   ];
 
-  // Stage 3: 10 tight merged loops starting & ending at the 3 stores
+  // Stage 3: 10 tight merged loops starting & ending at the 3 stores along streets
   const loopRoutes: THREE.CatmullRomCurve3[] = [
-    makeCurve([[s0[0], yR, s0[1]], [-1.85, yR, -1.95], [-2.45, yR, -1.55], [-1.75, yR, -1.0]], true),
-    makeCurve([[s0[0], yR, s0[1]], [-0.55, yR, -1.35], [0.45, yR, -1.85], [-0.25, yR, -2.15]], true),
-    makeCurve([[s0[0], yR, s0[1]], [-1.8, yR, -0.75], [-2.3, yR, -0.95], [-1.95, yR, -1.45]], true),
-    makeCurve([[s1[0], yR, s1[1]], [0.75, yR, -1.35], [1.15, yR, -2.0], [0.35, yR, -1.75]], true),
-    makeCurve([[s1[0], yR, s1[1]], [1.55, yR, -0.35], [2.55, yR, -0.35], [2.05, yR, -0.95]], true),
-    makeCurve([[s1[0], yR, s1[1]], [0.85, yR, 0.25], [0.35, yR, 0.85], [-0.15, yR, 0.25]], true),
-    makeCurve([[s1[0], yR, s1[1]], [-0.25, yR, 0.55], [-0.35, yR, 1.65], [0.25, yR, 0.75]], true),
-    makeCurve([[s2[0], yR, s2[1]], [-2.15, yR, 0.45], [-2.75, yR, 0.75], [-2.25, yR, 1.25]], true),
-    makeCurve([[s2[0], yR, s2[1]], [-2.25, yR, 1.4], [-2.35, yR, 1.85], [-1.65, yR, 1.55]], true),
-    makeCurve([[s2[0], yR, s2[1]], [-1.05, yR, 1.9], [-0.45, yR, 2.55], [-0.25, yR, 1.85]], true),
+    makeStreetCurve([s0, [-2, -4], [-1, -4], [-1, 0], [-5, 0], [-5, -4]], true),
+    makeStreetCurve([s0, [-2, -4], [3, -4], [3, -7], [1, -8], [-1, -7], [-1, -4]], true),
+    makeStreetCurve([s0, [-1, -3], [-1, 0], [-5, 0], [-5, -4], [-2, -4]], true),
+    makeStreetCurve([s1, [3, -1], [3, -4], [-1, -4], [-1, 0], [2, 0]], true),
+    makeStreetCurve([s1, [3, -1], [3, -4], [8, -4], [8, 0], [3, 0]], true),
+    makeStreetCurve([s1, [2, 0], [-1, 0], [-1, 4], [-5, 4], [-5, 0]], true),
+    makeStreetCurve([s1, [2, 0], [-1, 0], [-1, 8], [-5, 8], [-5, 0]], true),
+    makeStreetCurve([s2, [-5, 3], [-5, 0], [-8, 0], [-8, 4], [-5, 4]], true),
+    makeStreetCurve([s2, [-4, 4], [-1, 4], [-1, 0], [-5, 0], [-5, 4]], true),
+    makeStreetCurve([s2, [-5, 3], [-5, 8], [-1, 8], [-1, 4], [-4, 4]], true),
   ];
 
-  // Stage 4: 10 routes bending cleanly around the Silk Board flood zone
+  // Stage 4: routes bending cleanly around the Silk Board flood zone (-1,4), (0,4), (-1,5)
   const monsoonRoutes: THREE.CatmullRomCurve3[] = [
-    ...baseRoutes.slice(0, 6),
-    makeCurve([[s1[0], yR, s1[1]], [-0.15, yR, 0.55], [-0.4, yR, 1.45], [-0.15, yR, 2.4]]),
-    baseRoutes[7],
+    ...baseRoutes.slice(0, 4),
+    makeStreetCurve([s1, [2, 0], [-1, 0], [-5, 0], [-5, 4]]),
+    baseRoutes[5],
+    baseRoutes[6],
+    makeStreetCurve([s1, [2, 0], [-5, 0], [-5, 4], [-5, 8], [-1, 8]]),
     baseRoutes[8],
-    makeCurve([[s2[0], yR, s2[1]], [-1.25, yR, 1.95], [-0.65, yR, 2.55], [0.15, yR, 2.45]]),
+    makeStreetCurve([s2, [-5, 3], [-5, 4], [-5, 8], [-3, 8], [-1, 8]]),
   ];
 
-  // Long unbatched baseline ghost routes crossing the whole zone
+  // Long unbatched baseline ghost routes crossing the whole zone along streets
+  const yGhost = ROUTE_Y - 0.014;
   const ghostRoutes: THREE.CatmullRomCurve3[] = [
-    makeCurve([[s0[0], yR - 0.015, s0[1]], [-0.4, yR - 0.015, -0.4], [0.85, yR - 0.015, 0.85], [1.95, yR - 0.015, 0.1]]),
-    makeCurve([[s1[0], yR - 0.015, s1[1]], [-0.85, yR - 0.015, -0.95], [-2.1, yR - 0.015, -0.15], [-2.4, yR - 0.015, 1.4]]),
-    makeCurve([[s2[0], yR - 0.015, s2[1]], [-0.5, yR - 0.015, 0.45], [0.85, yR - 0.015, -0.85], [1.1, yR - 0.015, -2.0]]),
-    makeCurve([[s0[0], yR - 0.015, s0[1]], [-1.8, yR - 0.015, 0.35], [-0.9, yR - 0.015, 1.85], [0.25, yR - 0.015, 2.45]]),
-    makeCurve([[s2[0], yR - 0.015, s2[1]], [-0.25, yR - 0.015, 1.25], [1.35, yR - 0.015, 0.55], [2.45, yR - 0.015, -0.65]]),
+    makeStreetCurve([s0, [-1, -3], [-1, 0], [3, 0], [3, -4], [7, -4]], false, yGhost),
+    makeStreetCurve([s1, [2, 0], [-1, 0], [-1, -4], [-5, -4], [-5, 4], [-8, 4]], false, yGhost),
+    makeStreetCurve([s2, [-5, 3], [-5, 0], [-1, 0], [-1, -4], [3, -4], [3, -7]], false, yGhost),
+    makeStreetCurve([s0, [-2, -4], [-5, -4], [-5, 4], [-5, 8], [-1, 8]], false, yGhost),
+    makeStreetCurve([s2, [-4, 4], [-5, 4], [-5, 0], [3, 0], [3, -4], [7, -4]], false, yGhost),
   ];
 
   return { baseRoutes, loopRoutes, monsoonRoutes, ghostRoutes };

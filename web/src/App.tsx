@@ -1,28 +1,40 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/shell/AppShell'
-import { Skeleton, ToastProvider } from './components/ui'
+import { ToastProvider } from './components/ui'
 import { useAuth } from './lib/auth'
-import { Login } from './pages/Login'
-import { NotFound } from './pages/NotFound'
-import { Analytics } from './pages/app/Analytics'
-import { Checkout } from './pages/app/Checkout'
-import { Copilot } from './pages/app/Copilot'
-import { Live } from './pages/app/Live'
-import { Overview } from './pages/app/Overview'
-import { Riders } from './pages/app/Riders'
-import { Scenarios } from './pages/app/Scenarios'
-import { Settings } from './pages/app/Settings'
-import { Stores } from './pages/app/Stores'
 
 const Landing = lazy(() => import('./pages/Landing'))
+const Login = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })))
+const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })))
+const Analytics = lazy(() =>
+  import('./pages/app/Analytics').then((m) => ({ default: m.Analytics })),
+)
+const Checkout = lazy(() =>
+  import('./pages/app/Checkout').then((m) => ({ default: m.Checkout })),
+)
+const Copilot = lazy(() => import('./pages/app/Copilot').then((m) => ({ default: m.Copilot })))
+const Live = lazy(() => import('./pages/app/Live').then((m) => ({ default: m.Live })))
+const Overview = lazy(() =>
+  import('./pages/app/Overview').then((m) => ({ default: m.Overview })),
+)
+const Riders = lazy(() => import('./pages/app/Riders').then((m) => ({ default: m.Riders })))
+const Scenarios = lazy(() =>
+  import('./pages/app/Scenarios').then((m) => ({ default: m.Scenarios })),
+)
+const Settings = lazy(() =>
+  import('./pages/app/Settings').then((m) => ({ default: m.Settings })),
+)
+const Stores = lazy(() => import('./pages/app/Stores').then((m) => ({ default: m.Stores })))
 
-function LandingFallback() {
+function PageFallback() {
   return (
-    <div className="mx-auto max-w-[1200px] space-y-6 px-6 py-24">
-      <Skeleton className="h-10 w-64" />
-      <Skeleton className="h-6 w-96" />
-      <Skeleton className="h-80 w-full rounded-panel" />
+    <div
+      className="flex min-h-screen items-center justify-center bg-paper"
+      role="status"
+      aria-label="Loading"
+    >
+      <div className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-teal" />
     </div>
   )
 }
@@ -38,30 +50,25 @@ function GuardedAppShell() {
 export default function App() {
   return (
     <ToastProvider>
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <Suspense fallback={<LandingFallback />}>
-              <Landing />
-            </Suspense>
-          }
-        />
-        <Route path="/login" element={<Login />} />
-        <Route path="/app" element={<GuardedAppShell />}>
-          <Route index element={<Overview />} />
-          <Route path="live" element={<Live />} />
-          <Route path="scenarios" element={<Scenarios />} />
-          <Route path="analytics" element={<Analytics />} />
-          <Route path="riders" element={<Riders />} />
-          <Route path="stores" element={<Stores />} />
-          <Route path="copilot" element={<Copilot />} />
-          <Route path="checkout" element={<Checkout />} />
-          <Route path="settings" element={<Settings />} />
-          <Route path="*" element={<NotFound embedded />} />
-        </Route>
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <Suspense fallback={<PageFallback />}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/app" element={<GuardedAppShell />}>
+            <Route index element={<Overview />} />
+            <Route path="live" element={<Live />} />
+            <Route path="scenarios" element={<Scenarios />} />
+            <Route path="analytics" element={<Analytics />} />
+            <Route path="riders" element={<Riders />} />
+            <Route path="stores" element={<Stores />} />
+            <Route path="copilot" element={<Copilot />} />
+            <Route path="checkout" element={<Checkout />} />
+            <Route path="settings" element={<Settings />} />
+            <Route path="*" element={<NotFound embedded />} />
+          </Route>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
     </ToastProvider>
   )
 }

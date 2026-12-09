@@ -5,6 +5,7 @@ one order per trip, riders return to their home store, fixed 10-minute promise).
 Swiftion = baseline + the levers switched on in `levers`.
 Demand is generated from the scenario + seed only, so both fleets see identical orders.
 """
+import itertools
 import math
 import random
 import time
@@ -86,7 +87,7 @@ def _pick(rng, cum):
 
 class Order:
     __slots__ = ("id", "t", "pos", "items", "gated", "dwell", "gate_meet", "store", "rider", "status", "t_avail",
-                 "t_ready", "t_out", "t_done", "est", "eta_lo", "eta_hi", "reasons", "society")
+                 "t_ready", "t_out", "t_done", "est", "eta_lo", "eta_hi", "reasons", "society", "load")
 
     def __init__(self, i, d):
         self.id, self.t, self.pos, self.items = f"O{i:04d}", d["t"], (d["lat"], d["lon"]), d["items"]
@@ -96,6 +97,7 @@ class Order:
         self.t_avail = d["t"]
         self.t_ready = self.t_out = self.t_done = None
         self.est = self.eta_lo = self.eta_hi = None
+        self.load = 0
         self.reasons = []
         self.society = geo.society_of(self.pos)
 
@@ -154,6 +156,7 @@ class Sim:
         self.next_id = len(self.pending)
         self.orders = []
         self.residuals = []
+        self.alpha = 0.10  # adaptive conformal miss rate target, nudged by recent misses
         self.decision_ms = []
         self.timeline = []
         self.idle_minutes = 0.0
@@ -264,21 +267,25 @@ class Sim:
         last = o.dwell if not (sw and "society" in self.levers and o.gate_meet) else 1.0
         online = max(1, sum(1 for r in self.riders if not r.offline))
         backlog = sum(1 for x in self.orders if x.rider is None and x.status != "cancelled") - sum(1 for r in self.riders if r.free)
-        o.est = wait + 2.0 + self.travel(store.pos, o.pos) + last + max(0, backlog) * 22.0 / online
+        ratio = max(0, backlog) / online
+        o.est = wait + 2.0 + self.travel(store.pos, o.pos) + last + ratio * 22.0
+        o.load = 0 if ratio <= 0 else 1 if ratio <= 0.5 else 2
         if sw:
-            lo, hi = self.conformal()
-            o.eta_lo, o.eta_hi = max(4.0, round(o.est + lo)), round(o.est + hi)
+            lo, hi = self.conformal(o.load)
+            o.eta_lo, o.eta_hi = max(4.0, math.floor(o.est * lo)), math.ceil(o.est * hi)
         else:
             o.eta_lo = o.eta_hi = 10.0
         self.orders.append(o)
 
-    def conformal(self):
-        """Online split-conformal interval from past residuals (actual - estimate): 5th..95th percentile."""
-        r = sorted(self.residuals[-300:])
+    def conformal(self, load=0):
+        """Online Mondrian split-conformal: 5th..95th percentile of actual/estimate ratios from
+        recent deliveries quoted under the same load band, so overload quotes widen with the load."""
+        same = [x for b, x in self.residuals[-600:] if b == load]
+        r = sorted(same[-300:] if len(same) >= 30 else [x for _, x in self.residuals[-300:]])
         if len(r) < 30:
-            return -2.0, 4.0
-        n = len(r)
-        return r[max(0, int(0.05 * (n + 1)) - 1)], r[min(n - 1, math.ceil(0.95 * (n + 1)) - 1)]
+            return 0.8, 1.4
+        n, a = len(r), min(max(self.alpha, 0.05), 0.3)
+        return r[max(0, int(a / 2 * (n + 1)) - 1)], r[min(n - 1, math.ceil((1 - a / 2) * (n + 1)) - 1)]
 
     def advance_store(self, s):
         t = self.t
@@ -372,17 +379,27 @@ class Sim:
                 self.assign(r, st, group, note + ".")
 
     def route(self, start, group):
-        """Nearest-neighbour drop order; returns cumulative minutes to each drop (incl. dwell)."""
-        left, pos, t, out, prev_soc = list(group), start, 0.0, [], None
-        group.clear()
-        while left:
-            o = min(left, key=lambda o: geo.km(pos, o.pos))
-            left.remove(o)
-            group.append(o)
-            t += self.travel(pos, o.pos) + self.dwell(o, prev_soc)
-            out.append(t)
-            pos, prev_soc = o.pos, o.society
-        return out
+        """Drop order minimising total customer wait: exact search over every order for batches of
+        up to 5 drops (<=120 orders), nearest-neighbour beyond. Reorders group in place and returns
+        cumulative minutes to each drop (incl. dwell)."""
+        def times(seq):
+            pos, t, out, prev_soc = start, 0.0, [], None
+            for o in seq:
+                t += self.travel(pos, o.pos) + self.dwell(o, prev_soc)
+                out.append(t)
+                pos, prev_soc = o.pos, o.society
+            return out
+        if len(group) <= 5:
+            best = min(itertools.permutations(group), key=lambda seq: sum(times(seq)))
+        else:
+            left, pos, best = list(group), start, []
+            while left:
+                o = min(left, key=lambda o: geo.km(pos, o.pos))
+                left.remove(o)
+                best.append(o)
+                pos = o.pos
+        group[:] = best
+        return times(best)
 
     def dwell(self, o, prev_soc):
         if self.fleet == "swiftion" and "society" in self.levers:
@@ -460,7 +477,10 @@ class Sim:
             r.dwell_end = t + self.dwell(o, prev)
         if t >= r.dwell_end:
             o.status, o.t_done = "delivered", t
-            self.residuals.append((o.t_done - o.t) - o.est)
+            self.residuals.append((o.load, (o.t_done - o.t) / max(o.est, 1.0)))
+            if o.eta_lo is not None:  # adaptive conformal (Gibbs & Candes): widen after misses, tighten after hits
+                miss = not (o.eta_lo - 0.5 <= o.t_done - o.t <= o.eta_hi + 0.5)
+                self.alpha += 0.01 * (0.10 - miss)
             self.stores[o.store].done += 1
             r.orders_done += 1
             r._prev_soc = o.society

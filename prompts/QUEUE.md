@@ -17,3 +17,6 @@ Mark `[x]` when merged and verified.
 - [x] W12_diorama_refine — flat hex slabs, real building footprints, closer framing, store labels (running)
 - [x] W13_live_polish — Live page: route lines for active Swiftion trips (PathLayer), rider trails (TripsLayer), store queue bars, waterfall y-axis zoomed to data range on Analytics
 - [x] W14_mobile_pass — every page at 375px and 768px: fix overflow, stack layouts, sidebar drawer
+- [x] W15_perf — code-split heavy chunks (manualChunks for three/drei, deck.gl, recharts), lazy-load app pages, check Lighthouse-style basics (preload font, meta description, OG tags, favicon from the Logo mark)
+- [x] W16_landing_live_results — landing Results section reads real numbers from /api/sim/compare for 3 scenarios (falls back to static), plus an interactive scenario switcher mini-chart
+- [x] Claude — ETA coverage under overload (add queue/backlog features to estimate), 2-opt on batched routes

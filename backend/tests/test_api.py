@@ -68,3 +68,9 @@ def test_eta_quote():
     assert body["coverage"] == 90
     assert body["store"]
     assert body["explanation"]
+
+
+def test_eta_coverage_holds_under_overload():
+    from swiftion.engine import Sim
+    from swiftion.metrics import kpi
+    assert kpi(Sim("combined_chaos", 7, "swiftion").run())["coverage"] >= 75

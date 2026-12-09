@@ -1,0 +1,14 @@
+TASK W16_landing_live_results - landing Results section shows real simulation numbers. Touch ONLY web/src/components/landing/Results.tsx (and a new web/src/components/landing/ResultsChart.tsx if you want to split).
+
+Data: use api.simCompare({ scenario, seed: 7 }) from web/src/lib/api.ts (types SimCompareResult in web/src/lib/types.ts: { baseline: SimRunResult, swiftion: SimRunResult, delta: { avg_pct, p90_pct, on_time_pts, cost_pct } }; SimRunResult has kpi with avg_min, p90_min, on_time_pct, cost_per_order). Read types.ts for exact fields.
+
+Behaviour:
+- A scenario switcher (segmented control, sentence case) with three options: 'Monsoon evening' (monsoon_evening), 'Store stock-out' (stockout_store2), 'Match night' (match_night). Default monsoon_evening.
+- Fetch lazily when the section scrolls into view (IntersectionObserver), cache results per scenario in component state, never refetch a cached one.
+- Show 3-4 headline stats from the real response: average delivery time change (delta.avg_pct, show as e.g. -22%), on-time change (delta.on_time_pts as +41.6 pts), cost per order change (delta.cost_pct), and baseline -> Swiftion avg minutes (e.g. 36.7 -> 28.6 min). Round sensibly.
+- A small recharts horizontal bar or grouped bar mini-chart comparing baseline vs Swiftion for avg_min and p90_min. Baseline color #A7ADB3 (ghost), Swiftion #0F6E68 (teal). No gridline clutter, light axis in #8D939A, Instrument Sans inherits.
+- Animate numbers changing between scenarios with framer-motion (subtle, respect prefers-reduced-motion).
+- Fallback: if the API errors or is slow (>4s), show static numbers per scenario: monsoon {avg 36.7->28.6, -22%, +31 pts on-time, cost -8%}, stockout {27.2->13.6, -50%, +41.6 pts, cost -10%}, match {27.4->21.0, -24%, +30 pts, cost -7%}, and a faint caption 'Sample numbers. Start the backend for live results.' When live, caption 'Live from the simulator, seed 7, same demand for both fleets.'
+- Keep the existing section heading/intro style of Results.tsx and the white design system from PROMPTS.md (no ALL-CAPS eyebrows, single teal accent). Remove any hardcoded stale percentages that are replaced.
+Do not add dependencies.
+Reply with one line per file changed, nothing else.

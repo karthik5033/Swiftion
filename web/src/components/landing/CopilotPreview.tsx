@@ -1,16 +1,15 @@
 import { MessageSquare, Sparkles } from 'lucide-react';
 
 const PLAN_STEPS = [
-  'Activate Monsoon Mode across Koramangala 4th–6th Block to route around Ejipura and Sony World waterlogging.',
-  'Stage 1 mobile Zipf micro-depot near 80 Feet Road with top 18 rain-evening SKUs before 6:45 pm.',
-  'Enable Gate-Meet checkout nudge (₹10 credit) for multi-tower apartment clusters.',
-  'Increase batch hold window by 20 s to pair neighbouring society drops while keeping 15-min SLA.',
+  'Add rain window from 7 to 8 pm',
+  'Set riders absent to 8/50 (16%)',
 ] as const;
 
 const COMPARISON = [
-  { metric: 'Average delivery time', before: '17.2 min', after: '11.8 min' },
-  { metric: 'On-time within 15 min', before: '64%', after: '89%' },
-  { metric: 'Cost per order', before: '₹34', after: '₹32' },
+  { metric: 'Average delivery time', before: '27.95 min', after: '19.2 min' },
+  { metric: 'On-time within 15 min', before: '37%', after: '45%' },
+  { metric: 'Cost per order', before: '₹66', after: '₹60' },
+  { metric: 'Cancelled orders', before: '5', after: '0' },
   { metric: 'Speed or break breaches', before: '0', after: '0' },
 ] as const;
 
@@ -27,7 +26,7 @@ export function CopilotPreview() {
               The AI Ops Copilot stays out of the 15-second dispatch critical path. Instead, shift leads ask questions in plain language; the copilot forks the live simulation, evaluates candidate policies, and returns measured before-and-after KPIs for approval.
             </p>
             <p className="mt-4 text-sm text-faint tabular-nums">
-              Fleet tables are encoded in TOON instead of JSON, cutting prompt tokens by 48% on live shift snapshots.
+              Fleet tables are encoded in TOON instead of JSON, cutting prompt tokens by 61% (837 to 324) on this snapshot.
             </p>
           </div>
 
@@ -56,7 +55,7 @@ export function CopilotPreview() {
                 <div className="rounded-[12px] border border-line bg-paper p-4 sm:p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-ink">
-                      Recommended shift plan (tested on seed 42, +60 min horizon)
+                      Recommended shift plan (tested on seed 7, +60 min horizon)
                     </span>
                     <span className="text-xs px-2 py-0.5 rounded-[6px] bg-teal-soft text-teal font-medium">
                       Awaiting operator approval

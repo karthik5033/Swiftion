@@ -1,0 +1,6 @@
+TASK W20_scenarios_live. Touch ONLY: web/src/pages/app/Scenarios.tsx, web/src/pages/app/Live.tsx, web/src/components/map/LiveControlsPanel.tsx.
+A) Scenarios.tsx scenario cards: under each card's description show a compact live preview line: baseline avg -> Swiftion avg minutes and the % change, e.g. '27.2 -> 14.0 min  -49%' (the change in teal #0F6E68 when negative, slate otherwise). Data: api.simCompare({ scenario: id, seed }) from web/src/lib/api.ts (response { baseline: { kpi: { avg_min } }, swiftion: { kpi: { avg_min } }, delta: { avg_pct } }; check web/src/lib/types.ts). Seed from useSim(). Fetch the cards sequentially (not 7 parallel requests) after first paint, cache by scenario+seed in component state, show a small Skeleton line from src/components/ui while loading, hide the line silently on error. Do not change card selection behaviour or the judge mode panel.
+B) Live.tsx / LiveControlsPanel.tsx: initial playback speed comes from localStorage 'swiftion:prefs' (JSON { speed: 2|4|8 }), falling back to the current default. Guard JSON.parse with try/catch.
+C) LiveControlsPanel.tsx: on screens below 640px every button/segmented option is at least 32px tall (use sm: variants to keep desktop sizes unchanged).
+Follow PROMPTS.md design rules. No new dependencies.
+Reply with one line per file changed, nothing else.

@@ -241,7 +241,7 @@ export function Results() {
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
           <div className="max-w-[580px]">
             <h2 className="text-[32px] sm:text-[36px] lg:text-[48px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
-              Measured across 70 reproducible simulation runs
+              Measured on the same seeded demand for both fleets
             </h2>
           </div>
 

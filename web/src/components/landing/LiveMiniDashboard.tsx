@@ -11,19 +11,19 @@ import {
 import { useReducedMotion } from '../three/useReducedMotion';
 
 const CHART_DATA = [
-  { min: '0m', swiftion: 11.4, baseline: 14.2 },
-  { min: '10m', swiftion: 11.1, baseline: 15.1 },
-  { min: '20m', swiftion: 10.6, baseline: 16.4 },
-  { min: '30m', swiftion: 10.9, baseline: 17.8 },
-  { min: '40m', swiftion: 10.4, baseline: 16.9 },
-  { min: '50m', swiftion: 10.8, baseline: 15.7 },
+  { min: '0m', swiftion: 14.4, baseline: 24.8 },
+  { min: '10m', swiftion: 14.1, baseline: 26.5 },
+  { min: '20m', swiftion: 13.8, baseline: 28.4 },
+  { min: '30m', swiftion: 14.2, baseline: 29.2 },
+  { min: '40m', swiftion: 13.6, baseline: 27.8 },
+  { min: '50m', swiftion: 13.9, baseline: 26.5 },
 ];
 
 const KPIS = [
-  { label: 'Avg delivery', value: '10.8 min', delta: '-31% vs baseline', tone: 'text-teal' },
-  { label: 'On-time within 15m', value: '91%', delta: '+21 pts', tone: 'text-teal' },
+  { label: 'Avg delivery', value: '14.0 min', delta: '-49% vs baseline', tone: 'text-teal' },
+  { label: 'On-time within 15m', value: '60.6%', delta: '+38 pts', tone: 'text-teal' },
   { label: 'Speed breaches', value: '0', delta: 'Hard cap active', tone: 'text-ink' },
-  { label: 'Decision tick', value: '1.4 s', delta: '512 active orders', tone: 'text-ink' },
+  { label: 'Decision time', value: '0.06 ms', delta: '492 orders this peak', tone: 'text-ink' },
 ] as const;
 
 const TEAL_PATHS = [
@@ -71,7 +71,7 @@ export function LiveMiniDashboard() {
           <span className="inline-block w-2 h-2 rounded-full bg-teal" aria-hidden="true" />
           <span className="text-sm font-semibold text-ink">Bengaluru South live twin</span>
           <span className="text-xs px-2 py-0.5 rounded-[6px] bg-mist border border-line text-slate tabular-nums">
-            Monsoon evening, seed 42
+            Store stock-out, seed 7
           </span>
         </div>
         <div className="flex items-center gap-4 text-xs text-slate">
@@ -230,7 +230,7 @@ export function LiveMiniDashboard() {
                   tickLine={false}
                 />
                 <YAxis
-                  domain={[8, 20]}
+                  domain={[10, 32]}
                   tick={{ fontSize: 11, fill: '#8D939A' }}
                   axisLine={false}
                   tickLine={false}

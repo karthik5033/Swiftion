@@ -1,0 +1,13 @@
+TASK W19_landing_truth. Several landing mockups show made-up numbers that contradict the real simulator. Replace them with these REAL seed-7 outputs. Touch ONLY: web/src/components/landing/LiveMiniDashboard.tsx, web/src/components/landing/CopilotPreview.tsx, web/src/components/landing/Results.tsx (heading text only), web/src/components/landing/ProductFrame.tsx (only if it shows KPI numbers).
+
+Real numbers:
+- Store stock-out scenario (Koramangala store out of 3 top SKUs), 492 orders, Swiftion vs baseline: avg 27.2 -> 14.0 min (-49%), p90 -43%, on-time within 15 min 22.2% -> 60.6% (+38 pts), cost per order Rs 68.8 -> Rs 64.9 (-6%), speed breaches 0, dispatch decision 0.06 ms per tick.
+- Copilot example 'What if it pours in Koramangala at 7 pm and 8 riders log off?': plan = 'Add rain window from 7 to 8 pm' and 'Set riders absent to 8/50 (16%)'. Result: average delivery 27.95 -> 19.18 min, on-time within 15 min 37.0% -> 45.3%, cost per order Rs 66.0 -> Rs 60.1, cancelled orders 5 -> 0. TOON encoding: 837 JSON tokens -> 324 TOON tokens (61% fewer).
+
+Edits:
+1) LiveMiniDashboard.tsx KPIS: label the panel scenario 'Store stock-out' if it shows a scenario name; Avg delivery '14.0 min' delta '-49% vs baseline'; On-time within 15m '60.6%' delta '+38 pts'; Speed breaches '0' 'Hard cap active'; replace 'Decision tick 1.4 s / 512 active orders' with 'Decision time' '0.06 ms' delta '492 orders this peak'. Adjust any chart/series numbers in the same file only if they print a number that contradicts these.
+2) CopilotPreview.tsx COMPARISON rows: Average delivery time 27.95 min -> 19.2 min; On-time within 15 min 37% -> 45%; Cost per order Rs 66 -> Rs 60 (keep the rupee sign as used in the file); add a row 'Cancelled orders' 5 -> 0 if the layout has room. Plan bullets must match the two plan changes above. TOON line: 'cutting prompt tokens by 61% (837 to 324) on this snapshot.'
+3) Results.tsx: change the heading 'Measured across 70 reproducible simulation runs' to 'Measured on the same seeded demand for both fleets' (nothing else in that file).
+4) ProductFrame.tsx: if it displays KPI numbers, align them with the stock-out numbers above; percentages that are just layout widths stay.
+Do not change layout, styling or other copy. No new dependencies.
+Reply with one line per file changed, nothing else.

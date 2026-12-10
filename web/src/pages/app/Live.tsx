@@ -27,13 +27,33 @@ import type {
   MetaResponse,
 } from '../../lib/types'
 
+const PREFS_KEY = 'swiftion:prefs'
+const DEFAULT_SPEED = 4
+
+function readStoredSpeed(): number {
+  try {
+    const raw = window.localStorage.getItem(PREFS_KEY)
+    if (!raw) return DEFAULT_SPEED
+    const parsed: unknown = JSON.parse(raw)
+    if (parsed && typeof parsed === 'object') {
+      const speed = (parsed as { speed?: unknown }).speed
+      if (speed === 2 || speed === 4 || speed === 8) {
+        return speed
+      }
+    }
+  } catch {
+    // Ignore malformed JSON or unavailable storage
+  }
+  return DEFAULT_SPEED
+}
+
 export function Live() {
   const { scenario, seed } = useSim()
   const { toast } = useToast()
 
   const [meta, setMeta] = useState<MetaResponse | null>(null)
   const [playing, setPlaying] = useState(true)
-  const [speed, setSpeed] = useState(4)
+  const [speed, setSpeed] = useState<number>(readStoredSpeed)
   const [connected, setConnected] = useState(false)
   const [socketError, setSocketError] = useState(false)
   const [retryCount, setRetryCount] = useState(0)

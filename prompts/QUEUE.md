@@ -22,3 +22,5 @@ Mark `[x]` when merged and verified.
 - [x] Claude — ETA coverage under overload (add queue/backlog features to estimate), 2-opt on batched routes
 - [x] W17_stores_settings — Stores page shows peak/avg queue and peak riders waiting from the new /api/stores fields (cart shows 'Mobile depot' instead of 99 pickers); Settings 'Workspace preferences' placeholder becomes real preferences (default scenario, seed, live playback speed, reset demo)
 - [x] W18_shell_titles — remove the duplicated page title in the AppShell top bar (each page already has its own H1); Riders 'Last decision' column shows full text on hover and wraps to 2 lines
+- [x] W19_landing_truth — landing mockups show invented numbers (10.8 min/-31%, 17.2->11.8 min, Rs 34 cost, 48% TOON, '70 runs'); replace with real simulator outputs
+- [x] W20_scenarios_live — Scenario cards show a live baseline->Swiftion avg-time preview; Live page reads the default playback speed from Settings and gets 32px+ touch targets on mobile

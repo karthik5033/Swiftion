@@ -106,7 +106,7 @@ export function LiveControlsPanel({
           size="sm"
           onClick={onTogglePlay}
           aria-label={playing ? 'Pause simulation stream' : 'Resume simulation stream'}
-          className="min-h-[40px] flex-1 md:min-h-0"
+          className="min-h-[40px] flex-1 sm:min-h-0"
         >
           {playing ? (
             <>
@@ -127,7 +127,7 @@ export function LiveControlsPanel({
           onChange={(event) => onSpeedChange(Number(event.target.value))}
           options={SPEED_OPTIONS}
           wrapperClassName="w-20 shrink-0"
-          className="tnum h-10 text-xs md:h-8"
+          className="tnum h-10 text-xs sm:h-8"
         />
       </div>
 
@@ -139,7 +139,7 @@ export function LiveControlsPanel({
             aria-pressed={showSwiftion}
             onClick={onToggleSwiftion}
             className={clsx(
-              'inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-control border px-2.5 py-2 text-xs font-medium transition-colors md:min-h-0 md:py-1.5',
+              'inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-control border px-2.5 py-2 text-xs font-medium transition-colors sm:min-h-0 sm:py-1.5',
               showSwiftion
                 ? 'border-teal/30 bg-teal-soft text-teal'
                 : 'border-line bg-paper text-slate hover:bg-mist',
@@ -157,7 +157,7 @@ export function LiveControlsPanel({
             aria-pressed={showBaseline}
             onClick={onToggleBaseline}
             className={clsx(
-              'inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-control border px-2.5 py-2 text-xs font-medium transition-colors md:min-h-0 md:py-1.5',
+              'inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-control border px-2.5 py-2 text-xs font-medium transition-colors sm:min-h-0 sm:py-1.5',
               showBaseline
                 ? 'border-line bg-mist text-ink'
                 : 'border-line bg-paper text-slate hover:bg-mist',

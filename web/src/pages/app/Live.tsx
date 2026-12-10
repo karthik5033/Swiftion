@@ -20,6 +20,7 @@ import {
 } from '../../components/map/live-utils'
 import { Button, EmptyState, Tabs, useToast } from '../../components/ui'
 import { api, openLive } from '../../lib/api'
+import type { LiveConnection } from '../../lib/live'
 import { useSim } from '../../lib/sim-context'
 import type {
   ChaosKind,
@@ -71,7 +72,7 @@ export function Live() {
   const [mobileTab, setMobileTab] = useState<'controls' | 'chaos' | 'kpis'>('controls')
   const [mobileSheetOpen, setMobileSheetOpen] = useState(true)
 
-  const socketRef = useRef<WebSocket | null>(null)
+  const socketRef = useRef<LiveConnection | null>(null)
 
   useEffect(() => {
     let active = true

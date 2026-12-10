@@ -1,0 +1,28 @@
+TASK W22_levers_card. Touch ONLY web/src/components/landing/Levers.tsx (you may add web/src/components/landing/LeverStoreAnimation.tsx).
+
+Problem: the large first card (01, smart store choice + zero-wait handoff, 'Picker priority follows incoming rider arrival time...') is a tall grid cell whose middle is a big empty grey area; only a tiny line diagram sits at the bottom. Fill it with a proper animation and real statistics, keeping the card's existing title/copy and the overall grid.
+
+1) Animation (in the empty middle of card 01, SVG + framer-motion, ~260-320px tall, responsive width):
+   A calm looping 6-8 s story drawn with the design tokens (ink #1A1D21 lines, teal #0F6E68 accent, line #E3E5E1, amber #B7791F for the out-of-stock state, white fills, 1.5px strokes, rounded rects):
+   - An order pin appears on the right. Two dark-store blocks on the left: 'Koramangala' (nearest) and 'HSR Sector 2'.
+   - Koramangala flashes an amber 'Out of stock' tag; a dashed grey line to it fades out; a solid teal route draws to HSR instead (pathLength animation).
+   - At HSR a 3-slot picker-queue bar fills; a rider dot travels toward the store along a teal line and arrives exactly as the bag tile turns teal with a check (zero-wait handoff), then the rider leaves toward the order pin.
+   - A small caption row under the animation updates per phase: 'Out of stock at nearest store' -> 'Rerouted to HSR Sector 2' -> 'Bag ready as rider arrives'.
+   Use useReducedMotion from framer-motion: when reduced, render the final state statically with no loop.
+   Only animate while the card is in view (useInView from framer-motion).
+
+2) Statistics row in card 01 (above or replacing the tiny bottom diagram, keep its caption text if it fits): three stat tiles in Instrument Sans, tabular numbers, sentence-case labels:
+   - '-8.0 min' label 'average delivery, store stock-out scenario' (27.2 -> 19.2 min with smart store choice alone)
+   - '27.2 -> 13.2 min' label 'stock-out average after batching is added'
+   - '0 min' label 'rider wait at the bag when the handoff is timed'
+   Small faint footnote: 'Seed-7 simulator runs, levers added one at a time.'
+
+3) For the other lever cards (02-06), if a card has a corner label (like '15 s tick solver', '0 min pick time'), keep it, and add one real stat line near the bottom of each card in teal where it fits naturally:
+   - Batching and routing: '-3.7 min in monsoon, -6.8 min in stock-out'
+   - Predictive rider repositioning: 'Held back when most of the fleet is idle'
+   - Mobile Zipf micro-depots: 'Serves orders within 1.5 km from top-20 SKUs'
+   - Last-100m gate and society batching: '-5.4 min in monsoon (33.6 -> 28.2)'
+   - Any ETA / conformal card: '82-92% of deliveries land inside the quoted window'
+   Match each line to the card by its title; skip a line if no card matches.
+Follow PROMPTS.md design rules (white, single teal accent, no ALL-CAPS, no gradients). No new dependencies.
+Reply with one line per file changed, nothing else.

@@ -1,3 +1,4 @@
+import { LiveConnection } from './live'
 import type {
   AblationResult,
   CopilotRequest,
@@ -58,10 +59,8 @@ function query(params: Record<string, string | number>): string {
   return sp.toString()
 }
 
-export function openLive(scenario: string, seed: number, speed = 1): WebSocket {
-  const proto = window.location.protocol === 'https:' ? 'wss' : 'ws'
-  const qs = query({ scenario, seed, speed })
-  return new WebSocket(`${proto}://${window.location.host}/ws/live?${qs}`)
+export function openLive(scenario: string, seed: number, speed = 1): LiveConnection {
+  return new LiveConnection(scenario, seed, speed)
 }
 
 export const api = {

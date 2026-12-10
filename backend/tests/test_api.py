@@ -81,3 +81,12 @@ def test_copilot_replays_base_demand():
     from swiftion.engine import Sim
     from swiftion.metrics import kpi
     assert kpi(copilot.run_with("normal_weekday", {}, 7, "swiftion"))["avg_min"] == kpi(Sim("normal_weekday", 7, "swiftion").run())["avg_min"]
+
+
+def test_live_chunk_stitches_and_applies_chaos():
+    first = client.post("/api/live/chunk", json={"scenario": "normal_weekday", "from_t": 0, "span": 2}).json()
+    second = client.post("/api/live/chunk", json={"scenario": "normal_weekday", "from_t": first["t"], "span": 2}).json()
+    assert first["frames"] and second["frames"]
+    assert second["frames"][0]["t"] > first["frames"][-1]["t"]
+    out = client.post("/api/live/chunk", json={"scenario": "normal_weekday", "from_t": 4, "span": 1, "chaos": [{"kind": "stockout", "t": 1}]}).json()
+    assert any(s["stock_alerts"] for s in out["frames"][-1]["stores"])

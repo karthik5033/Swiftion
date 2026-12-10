@@ -1,18 +1,23 @@
 import type { ReactNode } from 'react';
+import { LeverStoreAnimation } from './LeverStoreAnimation';
 
-function DiagramHandoff() {
-  return (
-    <svg viewBox="0 0 260 88" className="w-full max-w-[260px] h-[88px]" fill="none" aria-hidden="true">
-      <line x1="16" y1="26" x2="180" y2="26" stroke="#1A1D21" strokeWidth="1.5" strokeDasharray="4 4" />
-      <line x1="16" y1="62" x2="180" y2="62" stroke="#0F6E68" strokeWidth="1.75" />
-      <circle cx="24" cy="26" r="5" fill="#FFFFFF" stroke="#1A1D21" strokeWidth="1.5" />
-      <circle cx="24" cy="62" r="5" fill="#E3F1EF" stroke="#0F6E68" strokeWidth="1.5" />
-      <path d="M180 20V68" stroke="#0F6E68" strokeWidth="1.5" strokeLinecap="round" />
-      <rect x="188" y="29" width="56" height="30" rx="6" fill="#E3F1EF" stroke="#0F6E68" strokeWidth="1.5" />
-      <path d="M206 44L213 50L226 37" stroke="#0F6E68" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+const FEATURED_STATS = [
+  {
+    value: '-8.0 min',
+    label: 'average delivery, store stock-out scenario',
+    accent: true,
+  },
+  {
+    value: '27.2 → 13.2 min',
+    label: 'stock-out average after batching is added',
+    accent: false,
+  },
+  {
+    value: '0 min',
+    label: 'rider wait at the bag when the handoff is timed',
+    accent: true,
+  },
+] as const;
 
 function DiagramStoreChoice() {
   return (
@@ -87,6 +92,7 @@ interface LeverCardProps {
   description: string;
   metric: string;
   diagram: ReactNode;
+  statLine?: string;
   className?: string;
   featured?: boolean;
 }
@@ -97,12 +103,13 @@ function LeverTile({
   description,
   metric,
   diagram,
+  statLine,
   className = '',
   featured = false,
 }: LeverCardProps) {
   return (
     <article
-      className={`rounded-[12px] border border-line p-5 sm:p-7 flex flex-col justify-between gap-6 ${
+      className={`rounded-[12px] border border-line p-5 sm:p-7 flex flex-col justify-between gap-5 ${
         featured ? 'bg-mist' : 'bg-paper'
       } ${className}`}
     >
@@ -121,14 +128,49 @@ function LeverTile({
         <p className="mt-2.5 text-sm sm:text-[15px] leading-[1.6] text-slate">{description}</p>
       </div>
 
-      <div className={featured ? 'pt-4 border-t border-line/80 flex flex-col sm:flex-row sm:items-end justify-between gap-4' : 'pt-2'}>
-        {diagram}
-        {featured && (
-          <div className="text-xs leading-[1.55] text-slate max-w-[230px]">
-            Picker priority follows incoming rider arrival time instead of raw checkout timestamp.
+      {featured ? (
+        <div className="flex flex-col gap-5">
+          {diagram}
+
+          <div className="pt-4 border-t border-line/80 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {FEATURED_STATS.map((stat) => (
+                <div
+                  key={stat.label}
+                  className="rounded-[8px] border border-line bg-paper px-3.5 py-3"
+                >
+                  <div
+                    className={`text-lg sm:text-[20px] font-semibold tracking-[-0.02em] leading-[1.2] tabular-nums ${
+                      stat.accent ? 'text-teal' : 'text-ink'
+                    }`}
+                  >
+                    {stat.value}
+                  </div>
+                  <div className="mt-1 text-xs leading-[1.45] text-slate">{stat.label}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs leading-[1.5]">
+              <span className="text-slate">
+                Picker priority follows incoming rider arrival time instead of raw checkout timestamp.
+              </span>
+              <span className="text-faint tabular-nums shrink-0">
+                Seed-7 simulator runs, levers added one at a time.
+              </span>
+            </div>
           </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="pt-2 space-y-3">
+          {diagram}
+          {statLine && (
+            <p className="pt-2.5 border-t border-line/80 text-xs sm:text-[13px] font-medium leading-[1.45] text-teal tabular-nums">
+              {statLine}
+            </p>
+          )}
+        </div>
+      )}
     </article>
   );
 }
@@ -152,7 +194,7 @@ export function Levers() {
             title="Just-in-time pick handoff"
             description="Swiftion schedules rider arrival to match predicted pack-complete time and sequences picker queues by incoming rider ETA. Orders do not cool on shelves and riders do not idle in store bays."
             metric="Zero-wait handoff"
-            diagram={<DiagramHandoff />}
+            diagram={<LeverStoreAnimation />}
             featured
             className="lg:col-span-7 lg:row-span-2"
           />
@@ -172,6 +214,7 @@ export function Levers() {
             description="Every 15 seconds, a time-budgeted solver groups nearby orders into 2–3 drop loops with hard detour, break, and urban speed constraints."
             metric="15 s tick solver"
             diagram={<DiagramBatching />}
+            statLine="-3.7 min in monsoon, -6.8 min in stock-out"
             className="lg:col-span-5"
           />
 
@@ -181,6 +224,7 @@ export function Levers() {
             description="Forecasts store demand 30–60 minutes ahead and nudges idle riders only to dark stores with rest areas before queues build."
             metric="30–60 min horizon"
             diagram={<DiagramReposition />}
+            statLine="Held back when most of the fleet is idle"
             className="lg:col-span-4"
           />
 
@@ -190,6 +234,7 @@ export function Levers() {
             description="Pre-loaded e-carts carrying the top 15–20 high-velocity SKUs stage near predicted hex peaks so picking time drops to zero."
             metric="0 min pick time"
             diagram={<DiagramMicroDepot />}
+            statLine="Serves orders within 1.5 km from top-20 SKUs"
             className="lg:col-span-4"
           />
 
@@ -199,6 +244,7 @@ export function Levers() {
             description="Models apartment gate check-in and lift dwell, awards a batching bonus for same-society orders, and supports Gate-Meet checkout."
             metric="Shared gate dwell"
             diagram={<DiagramSocietyGate />}
+            statLine="-5.4 min in monsoon (33.6 → 28.2)"
             className="lg:col-span-4"
           />
         </div>

@@ -111,10 +111,10 @@ export function ScrollStory() {
     >
       <div
         ref={pinRef}
-        className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] lg:py-0 lg:min-h-screen flex flex-col justify-center"
+        className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] lg:pt-[88px] lg:pb-6 lg:h-screen flex flex-col justify-center"
       >
-        <div className="mb-8 lg:mb-10 max-w-[560px]">
-          <h2 className="text-[32px] sm:text-[36px] lg:text-[48px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
+        <div className="mb-8 lg:mb-6 max-w-[560px]">
+          <h2 className="text-[32px] sm:text-[36px] lg:text-[clamp(32px,4.2vh,44px)] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
             Four planning steps on every 15-second tick
           </h2>
           <p className="mt-3 text-base leading-[1.6] text-slate">
@@ -178,7 +178,7 @@ export function ScrollStory() {
             </div>
 
             <div className="lg:col-span-7">
-              <div className="h-[320px] sm:h-[400px] lg:h-[500px] rounded-[20px] border border-line bg-mist/60 overflow-hidden relative">
+              <div className="h-[320px] sm:h-[400px] lg:h-[clamp(320px,calc(100vh-300px),520px)] rounded-[20px] border border-line bg-mist/60 overflow-hidden relative">
                 <Suspense fallback={<SceneSkeleton />}>
                   <CityScene stage={activeStage as CityStage} />
                 </Suspense>

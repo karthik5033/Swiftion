@@ -148,3 +148,12 @@ python -m pytest -q
 ```
 
 Built for Code Red 2026 (Startup track, PS 02 HyperSpeed Quick Commerce)
+
+## Deploy to Vercel
+
+The repo deploys as one Vercel project: the Vite app is served statically and the FastAPI backend runs as a Python function at `/api/*` (`api/index.py`, configured in `vercel.json`).
+
+1. Import the GitHub repo in Vercel and keep the project root at the repository root (the settings come from `vercel.json`).
+2. Deploy. No environment variables are needed.
+
+Vercel functions cannot hold WebSockets, so the Live control room automatically falls back to `POST /api/live/chunk`, which replays the same deterministic frames in 6-minute chunks (chaos events included). Simulations are recomputed per cold start; the first request to a scenario takes about a second.

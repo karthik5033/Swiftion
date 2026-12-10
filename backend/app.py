@@ -10,6 +10,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -24,6 +25,7 @@ async def _lifespan(_app):
 
 app = FastAPI(title="Swiftion API", lifespan=_lifespan)
 
+app.add_middleware(GZipMiddleware, minimum_size=2048)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -274,6 +276,48 @@ def get_decision(order_id: str, scenario: str = "normal_weekday", seed: int = 7)
 def post_copilot(req: CopilotRequest):
     return copilot.ask(req.message, req.scenario, req.seed)
 
+
+
+class LiveChaos(BaseModel):
+    kind: Literal["monsoon", "riders_off", "stockout", "match"]
+    t: float = Field(ge=0)  # sim minute the chaos fires at
+
+
+class LiveChunkRequest(BaseModel):
+    scenario: str
+    seed: int = 7
+    from_t: float = Field(0.0, ge=0)  # return frames after this sim minute
+    span: float = Field(6.0, gt=0, le=30)  # sim minutes of frames to return
+    chaos: list[LiveChaos] = Field(default_factory=list, max_length=20)
+
+
+@app.post("/api/live/chunk")
+def live_chunk(req: LiveChunkRequest):
+    """Stateless HTTP version of /ws/live for hosts without WebSockets (e.g. Vercel functions).
+
+    Replays both fleets from the start, applying chaos at the recorded minutes, and returns the
+    frames in (from_t, from_t + span]. Deterministic, so consecutive chunks stitch seamlessly.
+    """
+    if req.scenario not in scenarios.SCENARIOS:
+        raise HTTPException(status_code=404, detail=f"Unknown scenario '{req.scenario}'")
+    base = engine.Sim(req.scenario, seed=req.seed, fleet="baseline")
+    sw = engine.Sim(req.scenario, seed=req.seed, fleet="swiftion")
+    saved_pct = copilot.token_stats(sw)["saved_pct"]
+    pending = sorted(req.chaos, key=lambda c: c.t)
+    end_t, frames = req.from_t + req.span, []
+    while sw.t < end_t and sw.t <= sw.minutes + 30:
+        while pending and pending[0].t <= sw.t:
+            kind = pending.pop(0).kind
+            base.chaos(kind)
+            sw.chaos(kind)
+        base.step()
+        sw.step()
+        if sw.t > req.from_t:
+            for sim in (base, sw):
+                frame = sim.frame()
+                frame["kpi"]["tokens_saved_pct"] = saved_pct
+                frames.append(frame)
+    return {"frames": frames, "t": sw.t, "done": sw.t > sw.minutes + 30}
 
 @app.websocket("/ws/live")
 async def ws_live(ws: WebSocket, scenario: str = "normal_weekday", seed: int = 7, speed: float = 4.0):

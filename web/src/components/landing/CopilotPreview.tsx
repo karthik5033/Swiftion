@@ -1,15 +1,15 @@
 import { MessageSquare, Sparkles } from 'lucide-react';
 
 const PLAN_STEPS = [
-  'Add rain window from 7 to 8 pm',
-  'Set riders absent to 8/50 (16%)',
+  'Add rain window from 7:00 pm to 8:00 pm',
+  'Take 8 of 50 riders offline at 7:00 pm',
 ] as const;
 
 const COMPARISON = [
-  { metric: 'Average delivery time', before: '27.4 min', after: '22.5 min' },
-  { metric: 'On-time within 15 min', before: '38%', after: '40%' },
-  { metric: 'Cost per order', before: '₹66', after: '₹57' },
-  { metric: 'Cancelled orders', before: '49', after: '0' },
+  { metric: 'Average delivery time', before: '26.0 min', after: '21.4 min' },
+  { metric: 'On-time within 15 min', before: '43%', after: '45%' },
+  { metric: 'Cost per order', before: '₹65', after: '₹57' },
+  { metric: 'Cancelled orders', before: '42', after: '0' },
   { metric: 'Speed or break breaches', before: '0', after: '0' },
 ] as const;
 
@@ -26,7 +26,7 @@ export function CopilotPreview() {
               The AI Ops Copilot stays out of the 15-second dispatch critical path. Instead, shift leads ask questions in plain language; the copilot forks the live simulation, evaluates candidate policies, and returns measured before-and-after KPIs for approval.
             </p>
             <p className="mt-4 text-sm text-faint tabular-nums">
-              Fleet tables are encoded in TOON instead of JSON, cutting prompt tokens by 61% (840 to 327) on this snapshot.
+              Fleet tables are encoded in TOON instead of JSON, cutting prompt tokens by 61% (839 to 326) on this snapshot.
             </p>
           </div>
 

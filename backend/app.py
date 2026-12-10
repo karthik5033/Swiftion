@@ -1,5 +1,6 @@
 """FastAPI backend for Swiftion quick-commerce simulation and ops copilot."""
 import asyncio
+from contextlib import asynccontextmanager
 import base64
 from collections import OrderedDict
 import hashlib
@@ -14,7 +15,14 @@ from pydantic import BaseModel, Field
 
 from swiftion import copilot, engine, geo, metrics, scenarios
 
-app = FastAPI(title="Swiftion API")
+@asynccontextmanager
+async def _lifespan(_app):
+    # _warm_default is defined below; it only runs once the app starts serving
+    threading.Thread(target=_warm_default, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Swiftion API", lifespan=_lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -161,11 +169,6 @@ def _warm_default():
         sim_ablation(SimCompareRequest(scenario="monsoon_evening", seed=7))
     except Exception:  # warming is best-effort; requests compute on demand anyway
         pass
-
-
-@app.on_event("startup")
-def _start_warmup():
-    threading.Thread(target=_warm_default, daemon=True).start()
 
 @app.post("/api/sim/judge")
 def sim_judge(req: SimJudgeRequest):

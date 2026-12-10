@@ -92,14 +92,24 @@ def parse(message: str) -> dict:
         or re.search(r"(?:shortage\s+of|absent|short|lost|lose|without)\s+(\d+)\s+riders?", lower)
         or re.search(r"(\d+)\s+(?:fewer|less)\s+riders?", lower)
     )
-    if rider_m:
+    rider_out = r"\briders?\s+(?:log(?:ged|ging)?\s*off|absent|short|strike\w*|quit\w*|sick|offline|no[\s-]?show\w*)\b|\brider\s+(?:shortage|strike)\b|\b(?:strike|walkout|short[\s-]?staffed|understaffed)\b"
+    rider_any = rider_m or re.search(rider_out, lower)
+    if rider_any and times:
+        # a time was given: riders drop out at that moment instead of missing the whole shift
+        count = int(rider_m.group(1)) if rider_m else 10
+        start = _nearest_time(times, rider_any.start(), 90)
+        overrides["riders_off_at"] = (start, count)
+        changes.append(f"Take {count} of 50 riders offline at {_clock(start)}")
+        _add_lever(levers, "demand-aware repositioning")
+        _add_lever(levers, "surge batching")
+    elif rider_m:
         count = int(rider_m.group(1))
         frac = min(0.95, max(0.0, count / 50))
         overrides["riders_absent"] = frac
         changes.append(f"Set riders absent to {count}/50 ({round(frac * 100)}%)")
         _add_lever(levers, "demand-aware repositioning")
         _add_lever(levers, "surge batching")
-    elif re.search(r"\briders?\s+(?:log(?:ged|ging)?\s*off|absent|short|strike\w*|quit\w*|sick|offline|no[\s-]?show\w*)\b|\brider\s+(?:shortage|strike)\b|\b(?:strike|walkout|short[\s-]?staffed|understaffed)\b", lower):
+    elif rider_any:
         overrides["riders_absent"] = 10 / 50
         changes.append("Set riders absent to 10/50 (20%)")
         _add_lever(levers, "demand-aware repositioning")

@@ -167,6 +167,7 @@ class Sim:
         self.rain = self.sc["rain"]
         self.stockout = self.sc["stockout"]
         self.rain_off_done = False
+        self.off_at_done = False
 
     # ---------- environment ----------
     def raining(self):
@@ -226,6 +227,12 @@ class Sim:
             for r in self.riders[-k:]:
                 r.offline = True
             self.rain_off_done = True
+        off = self.sc.get("riders_off_at")  # optional (minute, count): riders who log off mid-shift
+        if off and t >= off[0] and not self.off_at_done:
+            online = [r for r in self.riders if not r.offline]
+            for r in online[len(online) - min(off[1], len(online)):]:
+                r.offline = True
+            self.off_at_done = True
         while self.pending and self.pending[0].t <= t:
             self.place(self.pending.pop(0))
         at_store = {}

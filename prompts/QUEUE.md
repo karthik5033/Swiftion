@@ -26,3 +26,4 @@ Mark `[x]` when merged and verified.
 - [x] W20_scenarios_live — Scenario cards show a live baseline->Swiftion avg-time preview; Live page reads the default playback speed from Settings and gets 32px+ touch targets on mobile
 - [x] Claude — copilot understands strikes/short-staffing/festival rush; plan times shown as clock times; README results table regenerated from the engine
 - [x] W21_landing_real_trend — landing mini dashboard trend chart uses the real stock-out timeline from /api/sim/compare (static fallback)
+- [x] Claude — copilot what-ifs replay the base scenario's demand (fair before/after); traffic intent with a road-speed window; default view prewarmed at startup; Overview renders KPIs before the slower ablation

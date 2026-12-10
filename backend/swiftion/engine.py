@@ -48,7 +48,8 @@ def demand_mult(sc, t):
 
 def generate_orders(sc, seed, minutes, start=0.0, extra_mult=None):
     """Thinned Poisson arrivals, locations from residential hotspots, Zipf baskets."""
-    rng = random.Random(f"demand-{sc['id']}-{seed}-{start}")
+    # copilot what-ifs set demand_id so they replay the base scenario's order stream
+    rng = random.Random(f"demand-{sc.get('demand_id', sc['id'])}-{seed}-{start}")
     rate_max = sc["orders_per_hour"] / 60 * 1.3 * (sc["rain_demand"] if sc["rain"] else 1) * (sc["surge"][2] if sc["surge"] else 1)
     if extra_mult:
         rate_max *= extra_mult
@@ -145,7 +146,7 @@ class Sim:
         self.sc = scenarios.get(scenario_id)
         self.seed, self.fleet, self.minutes = seed, fleet, minutes
         self.levers = set(levers if levers is not None else (scenarios.ALL_LEVERS if fleet == "swiftion" else []))
-        self.rng = random.Random(f"ops-{scenario_id}-{seed}")
+        self.rng = random.Random(f"ops-{self.sc.get('demand_id', scenario_id)}-{seed}")
         self.t = 0.0
         self.stores = {s["id"]: Store(s) for s in geo.STORES}
         if "micro_depot" in self.levers:
@@ -172,7 +173,9 @@ class Sim:
         return bool(self.rain and self.rain[0] <= self.t < self.rain[1])
 
     def speed(self):
-        return self.sc["rain_speed"] if self.raining() else 1.0
+        tr = self.sc.get("traffic")  # optional (start, end, speed multiplier), e.g. from the copilot
+        jam = tr[2] if tr and tr[0] <= self.t < tr[1] else 1.0
+        return (self.sc["rain_speed"] if self.raining() else 1.0) * jam
 
     def travel(self, a, b):
         return geo.travel_min(a, b, self.speed(), self.raining(), "monsoon" in self.levers)

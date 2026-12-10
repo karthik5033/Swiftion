@@ -79,6 +79,14 @@ def parse(message: str) -> dict:
         _add_lever(levers, "monsoon routing")
         _add_lever(levers, "demand-aware repositioning")
 
+    traffic_m = re.search(r"\b(?:traffic|jam\w*|gridlock\w*|congest\w*|road\s*block\w*|slow\s+roads?)\b", lower)
+    if traffic_m:
+        start = _nearest_time(times, traffic_m.start(), 60)
+        overrides["traffic"] = (start, start + 60, 0.7)
+        changes.append(f"Slow every road to 70% speed from {_clock(start)} to {_clock(start + 60)}")
+        _add_lever(levers, "surge batching")
+        _add_lever(levers, "demand-aware repositioning")
+
     rider_m = (
         re.search(r"(\d+)\s+riders?\s+(?:log(?:ged|ging)?\s*off|absent|short|offline|unavailable|missing)", lower)
         or re.search(r"(?:shortage\s+of|absent|short|lost|lose|without)\s+(\d+)\s+riders?", lower)
@@ -133,6 +141,7 @@ def run_with(base_scenario_id: str, overrides: dict, seed: int = 7, fleet: str =
         scenarios.SCENARIOS["_copilot"] = {
             **base,
             **overrides,
+            "demand_id": base_scenario_id,
             "name": f"{base['name']} (copilot)",
             "description": base["description"],
             "tags": [*base.get("tags", []), "copilot"],

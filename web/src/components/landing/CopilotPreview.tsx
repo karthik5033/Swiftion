@@ -6,10 +6,10 @@ const PLAN_STEPS = [
 ] as const;
 
 const COMPARISON = [
-  { metric: 'Average delivery time', before: '27.95 min', after: '19.2 min' },
-  { metric: 'On-time within 15 min', before: '37%', after: '45%' },
-  { metric: 'Cost per order', before: '₹66', after: '₹60' },
-  { metric: 'Cancelled orders', before: '5', after: '0' },
+  { metric: 'Average delivery time', before: '27.4 min', after: '22.5 min' },
+  { metric: 'On-time within 15 min', before: '38%', after: '40%' },
+  { metric: 'Cost per order', before: '₹66', after: '₹57' },
+  { metric: 'Cancelled orders', before: '49', after: '0' },
   { metric: 'Speed or break breaches', before: '0', after: '0' },
 ] as const;
 
@@ -26,7 +26,7 @@ export function CopilotPreview() {
               The AI Ops Copilot stays out of the 15-second dispatch critical path. Instead, shift leads ask questions in plain language; the copilot forks the live simulation, evaluates candidate policies, and returns measured before-and-after KPIs for approval.
             </p>
             <p className="mt-4 text-sm text-faint tabular-nums">
-              Fleet tables are encoded in TOON instead of JSON, cutting prompt tokens by 61% (837 to 324) on this snapshot.
+              Fleet tables are encoded in TOON instead of JSON, cutting prompt tokens by 61% (840 to 327) on this snapshot.
             </p>
           </div>
 

@@ -154,6 +154,19 @@ def sim_ablation(req: SimCompareRequest):
     return {"steps": steps}
 
 
+
+def _warm_default():
+    """Precompute the app's default view (monsoon evening, seed 7) so the first Overview load is instant."""
+    try:
+        sim_ablation(SimCompareRequest(scenario="monsoon_evening", seed=7))
+    except Exception:  # warming is best-effort; requests compute on demand anyway
+        pass
+
+
+@app.on_event("startup")
+def _start_warmup():
+    threading.Thread(target=_warm_default, daemon=True).start()
+
 @app.post("/api/sim/judge")
 def sim_judge(req: SimJudgeRequest):
     if req.scenario not in scenarios.SCENARIOS:

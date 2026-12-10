@@ -74,3 +74,10 @@ def test_eta_coverage_holds_under_overload():
     from swiftion.engine import Sim
     from swiftion.metrics import kpi
     assert kpi(Sim("combined_chaos", 7, "swiftion").run())["coverage"] >= 75
+
+
+def test_copilot_replays_base_demand():
+    from swiftion import copilot
+    from swiftion.engine import Sim
+    from swiftion.metrics import kpi
+    assert kpi(copilot.run_with("normal_weekday", {}, 7, "swiftion"))["avg_min"] == kpi(Sim("normal_weekday", 7, "swiftion").run())["avg_min"]

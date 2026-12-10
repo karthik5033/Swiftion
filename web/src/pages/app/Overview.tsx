@@ -83,14 +83,20 @@ export function Overview() {
     setLoading(true)
     setError(null)
 
-    Promise.all([
-      api.simCompare({ scenario, seed }),
-      api.simAblation({ scenario, seed }).catch(() => null),
-    ])
-      .then(([compareRes, ablationRes]) => {
+    // KPIs render as soon as the compare lands; the slower ablation fills in the lever list after
+    setAblationSteps([])
+    api
+      .simAblation({ scenario, seed })
+      .then((res) => {
+        if (active) setAblationSteps(res.steps)
+      })
+      .catch(() => {})
+
+    api
+      .simCompare({ scenario, seed })
+      .then((compareRes) => {
         if (!active) return
         setCompare(compareRes)
-        setAblationSteps(ablationRes?.steps ?? [])
         setLoading(false)
       })
       .catch((err: unknown) => {

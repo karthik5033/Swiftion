@@ -1,0 +1,8 @@
+TASK W21_landing_real_trend. Touch ONLY web/src/components/landing/LiveMiniDashboard.tsx.
+The trend chart in this file uses a hardcoded illustrative series (minutes '0m'..'50m' with swiftion/baseline values). Replace it with real data:
+- When the component scrolls into view (IntersectionObserver, once), call api.simCompare({ scenario: 'stockout_store2', seed: 7 }) from web/src/lib/api.ts. Response: { baseline: { timeline: TimelinePoint[] }, swiftion: { timeline: TimelinePoint[] } } where TimelinePoint = { minute: number, avg_min: number, on_time_pct: number, active_orders: number } (see web/src/lib/types.ts; confirm the timeline lives on the run result).
+- Build chart rows by zipping both timelines on minute: { label: clock time (minute 0 = 5:30 pm, format like '6:00'), swiftion: avg_min, baseline: avg_min }. Downsample to at most ~12 points evenly. Compute the y-axis domain from the data (floor of min - 2, ceil of max + 2) instead of the fixed domain.
+- Keep the current hardcoded series as the fallback when the request fails or takes longer than 4 s. Keep all styling, colors, KPI tiles and layout exactly as they are.
+- Guard against setting state after unmount.
+No new dependencies.
+Reply with one line per file changed, nothing else.

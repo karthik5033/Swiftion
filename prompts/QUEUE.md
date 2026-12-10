@@ -24,3 +24,5 @@ Mark `[x]` when merged and verified.
 - [x] W18_shell_titles — remove the duplicated page title in the AppShell top bar (each page already has its own H1); Riders 'Last decision' column shows full text on hover and wraps to 2 lines
 - [x] W19_landing_truth — landing mockups show invented numbers (10.8 min/-31%, 17.2->11.8 min, Rs 34 cost, 48% TOON, '70 runs'); replace with real simulator outputs
 - [x] W20_scenarios_live — Scenario cards show a live baseline->Swiftion avg-time preview; Live page reads the default playback speed from Settings and gets 32px+ touch targets on mobile
+- [x] Claude — copilot understands strikes/short-staffing/festival rush; plan times shown as clock times; README results table regenerated from the engine
+- [x] W21_landing_real_trend — landing mini dashboard trend chart uses the real stock-out timeline from /api/sim/compare (static fallback)

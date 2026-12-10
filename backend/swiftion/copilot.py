@@ -56,6 +56,12 @@ def _add_lever(levers: list[str], name: str):
         levers.append(name)
 
 
+
+def _clock(minute):
+    """Sim minute (0 = 17:30) as a clock time, e.g. 90 -> '7:00 pm'."""
+    h, m = divmod(17 * 60 + 30 + int(minute), 60)
+    return f"{(h - 1) % 12 + 1}:{m:02d} {'pm' if h >= 12 else 'am'}"
+
 def parse(message: str) -> dict:
     """Detect operational intents from a natural-language message."""
     lower = message.lower()
@@ -69,7 +75,7 @@ def parse(message: str) -> dict:
         start = _nearest_time(times, rain_m.start(), 30)
         end = start + 60
         overrides["rain"] = (start, end)
-        changes.append(f"Add rain window from minute {start} to {end}")
+        changes.append(f"Add rain window from {_clock(start)} to {_clock(end)}")
         _add_lever(levers, "monsoon routing")
         _add_lever(levers, "demand-aware repositioning")
 
@@ -85,7 +91,7 @@ def parse(message: str) -> dict:
         changes.append(f"Set riders absent to {count}/50 ({round(frac * 100)}%)")
         _add_lever(levers, "demand-aware repositioning")
         _add_lever(levers, "surge batching")
-    elif re.search(r"\briders?\s+(?:log(?:ged|ging)?\s*off|absent|short)\b|\brider\s+shortage\b", lower):
+    elif re.search(r"\briders?\s+(?:log(?:ged|ging)?\s*off|absent|short|strike\w*|quit\w*|sick|offline|no[\s-]?show\w*)\b|\brider\s+(?:shortage|strike)\b|\b(?:strike|walkout|short[\s-]?staffed|understaffed)\b", lower):
         overrides["riders_absent"] = 10 / 50
         changes.append("Set riders absent to 10/50 (20%)")
         _add_lever(levers, "demand-aware repositioning")
@@ -96,17 +102,17 @@ def parse(message: str) -> dict:
         store = _match_store(lower)
         start = _nearest_time(times, stock_m.start(), 30)
         overrides["stockout"] = {"store": store["id"], "skus": [0, 1, 2], "from": start}
-        changes.append(f"Simulate stock-out at {store['name']} ({store['id']}) from minute {start}")
+        changes.append(f"Simulate stock-out at {store['name']} ({store['id']}) from {_clock(start)}")
         _add_lever(levers, "smart store choice")
         _add_lever(levers, "micro-depot e-cart")
 
-    surge_m = re.search(r"\b(?:match|surge|ipl|cricket|spike)\b", lower)
+    surge_m = re.search(r"\b(?:match|surge|ipl|cricket|spike|festival|diwali|sale|rush)\b", lower)
     if surge_m:
         start = _nearest_time(times, surge_m.start(), 90)
         if start >= 180:
             start = 90
         overrides["surge"] = (start, 180, 1.5)
-        changes.append(f"Apply 1.5x demand surge from minute {start} to 180")
+        changes.append(f"Apply 1.5x demand surge from {_clock(start)} to {_clock(180)}")
         _add_lever(levers, "surge batching")
         _add_lever(levers, "demand-aware repositioning")
 

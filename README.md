@@ -44,17 +44,17 @@ The simulation models real operational tradeoffs while keeping dependencies mini
 
 All runs compare baseline vs. Swiftion on identical order streams with a 15-minute SLA threshold and identical 25 km/h speed caps:
 
-| Scenario | Baseline avg (min) | Swiftion avg (min) | Delta |
-| --- | ---: | ---: | ---: |
-| `normal_weekday` | 10.5 | 10.4 | -0.1 min |
-| `monsoon_evening` | 36.7 | 28.6 | -8.1 min |
-| `rider_shortage` | 27.3 | 17.1 | -10.2 min |
-| `stockout_store2` | 27.2 | 13.6 | -13.6 min |
-| `match_night` | 27.4 | 21.0 | -6.4 min |
-| `gated_peak` | 12.4 | 11.5 | -0.9 min |
-| `combined_chaos` | 39.4 | 35.5 | -3.9 min |
+| Scenario | Baseline avg (min) | Swiftion avg (min) | Delta | On-time ≤15 min (baseline → Swiftion) | Swiftion ETA coverage |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `normal_weekday` | 10.5 | 10.1 | -0.5 min | 90% → 93% | 91% |
+| `monsoon_evening` | 36.7 | 27.0 | -9.7 min | 18% → 23% | 82% |
+| `rider_shortage` | 27.3 | 17.0 | -10.3 min | 39% → 47% | 89% |
+| `stockout_store2` | 27.2 | 14.0 | -13.2 min | 22% → 61% | 89% |
+| `match_night` | 27.4 | 20.8 | -6.6 min | 37% → 38% | 85% |
+| `gated_peak` | 12.4 | 11.4 | -0.9 min | 78% → 84% | 90% |
+| `combined_chaos` | 39.4 | 34.6 | -4.8 min | 14% → 15% | 82% |
 
-Swiftion achieves a lower cost per order than the baseline in every scenario, with zero speed or break violations.
+Swiftion achieves a lower cost per order than the baseline in every scenario, with zero speed or break violations. ETA windows come from online Mondrian split-conformal prediction (load-banded, with an adaptive miss-rate step), so they widen honestly under overload instead of under-promising.
 
 ## App tour
 

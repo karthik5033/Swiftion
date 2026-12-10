@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   CartesianGrid,
@@ -8,16 +9,92 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { api } from '../../lib/api';
+import type { TimelinePoint } from '../../lib/types';
 import { useReducedMotion } from '../three/useReducedMotion';
 
-const CHART_DATA = [
-  { min: '0m', swiftion: 14.4, baseline: 24.8 },
-  { min: '10m', swiftion: 14.1, baseline: 26.5 },
-  { min: '20m', swiftion: 13.8, baseline: 28.4 },
-  { min: '30m', swiftion: 14.2, baseline: 29.2 },
-  { min: '40m', swiftion: 13.6, baseline: 27.8 },
-  { min: '50m', swiftion: 13.9, baseline: 26.5 },
+interface ChartRow {
+  label: string;
+  swiftion: number;
+  baseline: number;
+}
+
+const FALLBACK_CHART_DATA: ChartRow[] = [
+  { label: '0m', swiftion: 14.4, baseline: 24.8 },
+  { label: '10m', swiftion: 14.1, baseline: 26.5 },
+  { label: '20m', swiftion: 13.8, baseline: 28.4 },
+  { label: '30m', swiftion: 14.2, baseline: 29.2 },
+  { label: '40m', swiftion: 13.6, baseline: 27.8 },
+  { label: '50m', swiftion: 13.9, baseline: 26.5 },
 ];
+
+const MAX_CHART_POINTS = 12;
+const FETCH_TIMEOUT_MS = 4000;
+
+function formatClockTime(minute: number): string {
+  const totalMinutes = 17 * 60 + 30 + Math.round(minute);
+  const hour24 = Math.floor(totalMinutes / 60) % 24;
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  const mins = ((totalMinutes % 60) + 60) % 60;
+  return `${hour12}:${String(mins).padStart(2, '0')}`;
+}
+
+function downsampleEvenly<T>(items: T[], maxPoints = MAX_CHART_POINTS): T[] {
+  if (items.length <= maxPoints) return items;
+  const result: T[] = [];
+  const lastIdx = items.length - 1;
+  for (let i = 0; i < maxPoints; i += 1) {
+    const idx = Math.round((i * lastIdx) / (maxPoints - 1));
+    result.push(items[idx]);
+  }
+  return result;
+}
+
+function buildChartRows(
+  baseline: TimelinePoint[],
+  swiftion: TimelinePoint[],
+): ChartRow[] {
+  const baselineByMinute = new Map<number, TimelinePoint>();
+  for (const pt of baseline) {
+    if (Number.isFinite(pt.minute) && Number.isFinite(pt.avg_min)) {
+      baselineByMinute.set(pt.minute, pt);
+    }
+  }
+
+  const zipped: Array<{ minute: number; row: ChartRow }> = [];
+  for (const pt of swiftion) {
+    if (!Number.isFinite(pt.minute) || !Number.isFinite(pt.avg_min)) continue;
+    const basePt = baselineByMinute.get(pt.minute);
+    if (!basePt) continue;
+    zipped.push({
+      minute: pt.minute,
+      row: {
+        label: formatClockTime(pt.minute),
+        swiftion: pt.avg_min,
+        baseline: basePt.avg_min,
+      },
+    });
+  }
+
+  zipped.sort((a, b) => a.minute - b.minute);
+  return downsampleEvenly(zipped.map((item) => item.row));
+}
+
+function computeYDomain(rows: ChartRow[]): [number, number] {
+  if (rows.length === 0) return [10, 32];
+  let minVal = Infinity;
+  let maxVal = -Infinity;
+  for (const row of rows) {
+    if (row.swiftion < minVal) minVal = row.swiftion;
+    if (row.baseline < minVal) minVal = row.baseline;
+    if (row.swiftion > maxVal) maxVal = row.swiftion;
+    if (row.baseline > maxVal) maxVal = row.baseline;
+  }
+  if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) {
+    return [10, 32];
+  }
+  return [Math.max(0, Math.floor(minVal - 2)), Math.ceil(maxVal + 2)];
+}
 
 const KPIS = [
   { label: 'Avg delivery', value: '14.0 min', delta: '-49% vs baseline', tone: 'text-teal' },
@@ -62,9 +139,64 @@ const GHOST_PATHS = [
 
 export function LiveMiniDashboard() {
   const reducedMotion = useReducedMotion();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [chartData, setChartData] = useState<ChartRow[]>(FALLBACK_CHART_DATA);
+
+  useEffect(() => {
+    let active = true;
+    let timeoutId: number | undefined;
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      return undefined;
+    }
+
+    let started = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (started || !entries.some((entry) => entry.isIntersecting)) {
+          return;
+        }
+        started = true;
+        observer.disconnect();
+
+        let timedOut = false;
+        timeoutId = window.setTimeout(() => {
+          timedOut = true;
+        }, FETCH_TIMEOUT_MS);
+
+        api
+          .simCompare({ scenario: 'stockout_store2', seed: 7 })
+          .then((res) => {
+            if (!active || timedOut) return;
+            window.clearTimeout(timeoutId);
+            const rows = buildChartRows(res.baseline.timeline, res.swiftion.timeline);
+            if (rows.length > 0) {
+              setChartData(rows);
+            }
+          })
+          .catch(() => {
+            if (!active || timedOut) return;
+            window.clearTimeout(timeoutId);
+          });
+      },
+      { threshold: 0.1 },
+    );
+
+    observer.observe(el);
+
+    return () => {
+      active = false;
+      observer.disconnect();
+      if (timeoutId !== undefined) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, []);
+
+  const yDomain = useMemo(() => computeYDomain(chartData), [chartData]);
 
   return (
-    <div className="bg-paper text-ink p-4 sm:p-6">
+    <div ref={rootRef} className="bg-paper text-ink p-4 sm:p-6">
       {/* Top strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
         <div className="flex items-center gap-2.5">
@@ -221,16 +353,16 @@ export function LiveMiniDashboard() {
 
           <div className="h-[175px] w-full min-w-0 mt-2">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={CHART_DATA} margin={{ top: 8, right: 8, left: -22, bottom: 0 }}>
+              <LineChart data={chartData} margin={{ top: 8, right: 8, left: -22, bottom: 0 }}>
                 <CartesianGrid stroke="#E3E5E1" strokeDasharray="3 3" vertical={false} />
                 <XAxis
-                  dataKey="min"
+                  dataKey="label"
                   tick={{ fontSize: 11, fill: '#8D939A' }}
                   axisLine={{ stroke: '#E3E5E1' }}
                   tickLine={false}
                 />
                 <YAxis
-                  domain={[10, 32]}
+                  domain={yDomain}
                   tick={{ fontSize: 11, fill: '#8D939A' }}
                   axisLine={false}
                   tickLine={false}

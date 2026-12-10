@@ -90,7 +90,7 @@ class SimCompareRequest(BaseModel):
 
 class SimJudgeRequest(BaseModel):
     scenario: str
-    seeds: int = Field(default=5, ge=1, le=50)
+    seeds: int = Field(default=5, ge=1, le=20)  # bounded so one request fits a serverless time limit
 
 
 class EtaQuoteRequest(BaseModel):

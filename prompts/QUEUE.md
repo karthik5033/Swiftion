@@ -29,3 +29,4 @@ Mark `[x]` when merged and verified.
 - [x] Claude — copilot what-ifs replay the base scenario's demand (fair before/after); traffic intent with a road-speed window; default view prewarmed at startup; Overview renders KPIs before the slower ablation
 - [x] Claude — timed rider log-offs ('8 riders log off at 7 pm', 'strike at 7pm') instead of whole-shift absence; lifespan startup replaces deprecated on_event
 - [x] W22_levers_card + Claude — Vercel deploy (vercel.json, api/index.py, HTTP live fallback /api/live/chunk), scroll story fits the viewport under the nav
+- [x] Claude — engine ~45% faster (box prefilter before haversine in flood checks, bit-identical results); judge seeds capped at 20 for serverless limits

@@ -34,15 +34,25 @@ MAX_KMH = 25.0      # hard rider speed cap (both fleets)
 BASE_KMH = 20.0
 
 
+_RAD = math.pi / 180.0  # same constant math.radians multiplies by, so results are bit-identical
+
+
 def km(a, b):
     """Haversine distance in km between (lat, lon) tuples."""
-    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    la1, lo1, la2, lo2 = a[0] * _RAD, a[1] * _RAD, b[0] * _RAD, b[1] * _RAD
     h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
     return 6371 * 2 * math.asin(math.sqrt(h))
 
 
 def near_flood(p, scale=1.0):
-    return any(km(p, (f["lat"], f["lon"])) * 1000 <= f["radius_m"] * scale for f in FLOOD_SPOTS)
+    for f in FLOOD_SPOTS:
+        # cheap box test first: 1 deg lat >= 110.5 km, 1 deg lon >= 105 km below 18 deg N (Bengaluru ~12.9)
+        r_km = f["radius_m"] * scale / 1000
+        if abs(p[0] - f["lat"]) * 110.5 > r_km or abs(p[1] - f["lon"]) * 105.0 > r_km:
+            continue
+        if km(p, (f["lat"], f["lon"])) * 1000 <= f["radius_m"] * scale:
+            return True
+    return False
 
 
 def travel_min(a, b, speed_mult=1.0, raining=False, flood_aware=False):

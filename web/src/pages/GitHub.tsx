@@ -5,7 +5,7 @@ import { Nav } from '../components/landing/Nav';
 import { FooterCta } from '../components/landing/FooterCta';
 import { Reveal, SectionEyebrow, SpotlightCard } from '../components/landing/SpotlightCard';
 
-const REPO_URL = 'https://github.com/karthik5033/Swiftion';
+const REPO_URL = 'https://github.com/karthik5033/RushLess';
 
 const TREE_ITEMS = [
   { path: 'backend/app.py', desc: 'FastAPI REST + WebSocket server' },

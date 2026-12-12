@@ -10,9 +10,9 @@ import {
 
 export interface ResultsChartProps {
   baselineAvg: number;
-  swiftionAvg: number;
+  rushlessAvg: number;
   baselineP90: number;
-  swiftionP90: number;
+  rushlessP90: number;
   reducedMotion?: boolean;
   className?: string;
 }
@@ -20,7 +20,7 @@ export interface ResultsChartProps {
 interface ChartRow {
   metric: string;
   baseline: number;
-  swiftion: number;
+  rushless: number;
 }
 
 interface TooltipPayloadItem {
@@ -43,7 +43,7 @@ function ChartTooltip({ active, payload, label }: CustomTooltipProps) {
       <p className="mb-1.5 font-medium text-ink">{label} delivery time</p>
       <div className="space-y-1">
         {payload.map((entry) => {
-          const isSwiftion = entry.dataKey === 'swiftion';
+          const isRushLess = entry.dataKey === 'rushless';
           const numVal = typeof entry.value === 'number' ? entry.value.toFixed(1) : entry.value;
           return (
             <div
@@ -54,7 +54,7 @@ function ChartTooltip({ active, payload, label }: CustomTooltipProps) {
                 <span
                   className={clsx(
                     'inline-block h-2 w-2 rounded-sm',
-                    isSwiftion ? 'bg-teal' : 'bg-ghost',
+                    isRushLess ? 'bg-teal' : 'bg-ghost',
                   )}
                   aria-hidden="true"
                 />
@@ -71,9 +71,9 @@ function ChartTooltip({ active, payload, label }: CustomTooltipProps) {
 
 export function ResultsChart({
   baselineAvg,
-  swiftionAvg,
+  rushlessAvg,
   baselineP90,
-  swiftionP90,
+  rushlessP90,
   reducedMotion = false,
   className,
 }: ResultsChartProps) {
@@ -81,12 +81,12 @@ export function ResultsChart({
     {
       metric: 'Average',
       baseline: Number(baselineAvg.toFixed(1)),
-      swiftion: Number(swiftionAvg.toFixed(1)),
+      rushless: Number(rushlessAvg.toFixed(1)),
     },
     {
       metric: 'P90',
       baseline: Number(baselineP90.toFixed(1)),
-      swiftion: Number(swiftionP90.toFixed(1)),
+      rushless: Number(rushlessP90.toFixed(1)),
     },
   ];
 
@@ -103,7 +103,7 @@ export function ResultsChart({
             Delivery time comparison (min)
           </h3>
           <p className="mt-0.5 text-xs text-faint">
-            P90 tail latency: {baselineP90.toFixed(1)} → {swiftionP90.toFixed(1)} min
+            P90 tail latency: {baselineP90.toFixed(1)} → {rushlessP90.toFixed(1)} min
           </p>
         </div>
 
@@ -114,7 +114,7 @@ export function ResultsChart({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-teal" aria-hidden="true" />
-            <span className="font-medium text-ink">Swiftion</span>
+            <span className="font-medium text-ink">RushLess</span>
           </span>
         </div>
       </div>
@@ -157,8 +157,8 @@ export function ResultsChart({
               animationDuration={400}
             />
             <Bar
-              dataKey="swiftion"
-              name="Swiftion"
+              dataKey="rushless"
+              name="RushLess"
               fill="#0F6E68"
               radius={[0, 4, 4, 0]}
               maxBarSize={18}

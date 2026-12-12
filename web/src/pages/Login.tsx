@@ -13,7 +13,7 @@ const ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
 
 const DEMO_OPERATOR: LoginRequest = {
   name: 'Demo operator',
-  email: 'demo@swiftion.local',
+  email: 'demo@rushless.local',
   role: 'Ops manager',
 }
 
@@ -81,7 +81,7 @@ export function Login() {
         <div>
           <Link
             to="/"
-            aria-label="Swiftion home"
+            aria-label="RushLess home"
             className="inline-flex w-fit rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2"
           >
             <Logo />
@@ -90,7 +90,7 @@ export function Login() {
 
         <div className="mx-auto w-full max-w-sm py-12">
           <h1 className="text-3xl font-semibold tracking-[-0.03em] text-ink">
-            Sign in to Swiftion
+            Sign in to RushLess
           </h1>
           <p className="mt-2 text-sm text-slate">
             Access the Bengaluru South operations workspace.
@@ -114,7 +114,7 @@ export function Login() {
             <Input
               label="Work email"
               type="email"
-              placeholder="meera@swiftion.local"
+              placeholder="meera@rushless.local"
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value)

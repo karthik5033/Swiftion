@@ -3,7 +3,7 @@ import type { LiveKpi } from '../../lib/types'
 import { Card, Skeleton } from '../ui'
 
 export interface KpiStripProps {
-  swiftionKpi: LiveKpi | null
+  rushlessKpi: LiveKpi | null
   baselineKpi: LiveKpi | null
   className?: string
 }
@@ -21,8 +21,8 @@ const METRICS: MetricRowConfig[] = [
   { label: 'Decision ms', format: (k) => `${k.decision_ms.toFixed(2)} ms` },
 ]
 
-export function KpiStrip({ swiftionKpi, baselineKpi, className }: KpiStripProps) {
-  const ready = swiftionKpi !== null || baselineKpi !== null
+export function KpiStrip({ rushlessKpi, baselineKpi, className }: KpiStripProps) {
+  const ready = rushlessKpi !== null || baselineKpi !== null
 
   return (
     <Card
@@ -34,7 +34,7 @@ export function KpiStrip({ swiftionKpi, baselineKpi, className }: KpiStripProps)
         <div className="flex items-center gap-4">
           <span className="inline-flex items-center gap-1.5 font-medium text-teal">
             <span className="h-2 w-2 rounded-full bg-teal" aria-hidden="true" />
-            <span>Swiftion</span>
+            <span>RushLess</span>
           </span>
           <span className="inline-flex items-center gap-1.5 font-medium text-slate">
             <span className="h-2 w-2 rounded-full bg-ghost" aria-hidden="true" />
@@ -59,8 +59,8 @@ export function KpiStrip({ swiftionKpi, baselineKpi, className }: KpiStripProps)
               <div className="truncate text-xs text-slate">{m.label}</div>
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                 <span className="tnum text-base font-semibold tracking-tight text-ink">
-                  {swiftionKpi ? (
-                    <span className="text-teal">{m.format(swiftionKpi)}</span>
+                  {rushlessKpi ? (
+                    <span className="text-teal">{m.format(rushlessKpi)}</span>
                   ) : (
                     '—'
                   )}

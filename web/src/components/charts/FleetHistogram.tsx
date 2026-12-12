@@ -12,7 +12,7 @@ import type { HistBucket } from '../../lib/types'
 
 export interface FleetHistogramProps {
   baseline: HistBucket[]
-  swiftion: HistBucket[]
+  rushless: HistBucket[]
   height?: number
   className?: string
 }
@@ -21,7 +21,7 @@ interface MergedBucket {
   bucket_min: number
   label: string
   baseline: number
-  swiftion: number
+  rushless: number
 }
 
 interface TooltipPayloadItem {
@@ -38,9 +38,9 @@ interface CustomTooltipProps {
 
 function mergeHistograms(
   baseline: HistBucket[],
-  swiftion: HistBucket[],
+  rushless: HistBucket[],
 ): MergedBucket[] {
-  const all = [...baseline, ...swiftion]
+  const all = [...baseline, ...rushless]
   if (all.length === 0) return []
 
   const sortedKeys = Array.from(new Set(all.map((b) => b.bucket_min))).sort(
@@ -58,7 +58,7 @@ function mergeHistograms(
   }
 
   const baseMap = new Map(baseline.map((b) => [b.bucket_min, b.count]))
-  const swMap = new Map(swiftion.map((b) => [b.bucket_min, b.count]))
+  const swMap = new Map(rushless.map((b) => [b.bucket_min, b.count]))
   const minKey = sortedKeys[0]
   const maxKey = sortedKeys[sortedKeys.length - 1]
 
@@ -68,7 +68,7 @@ function mergeHistograms(
       bucket_min: b,
       label: `${b}–${b + step}m`,
       baseline: baseMap.get(b) ?? 0,
-      swiftion: swMap.get(b) ?? 0,
+      rushless: swMap.get(b) ?? 0,
     })
   }
   return rows
@@ -82,7 +82,7 @@ function HistogramTooltip({ active, payload, label }: CustomTooltipProps) {
       <p className="tnum mb-1.5 font-medium text-ink">{label}</p>
       <div className="space-y-1">
         {payload.map((entry) => {
-          const isSwiftion = entry.dataKey === 'swiftion'
+          const isRushLess = entry.dataKey === 'rushless'
           return (
             <div
               key={String(entry.dataKey)}
@@ -92,7 +92,7 @@ function HistogramTooltip({ active, payload, label }: CustomTooltipProps) {
                 <span
                   className={clsx(
                     'inline-block h-2 w-2 rounded-sm',
-                    isSwiftion ? 'bg-teal' : 'bg-ghost',
+                    isRushLess ? 'bg-teal' : 'bg-ghost',
                   )}
                   aria-hidden="true"
                 />
@@ -111,11 +111,11 @@ function HistogramTooltip({ active, payload, label }: CustomTooltipProps) {
 
 export function FleetHistogram({
   baseline,
-  swiftion,
+  rushless,
   height = 260,
   className,
 }: FleetHistogramProps) {
-  const data = mergeHistograms(baseline, swiftion)
+  const data = mergeHistograms(baseline, rushless)
 
   return (
     <div className={clsx('tnum w-full min-w-0', className)}>
@@ -125,7 +125,7 @@ export function FleetHistogram({
             className="h-2.5 w-2.5 rounded-sm bg-teal/80"
             aria-hidden="true"
           />
-          <span className="font-medium text-ink">Swiftion</span>
+          <span className="font-medium text-ink">RushLess</span>
         </span>
         <span className="inline-flex items-center gap-2">
           <span
@@ -168,8 +168,8 @@ export function FleetHistogram({
               maxBarSize={28}
             />
             <Bar
-              dataKey="swiftion"
-              name="Swiftion"
+              dataKey="rushless"
+              name="RushLess"
               fill="#0F6E68"
               fillOpacity={0.78}
               radius={[3, 3, 0, 0]}

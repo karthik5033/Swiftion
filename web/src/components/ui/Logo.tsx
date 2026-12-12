@@ -39,7 +39,7 @@ export function Logo({ showWordmark = true, size = 'md', className }: LogoProps)
             size === 'sm' ? 'text-base' : 'text-lg',
           )}
         >
-          Swiftion
+          RushLess
         </span>
       ) : null}
     </span>

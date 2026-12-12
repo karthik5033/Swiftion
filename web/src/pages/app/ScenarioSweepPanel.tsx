@@ -23,7 +23,7 @@ interface SweepRow {
   id: string
   name: string
   baselineAvg: number
-  swiftionAvg: number
+  rushlessAvg: number
   improvementPct: number
 }
 
@@ -63,9 +63,9 @@ function SweepTooltip({ active, payload }: SweepTooltipProps) {
         <div className="flex items-center justify-between gap-4">
           <span className="inline-flex items-center gap-1.5 text-slate">
             <span className="h-2 w-2 rounded-sm bg-teal" aria-hidden="true" />
-            Swiftion
+            RushLess
           </span>
-          <span className="tnum font-medium text-ink">{row.swiftionAvg.toFixed(2)} min</span>
+          <span className="tnum font-medium text-ink">{row.rushlessAvg.toFixed(2)} min</span>
         </div>
         <div className="flex items-center justify-between gap-4 border-t border-line pt-1">
           <span className="text-slate">Improvement</span>
@@ -118,15 +118,15 @@ export function ScenarioSweepPanel({ scenarios, seed }: ScenarioSweepPanelProps)
         if (runSeqRef.current !== seq) return
 
         const baselineAvg = res.baseline.kpi.avg_min
-        const swiftionAvg = res.swiftion.kpi.avg_min
+        const rushlessAvg = res.rushless.kpi.avg_min
         const improvementPct =
-          baselineAvg > 0 ? ((baselineAvg - swiftionAvg) / baselineAvg) * 100 : 0
+          baselineAvg > 0 ? ((baselineAvg - rushlessAvg) / baselineAvg) * 100 : 0
 
         collected.push({
           id: item.id,
           name: item.name,
           baselineAvg,
-          swiftionAvg,
+          rushlessAvg,
           improvementPct,
         })
         setRows([...collected])
@@ -177,7 +177,7 @@ export function ScenarioSweepPanel({ scenarios, seed }: ScenarioSweepPanelProps)
             ) : null}
           </div>
           <p className="text-xs text-slate">
-            Compare baseline vs Swiftion average delivery time across all {scenarios.length || 0} scenarios on seed {seed}.
+            Compare baseline vs RushLess average delivery time across all {scenarios.length || 0} scenarios on seed {seed}.
           </p>
         </div>
 
@@ -235,7 +235,7 @@ export function ScenarioSweepPanel({ scenarios, seed }: ScenarioSweepPanelProps)
               </span>
               <span className="inline-flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-sm bg-teal" aria-hidden="true" />
-                <span className="font-medium text-ink">Swiftion avg</span>
+                <span className="font-medium text-ink">RushLess avg</span>
               </span>
             </div>
             {avgImprovementPct !== null ? (
@@ -283,7 +283,7 @@ export function ScenarioSweepPanel({ scenarios, seed }: ScenarioSweepPanelProps)
                 />
                 <Tooltip content={<SweepTooltip />} cursor={{ fill: '#F5F6F4', fillOpacity: 0.7 }} />
                 <Bar dataKey="baselineAvg" name="Baseline" fill="#A7ADB3" radius={[3, 3, 0, 0]} maxBarSize={24} />
-                <Bar dataKey="swiftionAvg" name="Swiftion" fill="#0F6E68" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                <Bar dataKey="rushlessAvg" name="RushLess" fill="#0F6E68" radius={[3, 3, 0, 0]} maxBarSize={24} />
               </BarChart>
             </ResponsiveContainer>
           </div>

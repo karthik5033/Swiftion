@@ -16,9 +16,9 @@ export interface JudgeModePanelProps {
   scenarioName: string
 }
 
-function formatDeltaPct(baselineAvg: number, swiftionAvg: number) {
+function formatDeltaPct(baselineAvg: number, rushlessAvg: number) {
   if (!baselineAvg) return { label: '0.0%', improved: true }
-  const pct = ((swiftionAvg - baselineAvg) / baselineAvg) * 100
+  const pct = ((rushlessAvg - baselineAvg) / baselineAvg) * 100
   return {
     label: `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`,
     improved: pct <= 0,
@@ -98,7 +98,7 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
           <h3 className="text-lg font-semibold text-ink">Judge mode</h3>
           <p className="text-sm text-slate">
             Benchmark <span className="font-medium text-ink">{scenarioName}</span> across
-            identical baseline and Swiftion order streams.
+            identical baseline and RushLess order streams.
           </p>
         </div>
 
@@ -183,15 +183,15 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
                 <tr className="border-b border-line bg-mist/60 text-xs font-medium text-slate">
                   <th scope="col" className="px-4 py-3">Seed</th>
                   <th scope="col" className="px-4 py-3 text-right">Baseline avg</th>
-                  <th scope="col" className="px-4 py-3 text-right">Swiftion avg</th>
+                  <th scope="col" className="px-4 py-3 text-right">RushLess avg</th>
                   <th scope="col" className="px-4 py-3 text-right">Baseline on-time</th>
-                  <th scope="col" className="px-4 py-3 text-right">Swiftion on-time</th>
+                  <th scope="col" className="px-4 py-3 text-right">RushLess on-time</th>
                   <th scope="col" className="px-4 py-3 text-right">Delta</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {visible.rows.map((row) => {
-                  const delta = formatDeltaPct(row.baseline_avg, row.swiftion_avg)
+                  const delta = formatDeltaPct(row.baseline_avg, row.rushless_avg)
                   return (
                     <tr key={row.seed} className="hover:bg-mist/30">
                       <td className="tnum px-4 py-3 font-medium text-ink">#{row.seed}</td>
@@ -199,13 +199,13 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
                         {row.baseline_avg.toFixed(2)} min
                       </td>
                       <td className="tnum px-4 py-3 text-right font-medium text-ink">
-                        {row.swiftion_avg.toFixed(2)} min
+                        {row.rushless_avg.toFixed(2)} min
                       </td>
                       <td className="tnum px-4 py-3 text-right text-slate">
                         {row.baseline_on_time.toFixed(1)}%
                       </td>
                       <td className="tnum px-4 py-3 text-right font-medium text-ink">
-                        {row.swiftion_on_time.toFixed(1)}%
+                        {row.rushless_on_time.toFixed(1)}%
                       </td>
                       <td
                         className={clsx(
@@ -222,7 +222,7 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
               <tfoot>
                 {(() => {
                   const { mean, std } = visible
-                  const meanDelta = formatDeltaPct(mean.baseline_avg, mean.swiftion_avg)
+                  const meanDelta = formatDeltaPct(mean.baseline_avg, mean.rushless_avg)
                   return (
                     <tr className="border-t border-line bg-mist/70 font-medium text-ink">
                       <td className="px-4 py-3">Mean ± std</td>
@@ -230,13 +230,13 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
                         {mean.baseline_avg.toFixed(2)} ± {std.baseline_avg.toFixed(2)} min
                       </td>
                       <td className="tnum px-4 py-3 text-right text-ink">
-                        {mean.swiftion_avg.toFixed(2)} ± {std.swiftion_avg.toFixed(2)} min
+                        {mean.rushless_avg.toFixed(2)} ± {std.rushless_avg.toFixed(2)} min
                       </td>
                       <td className="tnum px-4 py-3 text-right text-slate">
                         {mean.baseline_on_time.toFixed(1)} ± {std.baseline_on_time.toFixed(1)}%
                       </td>
                       <td className="tnum px-4 py-3 text-right text-ink">
-                        {mean.swiftion_on_time.toFixed(1)} ± {std.swiftion_on_time.toFixed(1)}%
+                        {mean.rushless_on_time.toFixed(1)} ± {std.rushless_on_time.toFixed(1)}%
                       </td>
                       <td
                         className={clsx(

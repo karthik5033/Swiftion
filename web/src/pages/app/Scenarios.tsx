@@ -18,7 +18,7 @@ type ScenarioPreview =
   | {
       status: 'ready'
       baselineAvg: number
-      swiftionAvg: number
+      rushlessAvg: number
       avgPct: number
     }
   | {
@@ -89,16 +89,16 @@ export function Scenarios() {
           const res = await api.simCompare({ scenario: item.id, seed })
           if (cancelled) return
           const baselineAvg = res.baseline?.kpi?.avg_min
-          const swiftionAvg = res.swiftion?.kpi?.avg_min
+          const rushlessAvg = res.rushless?.kpi?.avg_min
           const avgPct = res.delta?.avg_pct
           const entry: ScenarioPreview =
             Number.isFinite(baselineAvg) &&
-            Number.isFinite(swiftionAvg) &&
+            Number.isFinite(rushlessAvg) &&
             Number.isFinite(avgPct)
               ? {
                   status: 'ready',
                   baselineAvg,
-                  swiftionAvg,
+                  rushlessAvg,
                   avgPct,
                 }
               : { status: 'error' }
@@ -144,7 +144,7 @@ export function Scenarios() {
           Scenarios & judge mode
         </h2>
         <p className="text-sm text-slate">
-          Select a stress scenario for the workspace and benchmark Swiftion across multiple deterministic seeds.
+          Select a stress scenario for the workspace and benchmark RushLess across multiple deterministic seeds.
         </p>
       </header>
 
@@ -210,7 +210,7 @@ export function Scenarios() {
                     ) : preview.status === 'ready' ? (
                       <span className="tnum flex items-center gap-2 pt-0.5 text-xs text-slate">
                         <span>
-                          {preview.baselineAvg.toFixed(1)} → {preview.swiftionAvg.toFixed(1)} min
+                          {preview.baselineAvg.toFixed(1)} → {preview.rushlessAvg.toFixed(1)} min
                         </span>
                         <span
                           className={clsx(

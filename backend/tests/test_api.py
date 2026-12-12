@@ -34,9 +34,9 @@ def test_compare_stockout():
     res = client.post("/api/sim/compare", json={"scenario": "stockout_store2", "seed": 7})
     assert res.status_code == 200
     body = res.json()
-    assert body["swiftion"]["kpi"]["avg_min"] < body["baseline"]["kpi"]["avg_min"]
-    assert len(body["swiftion"]["timeline"]) > 0
-    assert len(body["swiftion"]["hist"]) > 0
+    assert body["rushless"]["kpi"]["avg_min"] < body["baseline"]["kpi"]["avg_min"]
+    assert len(body["rushless"]["timeline"]) > 0
+    assert len(body["rushless"]["hist"]) > 0
 
 
 def test_copilot():
@@ -71,16 +71,16 @@ def test_eta_quote():
 
 
 def test_eta_coverage_holds_under_overload():
-    from swiftion.engine import Sim
-    from swiftion.metrics import kpi
-    assert kpi(Sim("combined_chaos", 7, "swiftion").run())["coverage"] >= 75
+    from rushless.engine import Sim
+    from rushless.metrics import kpi
+    assert kpi(Sim("combined_chaos", 7, "rushless").run())["coverage"] >= 75
 
 
 def test_copilot_replays_base_demand():
-    from swiftion import copilot
-    from swiftion.engine import Sim
-    from swiftion.metrics import kpi
-    assert kpi(copilot.run_with("normal_weekday", {}, 7, "swiftion"))["avg_min"] == kpi(Sim("normal_weekday", 7, "swiftion").run())["avg_min"]
+    from rushless import copilot
+    from rushless.engine import Sim
+    from rushless.metrics import kpi
+    assert kpi(copilot.run_with("normal_weekday", {}, 7, "rushless"))["avg_min"] == kpi(Sim("normal_weekday", 7, "rushless").run())["avg_min"]
 
 
 def test_live_chunk_stitches_and_applies_chaos():

@@ -28,7 +28,7 @@ import type {
   MetaResponse,
 } from '../../lib/types'
 
-const PREFS_KEY = 'swiftion:prefs'
+const PREFS_KEY = 'rushless:prefs'
 const DEFAULT_SPEED = 4
 
 function readStoredSpeed(): number {
@@ -59,12 +59,12 @@ export function Live() {
   const [socketError, setSocketError] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
 
-  const [showSwiftion, setShowSwiftion] = useState(true)
+  const [showRushLess, setShowRushLess] = useState(true)
   const [showBaseline, setShowBaseline] = useState(true)
 
-  const [swiftionFrame, setSwiftionFrame] = useState<LiveTick | null>(null)
+  const [rushlessFrame, setRushLessFrame] = useState<LiveTick | null>(null)
   const [baselineFrame, setBaselineFrame] = useState<LiveTick | null>(null)
-  const [swiftionHistory, setSwiftionHistory] = useState<RiderPositionHistory>({})
+  const [rushlessHistory, setRushLessHistory] = useState<RiderPositionHistory>({})
   const [baselineHistory, setBaselineHistory] = useState<RiderPositionHistory>({})
   const [riderLastStores, setRiderLastStores] = useState<RiderLastStoreMap>({})
   const [chaosEvents, setChaosEvents] = useState<ChaosEvent[]>([])
@@ -90,9 +90,9 @@ export function Live() {
   }, [retryCount])
 
   useEffect(() => {
-    setSwiftionFrame(null)
+    setRushLessFrame(null)
     setBaselineFrame(null)
-    setSwiftionHistory({})
+    setRushLessHistory({})
     setBaselineHistory({})
     setRiderLastStores({})
     setChaosEvents([])
@@ -133,9 +133,9 @@ export function Live() {
           return
         }
         receivedFrame = true
-        if (frame.fleet === 'swiftion') {
-          setSwiftionFrame(frame)
-          setSwiftionHistory((prev) => updatePositionHistory(prev, frame.riders))
+        if (frame.fleet === 'rushless') {
+          setRushLessFrame(frame)
+          setRushLessHistory((prev) => updatePositionHistory(prev, frame.riders))
           setRiderLastStores((prev) =>
             updateRiderLastStores(prev, frame.riders, frame.stores),
           )
@@ -179,7 +179,7 @@ export function Live() {
     }
   }, [scenario, seed, speed, playing, retryCount])
 
-  const tSeconds = swiftionFrame?.t ?? baselineFrame?.t ?? 0
+  const tSeconds = rushlessFrame?.t ?? baselineFrame?.t ?? 0
 
   const handleTogglePlay = useCallback(() => {
     setSocketError(false)
@@ -214,13 +214,13 @@ export function Live() {
   )
 
   const stores = useMemo(
-    () => mergeStores(meta?.stores ?? [], swiftionFrame?.stores ?? []),
-    [meta?.stores, swiftionFrame?.stores],
+    () => mergeStores(meta?.stores ?? [], rushlessFrame?.stores ?? []),
+    [meta?.stores, rushlessFrame?.stores],
   )
 
-  const swiftionTrails = useMemo(
-    () => buildRiderTrails(swiftionHistory, swiftionFrame?.riders ?? []),
-    [swiftionHistory, swiftionFrame?.riders],
+  const rushlessTrails = useMemo(
+    () => buildRiderTrails(rushlessHistory, rushlessFrame?.riders ?? []),
+    [rushlessHistory, rushlessFrame?.riders],
   )
 
   const baselineTrails = useMemo(
@@ -231,35 +231,35 @@ export function Live() {
   const deliveryLinks = useMemo(
     () =>
       buildDeliveryLinks(
-        swiftionFrame?.riders ?? [],
-        swiftionFrame?.orders ?? [],
+        rushlessFrame?.riders ?? [],
+        rushlessFrame?.orders ?? [],
         riderLastStores,
       ),
-    [swiftionFrame?.riders, swiftionFrame?.orders, riderLastStores],
+    [rushlessFrame?.riders, rushlessFrame?.orders, riderLastStores],
   )
 
   const latestSelectedRider = useMemo(() => {
     if (selected?.kind !== 'rider') return undefined
-    return swiftionFrame?.riders.find((r) => r.id === selected.rider.id)
-  }, [selected, swiftionFrame?.riders])
+    return rushlessFrame?.riders.find((r) => r.id === selected.rider.id)
+  }, [selected, rushlessFrame?.riders])
 
   const latestSelectedOrder = useMemo(() => {
     if (selected?.kind !== 'order') return undefined
-    return swiftionFrame?.orders.find((o) => o.id === selected.order.id)
-  }, [selected, swiftionFrame?.orders])
+    return rushlessFrame?.orders.find((o) => o.id === selected.order.id)
+  }, [selected, rushlessFrame?.orders])
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-mist">
       <LiveMap
         floodSpots={meta?.flood_spots ?? []}
         stores={stores}
-        orders={swiftionFrame?.orders ?? []}
-        swiftionRiders={swiftionFrame?.riders ?? []}
+        orders={rushlessFrame?.orders ?? []}
+        rushlessRiders={rushlessFrame?.riders ?? []}
         baselineRiders={baselineFrame?.riders ?? []}
-        swiftionTrails={swiftionTrails}
+        rushlessTrails={rushlessTrails}
         baselineTrails={baselineTrails}
         deliveryLinks={deliveryLinks}
-        showSwiftion={showSwiftion}
+        showRushLess={showRushLess}
         showBaseline={showBaseline}
         onSelectEntity={setSelected}
       />
@@ -271,11 +271,11 @@ export function Live() {
             playing={playing}
             connected={connected}
             speed={speed}
-            showSwiftion={showSwiftion}
+            showRushLess={showRushLess}
             showBaseline={showBaseline}
             onTogglePlay={handleTogglePlay}
             onSpeedChange={setSpeed}
-            onToggleSwiftion={() => setShowSwiftion((v) => !v)}
+            onToggleRushLess={() => setShowRushLess((v) => !v)}
             onToggleBaseline={() => setShowBaseline((v) => !v)}
           />
         </div>
@@ -297,7 +297,7 @@ export function Live() {
         </div>
         <div className="pointer-events-auto w-full max-w-[1040px]">
           <KpiStrip
-            swiftionKpi={swiftionFrame?.kpi ?? null}
+            rushlessKpi={rushlessFrame?.kpi ?? null}
             baselineKpi={baselineFrame?.kpi ?? null}
           />
         </div>
@@ -349,11 +349,11 @@ export function Live() {
                   playing={playing}
                   connected={connected}
                   speed={speed}
-                  showSwiftion={showSwiftion}
+                  showRushLess={showRushLess}
                   showBaseline={showBaseline}
                   onTogglePlay={handleTogglePlay}
                   onSpeedChange={setSpeed}
-                  onToggleSwiftion={() => setShowSwiftion((v) => !v)}
+                  onToggleRushLess={() => setShowRushLess((v) => !v)}
                   onToggleBaseline={() => setShowBaseline((v) => !v)}
                   className="border-0 bg-transparent p-0 shadow-none backdrop-blur-none"
                 />
@@ -370,7 +370,7 @@ export function Live() {
               />
             ) : (
               <KpiStrip
-                swiftionKpi={swiftionFrame?.kpi ?? null}
+                rushlessKpi={rushlessFrame?.kpi ?? null}
                 baselineKpi={baselineFrame?.kpi ?? null}
                 className="border-0 bg-transparent p-0 shadow-none backdrop-blur-none"
               />

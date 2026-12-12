@@ -12,7 +12,7 @@ import type { TimelinePoint } from '../../lib/types'
 
 export interface FleetLineProps {
   baseline: TimelinePoint[]
-  swiftion: TimelinePoint[]
+  rushless: TimelinePoint[]
   height?: number
   className?: string
 }
@@ -20,7 +20,7 @@ export interface FleetLineProps {
 interface MergedPoint {
   minute: number
   baseline_avg: number | null
-  swiftion_avg: number | null
+  rushless_avg: number | null
 }
 
 interface TooltipPayloadItem {
@@ -38,7 +38,7 @@ interface CustomTooltipProps {
 
 function mergeTimelines(
   baseline: TimelinePoint[],
-  swiftion: TimelinePoint[],
+  rushless: TimelinePoint[],
 ): MergedPoint[] {
   const byMinute = new Map<number, MergedPoint>()
 
@@ -46,19 +46,19 @@ function mergeTimelines(
     byMinute.set(pt.minute, {
       minute: pt.minute,
       baseline_avg: pt.avg_min,
-      swiftion_avg: null,
+      rushless_avg: null,
     })
   }
 
-  for (const pt of swiftion) {
+  for (const pt of rushless) {
     const existing = byMinute.get(pt.minute)
     if (existing) {
-      existing.swiftion_avg = pt.avg_min
+      existing.rushless_avg = pt.avg_min
     } else {
       byMinute.set(pt.minute, {
         minute: pt.minute,
         baseline_avg: null,
-        swiftion_avg: pt.avg_min,
+        rushless_avg: pt.avg_min,
       })
     }
   }
@@ -76,7 +76,7 @@ function LineTooltip({ active, payload, label }: CustomTooltipProps) {
         {payload.map((entry) => {
           const val =
             typeof entry.value === 'number' ? `${entry.value.toFixed(1)} min` : '—'
-          const isSwiftion = entry.dataKey === 'swiftion_avg'
+          const isRushLess = entry.dataKey === 'rushless_avg'
           return (
             <div
               key={String(entry.dataKey)}
@@ -86,7 +86,7 @@ function LineTooltip({ active, payload, label }: CustomTooltipProps) {
                 <span
                   className={clsx(
                     'inline-block h-2 w-2 rounded-full',
-                    isSwiftion ? 'bg-teal' : 'bg-ghost',
+                    isRushLess ? 'bg-teal' : 'bg-ghost',
                   )}
                   aria-hidden="true"
                 />
@@ -103,18 +103,18 @@ function LineTooltip({ active, payload, label }: CustomTooltipProps) {
 
 export function FleetLine({
   baseline,
-  swiftion,
+  rushless,
   height = 260,
   className,
 }: FleetLineProps) {
-  const data = mergeTimelines(baseline, swiftion)
+  const data = mergeTimelines(baseline, rushless)
 
   return (
     <div className={clsx('tnum w-full min-w-0', className)}>
       <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate">
         <span className="inline-flex items-center gap-2">
           <span className="h-[2px] w-4 rounded-full bg-teal" aria-hidden="true" />
-          <span className="font-medium text-ink">Swiftion</span>
+          <span className="font-medium text-ink">RushLess</span>
         </span>
         <span className="inline-flex items-center gap-2">
           <span
@@ -159,8 +159,8 @@ export function FleetLine({
             />
             <Line
               type="monotone"
-              dataKey="swiftion_avg"
-              name="Swiftion"
+              dataKey="rushless_avg"
+              name="RushLess"
               stroke="#0F6E68"
               strokeWidth={2.25}
               dot={false}

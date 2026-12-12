@@ -100,7 +100,7 @@ export function LoginPreviewPanel() {
   const statItems = useMemo<PreviewStat[]>(() => {
     if (!compare) return []
     const bk = compare.baseline.kpi
-    const sk = compare.swiftion.kpi
+    const sk = compare.rushless.kpi
     const { delta } = compare
 
     return [

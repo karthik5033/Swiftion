@@ -19,7 +19,7 @@ export interface AblationWaterfallProps {
   className?: string
 }
 
-type WaterfallKind = 'baseline' | 'lever' | 'swiftion'
+type WaterfallKind = 'baseline' | 'lever' | 'rushless'
 
 interface WaterfallRow {
   id: string
@@ -123,16 +123,16 @@ function buildWaterfallRows(
 
   const last = steps[steps.length - 1]
   rows.push({
-    id: 'swiftion_total',
-    label: 'Swiftion',
-    description: 'Full Swiftion fleet with all operational levers active.',
+    id: 'rushless_total',
+    label: 'RushLess',
+    description: 'Full RushLess fleet with all operational levers active.',
     base: yMin,
     delta: Number(Math.max(0, last.avg_min - yMin).toFixed(2)),
     diff: Number((last.avg_min - first.avg_min).toFixed(2)),
     avgMin: last.avg_min,
     barLabel: `${last.avg_min.toFixed(1)} min`,
     color: COLOR_INK,
-    kind: 'swiftion',
+    kind: 'rushless',
   })
 
   return rows
@@ -165,7 +165,7 @@ function WaterfallTooltip({ active, payload }: WaterfallTooltipProps) {
               {row.diff.toFixed(2)} min
             </span>
           </div>
-        ) : row.kind === 'swiftion' ? (
+        ) : row.kind === 'rushless' ? (
           <div className="flex items-center justify-between gap-4">
             <span className="text-slate">Net vs baseline</span>
             <span className={clsx('tnum font-medium', diffTone)}>
@@ -213,7 +213,7 @@ export function AblationWaterfall({
         </span>
         <span className="inline-flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-sm bg-ink" aria-hidden="true" />
-          <span className="font-medium text-ink">Swiftion total</span>
+          <span className="font-medium text-ink">RushLess total</span>
         </span>
       </div>
 

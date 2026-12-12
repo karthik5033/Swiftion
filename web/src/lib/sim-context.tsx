@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 
-const PREFS_KEY = 'swiftion:prefs'
-const SCENARIO_KEY = 'swiftion.scenario'
-const SEED_KEY = 'swiftion.seed'
+const PREFS_KEY = 'rushless:prefs'
+const SCENARIO_KEY = 'rushless.scenario'
+const SEED_KEY = 'rushless.seed'
 const DEFAULT_SCENARIO = 'monsoon_evening'
 const DEFAULT_SEED = 7
 

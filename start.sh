@@ -15,20 +15,20 @@ fi
 BACKEND_PID=""
 cleanup() {
   if [ -n "$BACKEND_PID" ] && kill -0 "$BACKEND_PID" 2>/dev/null; then
-    echo "Stopping Swiftion backend..."
+    echo "Stopping RushLess backend..."
     kill "$BACKEND_PID" 2>/dev/null || true
     wait "$BACKEND_PID" 2>/dev/null || true
   fi
 }
 trap cleanup EXIT INT TERM
 
-echo "Starting Swiftion backend on http://localhost:8000 ..."
+echo "Starting RushLess backend on http://localhost:8000 ..."
 (
   cd "$ROOT/backend"
   exec "$PYTHON" -m uvicorn app:app --reload --port 8000
 ) &
 BACKEND_PID=$!
 
-echo "Starting Swiftion web dev server on http://localhost:5173 ..."
+echo "Starting RushLess web dev server on http://localhost:5173 ..."
 cd "$ROOT/web"
 npm run dev

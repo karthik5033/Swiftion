@@ -263,7 +263,7 @@ export function Checkout() {
               </h3>
             </div>
             <p className="text-xs leading-relaxed text-slate">
-              Swiftion predicts base prep, rider queue wait, monsoon-adjusted travel, and tower
+              RushLess predicts base prep, rider queue wait, monsoon-adjusted travel, and tower
               handover time for your basket. Instead of guessing a single minute, it wraps that
               estimate using online split-conformal prediction: it takes the 5th to 95th
               percentile error residuals from the last 300 completed deliveries so 90% of real

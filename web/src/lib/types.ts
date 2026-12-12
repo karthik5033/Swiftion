@@ -1,4 +1,4 @@
-export type Fleet = 'baseline' | 'swiftion'
+export type Fleet = 'baseline' | 'rushless'
 
 export type UserRole = 'Ops manager' | 'Store lead' | 'Analyst'
 
@@ -110,7 +110,7 @@ export interface SimCompareDelta {
 
 export interface SimCompareResult {
   baseline: SimRunResult
-  swiftion: SimRunResult
+  rushless: SimRunResult
   delta: SimCompareDelta
 }
 
@@ -131,16 +131,16 @@ export interface JudgeRequest {
 export interface JudgeRow {
   seed: number
   baseline_avg: number
-  swiftion_avg: number
+  rushless_avg: number
   baseline_on_time: number
-  swiftion_on_time: number
+  rushless_on_time: number
 }
 
 export interface JudgeStatSummary {
   baseline_avg: number
-  swiftion_avg: number
+  rushless_avg: number
   baseline_on_time: number
-  swiftion_on_time: number
+  rushless_on_time: number
 }
 
 export interface JudgeResult {

@@ -119,8 +119,8 @@ export function ScrollStory() {
           </h2>
           <p className="mt-3 text-base leading-[1.6] text-slate">
             {isDesktop
-              ? 'Scroll through how Swiftion prepares the Bengaluru South fleet before an order is ever packed.'
-              : 'See how Swiftion prepares the Bengaluru South fleet before an order is ever packed.'}
+              ? 'Scroll through how RushLess prepares the Bengaluru South fleet before an order is ever packed.'
+              : 'See how RushLess prepares the Bengaluru South fleet before an order is ever packed.'}
           </p>
         </div>
 

@@ -184,7 +184,7 @@ export function Levers() {
             Six operational levers, one dispatch brain
           </h2>
           <p className="mt-4 text-base leading-[1.6] text-slate">
-            Swiftion removes idle wait at stores, shelves, and apartment gates so riders deliver faster without riding faster.
+            RushLess removes idle wait at stores, shelves, and apartment gates so riders deliver faster without riding faster.
           </p>
         </div>
 
@@ -192,7 +192,7 @@ export function Levers() {
           <LeverTile
             number="01"
             title="Just-in-time pick handoff"
-            description="Swiftion schedules rider arrival to match predicted pack-complete time and sequences picker queues by incoming rider ETA. Orders do not cool on shelves and riders do not idle in store bays."
+            description="RushLess schedules rider arrival to match predicted pack-complete time and sequences picker queues by incoming rider ETA. Orders do not cool on shelves and riders do not idle in store bays."
             metric="Zero-wait handoff"
             diagram={<LeverStoreAnimation />}
             featured

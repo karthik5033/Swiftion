@@ -52,7 +52,7 @@ export function ProductFrame() {
                 <span className="w-2.5 h-2.5 rounded-full bg-line" />
               </div>
               <div className="min-w-0 px-3 py-1 rounded-[6px] bg-paper border border-line text-xs text-faint truncate max-w-[200px] sm:max-w-[260px]">
-                app.swiftion.in/app/live
+                app.rushless.in/app/live
               </div>
               <div className="w-10 hidden sm:block" aria-hidden="true" />
             </div>

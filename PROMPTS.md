@@ -1,14 +1,14 @@
-# Swiftion — build spec for agents
+# RushLess — build spec for agents
 
-Read this whole file before any task. Product spec (background, levers, KPIs): `docs/RushLess_Final_Solution.md` (the product is now called **Swiftion**; never write "RushLess" or "Nimbus" in code or UI).
+Read this whole file before any task. Product spec (background, levers, KPIs): `docs/RushLess_Final_Solution.md` (the product is now called **RushLess**; never write "RushLess" or "Nimbus" in code or UI).
 
-## What Swiftion is
-A quick-commerce operations brain for Bengaluru South (HSR Layout, Koramangala, BTM). It makes deliveries faster through planning, not faster riders: honest ETA windows, demand-aware rider repositioning, smart store choice, just-in-time pick handoff, order batching, society (apartment gate) batching, monsoon rerouting, rider safety caps. The app runs a deterministic simulation of a baseline operator vs Swiftion on the same seed and shows the gap.
+## What RushLess is
+A quick-commerce operations brain for Bengaluru South (HSR Layout, Koramangala, BTM). It makes deliveries faster through planning, not faster riders: honest ETA windows, demand-aware rider repositioning, smart store choice, just-in-time pick handoff, order batching, society (apartment gate) batching, monsoon rerouting, rider safety caps. The app runs a deterministic simulation of a baseline operator vs RushLess on the same seed and shows the gap.
 
 ## Repo layout
 ```
 backend/            FastAPI app (Python 3.14, deps: fastapi, uvicorn[standard], pydantic only)
-  swiftion/         simulation package (written by Claude — do not rewrite engine logic)
+  rushless/         simulation package (written by Claude — do not rewrite engine logic)
     geo.py demand.py engine.py policies.py metrics.py scenarios.py copilot.py
   app.py            FastAPI routes (see API contract)
 web/                Vite 6 + React 19 + TypeScript + Tailwind CSS v3 (installed: react-router-dom 7, @react-three/fiber 9, @react-three/drei 10, react-map-gl 8 — import from "react-map-gl/maplibre", deck.gl 9)
@@ -23,7 +23,7 @@ Run: backend `cd backend && uvicorn app:app --reload --port 8000`; web `cd web &
 - **Colors** (Tailwind theme tokens, defined in `web/tailwind.config.ts`):
   - `paper #FFFFFF` page background · `mist #F5F6F4` subtle surfaces · `line #E3E5E1` borders/hairlines
   - `ink #1A1D21` primary text and primary buttons · `slate #5B626B` secondary text · `faint #8D939A` tertiary
-  - `teal #0F6E68` the ONE accent (Swiftion fleet, links, focus ring, positive deltas) · `teal-soft #E3F1EF`
+  - `teal #0F6E68` the ONE accent (RushLess fleet, links, focus ring, positive deltas) · `teal-soft #E3F1EF`
   - `amber #B7791F` warnings · `rose #B4402F` breaches/errors · `ghost #A7ADB3` baseline fleet
   - No gradients as decoration, no neon, no purple. Shadows: one soft elevation `0 1px 2px rgba(26,29,33,.06), 0 8px 24px rgba(26,29,33,.06)`.
 - **Type**: `Instrument Sans` (npm `@fontsource-variable/instrument-sans`) for everything. Display: 600 weight, letter-spacing -0.03em, sizes 64/48/36. Body 16/1.6, small 14. Numbers use `font-variant-numeric: tabular-nums`. Sentence case everywhere. No ALL-CAPS eyebrow labels, no "→" glued onto button text, no middle-dot meta strings.
@@ -46,14 +46,14 @@ A **white clay miniature of Bengaluru South**, rendered like a Figma/Spline prod
 Performance: `dpr={[1, 2]}`, instanced meshes for buildings and pucks, `frameloop="demand"` when off-screen, lazy-load three via `React.lazy`.
 
 ## API contract (backend ⇄ web)
-All JSON. Fleet = `"baseline" | "swiftion"`.
+All JSON. Fleet = `"baseline" | "rushless"`.
 - `POST /api/auth/login` `{name, email, role}` → `{token, user:{name,email,role}}` (fake: no password, token = base64 of email)
 - `GET  /api/meta` → `{stores:[{id,name,lat,lon}], zone:{bbox}, flood_spots:[{name,lat,lon,radius_m}], levers:[{id,name,description}]}`
 - `GET  /api/scenarios` → `[{id,name,description,tags}]`
 - `POST /api/sim/run` `{scenario, seed, fleet, levers?: string[]}` → `{kpi, timeline:[{minute, avg_min, on_time_pct, active_orders}], hist:[{bucket_min,count}]}`
-- `POST /api/sim/compare` `{scenario, seed}` → `{baseline:{kpi,timeline,hist}, swiftion:{kpi,timeline,hist}, delta:{avg_pct, p90_pct, on_time_pts, cost_pct}}`
-- `POST /api/sim/ablation` `{scenario, seed}` → `{steps:[{lever, avg_min}]}` (waterfall: baseline → +each lever → swiftion)
-- `POST /api/sim/judge` `{scenario, seeds:int}` → `{rows:[{seed, baseline_avg, swiftion_avg, baseline_on_time, swiftion_on_time}], mean, std, seed_hash}`
+- `POST /api/sim/compare` `{scenario, seed}` → `{baseline:{kpi,timeline,hist}, rushless:{kpi,timeline,hist}, delta:{avg_pct, p90_pct, on_time_pts, cost_pct}}`
+- `POST /api/sim/ablation` `{scenario, seed}` → `{steps:[{lever, avg_min}]}` (waterfall: baseline → +each lever → rushless)
+- `POST /api/sim/judge` `{scenario, seeds:int}` → `{rows:[{seed, baseline_avg, rushless_avg, baseline_on_time, rushless_on_time}], mean, std, seed_hash}`
 - `POST /api/eta/quote` `{lat, lon, items, gate_meet:bool, scenario}` → `{store, eta_lo, eta_hi, coverage, explanation}`
 - `GET  /api/riders?scenario&seed` → `[{id, status, fatigue, orders_done, km, hours, fairness, last_decision}]`
 - `GET  /api/stores?scenario&seed` → `[{id,name,queue,pickers,stock_alerts,riders_waiting,orders_today}]`
@@ -64,7 +64,7 @@ All JSON. Fleet = `"baseline" | "swiftion"`.
 
 ## App pages (after fake login)
 Sidebar shell (`/app`): Overview · Live control room · Scenarios & judge mode · Analytics · Riders · Stores · Copilot · Checkout demo · Settings. Top bar: scenario picker + seed (global state via React context `SimContext`), user avatar menu with "Sign out".
-- **Overview** `/app`: compare KPIs (baseline vs Swiftion cards with deltas), timeline line chart, "Run again" button.
+- **Overview** `/app`: compare KPIs (baseline vs RushLess cards with deltas), timeline line chart, "Run again" button.
 - **Live** `/app/live`: full map, deck.gl riders (teal) + ghost baseline (grey, translucent), stores, orders, flood spots; chaos buttons; KPI strip; click rider/order → "Why?" drawer.
 - **Scenarios** `/app/scenarios`: scenario cards, seed count, run judge mode → table + mean ± std + seed hash.
 - **Analytics** `/app/analytics`: ablation waterfall, delivery-time histogram overlay, fairness (Gini), ETA coverage.
@@ -78,5 +78,5 @@ Sidebar shell (`/app`): Overview · Live control room · Scenarios & judge mode 
 - All server calls via `src/lib/api.ts`. Show skeletons while loading and an error state with a retry button.
 - TypeScript strict, no `any` where a type is easy. No new dependencies beyond those listed here.
 - Keep files under ~300 lines; split components.
-- Do not run long-running commands. Do not touch `backend/swiftion/` engine files unless the task says so.
+- Do not run long-running commands. Do not touch `backend/rushless/` engine files unless the task says so.
 - When done reply with one line per file changed, nothing else.

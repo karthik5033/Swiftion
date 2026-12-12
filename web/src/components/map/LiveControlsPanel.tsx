@@ -13,11 +13,11 @@ export interface LiveControlsPanelProps {
   playing: boolean
   connected: boolean
   speed: number
-  showSwiftion: boolean
+  showRushLess: boolean
   showBaseline: boolean
   onTogglePlay: () => void
   onSpeedChange: (speed: number) => void
-  onToggleSwiftion: () => void
+  onToggleRushLess: () => void
   onToggleBaseline: () => void
   className?: string
 }
@@ -27,11 +27,11 @@ export function LiveControlsPanel({
   playing,
   connected,
   speed,
-  showSwiftion,
+  showRushLess,
   showBaseline,
   onTogglePlay,
   onSpeedChange,
-  onToggleSwiftion,
+  onToggleRushLess,
   onToggleBaseline,
   className,
 }: LiveControlsPanelProps) {
@@ -136,11 +136,11 @@ export function LiveControlsPanel({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            aria-pressed={showSwiftion}
-            onClick={onToggleSwiftion}
+            aria-pressed={showRushLess}
+            onClick={onToggleRushLess}
             className={clsx(
               'inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-control border px-2.5 py-2 text-xs font-medium transition-colors sm:min-h-0 sm:py-1.5',
-              showSwiftion
+              showRushLess
                 ? 'border-teal/30 bg-teal-soft text-teal'
                 : 'border-line bg-paper text-slate hover:bg-mist',
             )}
@@ -149,7 +149,7 @@ export function LiveControlsPanel({
               className="h-2 w-2 rounded-full bg-teal"
               aria-hidden="true"
             />
-            <span>Swiftion</span>
+            <span>RushLess</span>
           </button>
 
           <button

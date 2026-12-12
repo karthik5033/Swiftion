@@ -2,8 +2,8 @@ import { useCallback, useSyncExternalStore } from 'react'
 import { api } from './api'
 import type { LoginRequest, User } from './types'
 
-const USER_KEY = 'swiftion.user'
-const TOKEN_KEY = 'swiftion.token'
+const USER_KEY = 'rushless.user'
+const TOKEN_KEY = 'rushless.token'
 
 const listeners = new Set<() => void>()
 

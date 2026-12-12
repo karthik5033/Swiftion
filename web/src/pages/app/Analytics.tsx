@@ -191,7 +191,7 @@ export function Analytics() {
             <Badge tone="neutral" className="tnum">Seed {seed}</Badge>
           </div>
           <p className="text-sm text-slate">
-            Lever ablation waterfall, baseline vs Swiftion efficiency metrics, and cross-scenario sweeps.
+            Lever ablation waterfall, baseline vs RushLess efficiency metrics, and cross-scenario sweeps.
           </p>
         </div>
 
@@ -218,7 +218,7 @@ export function Analytics() {
                 Ablation waterfall on average delivery time
               </h3>
               <p className="text-xs text-slate">
-                Step-by-step impact as each Swiftion operational lever is added on top of baseline dispatch.
+                Step-by-step impact as each RushLess operational lever is added on top of baseline dispatch.
               </p>
             </div>
             <AblationWaterfall steps={ablation.steps} levers={levers} />
@@ -228,7 +228,7 @@ export function Analytics() {
             <div className="border-b border-line px-4 py-4 sm:px-6">
               <h3 className="text-base font-semibold text-ink">Operational KPI breakdown</h3>
               <p className="mt-0.5 text-xs text-slate">
-                Baseline vs Swiftion performance on {activeScenarioName} (seed {seed}).
+                Baseline vs RushLess performance on {activeScenarioName} (seed {seed}).
               </p>
             </div>
             <div className="overflow-x-auto">
@@ -237,14 +237,14 @@ export function Analytics() {
                   <tr className="border-b border-line bg-mist/60 text-xs font-medium text-slate">
                     <th scope="col" className="px-4 py-3 sm:px-6">Metric</th>
                     <th scope="col" className="px-4 py-3 text-right">Baseline</th>
-                    <th scope="col" className="px-4 py-3 text-right">Swiftion</th>
+                    <th scope="col" className="px-4 py-3 text-right">RushLess</th>
                     <th scope="col" className="px-4 py-3 text-right sm:px-6">Change</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {KPI_ROWS.map((row) => {
                     const baseVal = compare.baseline.kpi[row.key]
-                    const swVal = compare.swiftion.kpi[row.key]
+                    const swVal = compare.rushless.kpi[row.key]
                     const delta = row.formatDelta(baseVal, swVal)
                     return (
                       <tr key={row.key} className="hover:bg-mist/30">
@@ -282,10 +282,10 @@ export function Analytics() {
             <div className="mb-4 space-y-1">
               <h3 className="text-base font-semibold text-ink">Delivery-time distribution</h3>
               <p className="text-xs text-slate">
-                Delivered order counts across 2-minute buckets for baseline and Swiftion.
+                Delivered order counts across 2-minute buckets for baseline and RushLess.
               </p>
             </div>
-            <FleetHistogram baseline={compare.baseline.hist} swiftion={compare.swiftion.hist} />
+            <FleetHistogram baseline={compare.baseline.hist} rushless={compare.rushless.hist} />
           </Card>
         </>
       ) : (

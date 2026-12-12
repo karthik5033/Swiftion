@@ -9,7 +9,7 @@ const NAV_LINKS = [
   { label: 'Copilot', href: '#copilot' },
 ] as const;
 
-function SwiftionMark() {
+function RushLessMark() {
   return (
     <svg
       width="24"
@@ -47,8 +47,8 @@ export function Nav() {
           href="#"
           className="inline-flex items-center gap-2.5 text-ink font-semibold tracking-[-0.02em] text-lg rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2"
         >
-          <SwiftionMark />
-          <span>Swiftion</span>
+          <RushLessMark />
+          <span>RushLess</span>
         </a>
 
         <nav aria-label="Primary" className="hidden md:flex items-center gap-7">

@@ -1,4 +1,4 @@
-"""FastAPI backend for Swiftion quick-commerce simulation and ops copilot."""
+"""FastAPI backend for RushLess quick-commerce simulation and ops copilot."""
 import asyncio
 from contextlib import asynccontextmanager
 import base64
@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from swiftion import copilot, engine, geo, metrics, scenarios
+from rushless import copilot, engine, geo, metrics, scenarios
 
 @asynccontextmanager
 async def _lifespan(_app):
@@ -23,7 +23,7 @@ async def _lifespan(_app):
     yield
 
 
-app = FastAPI(title="Swiftion API", lifespan=_lifespan)
+app = FastAPI(title="RushLess API", lifespan=_lifespan)
 
 app.add_middleware(GZipMiddleware, minimum_size=2048)
 app.add_middleware(
@@ -45,8 +45,8 @@ async def key_error_handler(_request: Request, exc: KeyError):
     return JSONResponse(status_code=404, content={"detail": str(detail)})
 
 
-def _get_sim(scenario: str, seed: int = 7, fleet: str = "swiftion", levers: list[str] | tuple[str, ...] | None = None) -> engine.Sim:
-    resolved = tuple(scenarios.ALL_LEVERS) if (levers is None and fleet == "swiftion") else tuple(levers or ())
+def _get_sim(scenario: str, seed: int = 7, fleet: str = "rushless", levers: list[str] | tuple[str, ...] | None = None) -> engine.Sim:
+    resolved = tuple(scenarios.ALL_LEVERS) if (levers is None and fleet == "rushless") else tuple(levers or ())
     key = (scenario, seed, fleet, resolved)
     with _CACHE_LOCK:
         cached = _SIM_CACHE.get(key)
@@ -79,7 +79,7 @@ class LoginRequest(BaseModel):
 class SimRunRequest(BaseModel):
     scenario: str
     seed: int = 7
-    fleet: Literal["baseline", "swiftion"] = "swiftion"
+    fleet: Literal["baseline", "rushless"] = "rushless"
     levers: list[str] | None = None
 
 
@@ -137,13 +137,13 @@ def sim_run(req: SimRunRequest):
 @app.post("/api/sim/compare")
 def sim_compare(req: SimCompareRequest):
     base_sim = _get_sim(req.scenario, req.seed, "baseline", None)
-    sw_sim = _get_sim(req.scenario, req.seed, "swiftion", None)
+    sw_sim = _get_sim(req.scenario, req.seed, "rushless", None)
     base_out = _sim_payload(base_sim)
     sw_out = _sim_payload(sw_sim)
     bk, sk = base_out["kpi"], sw_out["kpi"]
     return {
         "baseline": base_out,
-        "swiftion": sw_out,
+        "rushless": sw_out,
         "delta": {
             "avg_pct": _pct_delta(bk["avg_min"], sk["avg_min"]),
             "p90_pct": _pct_delta(bk["p90_min"], sk["p90_min"]),
@@ -159,7 +159,7 @@ def sim_ablation(req: SimCompareRequest):
     steps = [{"lever": "baseline", "avg_min": metrics.kpi(base_sim)["avg_min"]}]
     for i in range(1, len(scenarios.ALL_LEVERS) + 1):
         prefix = scenarios.ALL_LEVERS[:i]
-        sim = _get_sim(req.scenario, req.seed, "swiftion", prefix)
+        sim = _get_sim(req.scenario, req.seed, "rushless", prefix)
         steps.append({"lever": scenarios.ALL_LEVERS[i - 1], "avg_min": metrics.kpi(sim)["avg_min"]})
     return {"steps": steps}
 
@@ -179,17 +179,17 @@ def sim_judge(req: SimJudgeRequest):
     rows = []
     for seed in range(1, req.seeds + 1):
         bk = metrics.kpi(_get_sim(req.scenario, seed, "baseline", None))
-        sk = metrics.kpi(_get_sim(req.scenario, seed, "swiftion", None))
+        sk = metrics.kpi(_get_sim(req.scenario, seed, "rushless", None))
         rows.append(
             {
                 "seed": seed,
                 "baseline_avg": bk["avg_min"],
-                "swiftion_avg": sk["avg_min"],
+                "rushless_avg": sk["avg_min"],
                 "baseline_on_time": bk["on_time_pct"],
-                "swiftion_on_time": sk["on_time_pct"],
+                "rushless_on_time": sk["on_time_pct"],
             }
         )
-    stat_keys = ("baseline_avg", "swiftion_avg", "baseline_on_time", "swiftion_on_time")
+    stat_keys = ("baseline_avg", "rushless_avg", "baseline_on_time", "rushless_on_time")
     mean = {k: round(statistics.fmean(r[k] for r in rows), 2) for k in stat_keys}
     std = {k: round(statistics.pstdev(r[k] for r in rows), 2) for k in stat_keys}
     seed_hash = hashlib.sha256(f"{req.scenario}:{req.seeds}".encode("utf-8")).hexdigest()[:12]
@@ -198,7 +198,7 @@ def sim_judge(req: SimJudgeRequest):
 
 @app.post("/api/eta/quote")
 def eta_quote(req: EtaQuoteRequest):
-    sim = engine.Sim(req.scenario, seed=7, fleet="swiftion")
+    sim = engine.Sim(req.scenario, seed=7, fleet="rushless")
     while sim.t < 60:
         sim.step()
     order = engine.Order(
@@ -226,7 +226,7 @@ def eta_quote(req: EtaQuoteRequest):
 
 @app.get("/api/riders")
 def get_riders(scenario: str = "normal_weekday", seed: int = 7):
-    sim = _get_sim(scenario, seed, "swiftion", None)
+    sim = _get_sim(scenario, seed, "rushless", None)
     mean_done = sum(r.orders_done for r in sim.riders) / max(1, len(sim.riders))
     return [
         {
@@ -245,7 +245,7 @@ def get_riders(scenario: str = "normal_weekday", seed: int = 7):
 
 @app.get("/api/stores")
 def get_stores(scenario: str = "normal_weekday", seed: int = 7):
-    sim = _get_sim(scenario, seed, "swiftion", None)
+    sim = _get_sim(scenario, seed, "rushless", None)
     return [
         {
             "id": s.id,
@@ -265,7 +265,7 @@ def get_stores(scenario: str = "normal_weekday", seed: int = 7):
 
 @app.get("/api/decisions/{order_id}")
 def get_decision(order_id: str, scenario: str = "normal_weekday", seed: int = 7):
-    sim = _get_sim(scenario, seed, "swiftion", None)
+    sim = _get_sim(scenario, seed, "rushless", None)
     order = next((o for o in sim.orders if o.id == order_id), None)
     if order is None:
         raise HTTPException(status_code=404, detail=f"Order '{order_id}' not found")
@@ -301,7 +301,7 @@ def live_chunk(req: LiveChunkRequest):
     if req.scenario not in scenarios.SCENARIOS:
         raise HTTPException(status_code=404, detail=f"Unknown scenario '{req.scenario}'")
     base = engine.Sim(req.scenario, seed=req.seed, fleet="baseline")
-    sw = engine.Sim(req.scenario, seed=req.seed, fleet="swiftion")
+    sw = engine.Sim(req.scenario, seed=req.seed, fleet="rushless")
     saved_pct = copilot.token_stats(sw)["saved_pct"]
     pending = sorted(req.chaos, key=lambda c: c.t)
     end_t, frames = req.from_t + req.span, []
@@ -329,7 +329,7 @@ async def ws_live(ws: WebSocket, scenario: str = "normal_weekday", seed: int = 7
 
     tick_sleep = 0.25 / max(0.25, min(float(speed), 60.0))
     base = engine.Sim(scenario, seed=seed, fleet="baseline")
-    sw = engine.Sim(scenario, seed=seed, fleet="swiftion")
+    sw = engine.Sim(scenario, seed=seed, fleet="rushless")
     saved_pct = copilot.token_stats(sw)["saved_pct"]
     stop = asyncio.Event()
 

@@ -2,7 +2,7 @@
 
 Baseline = how a typical operator dispatches today (nearest store, nearest idle rider sent at once,
 one order per trip, riders return to their home store, fixed 10-minute promise).
-Swiftion = baseline + the levers switched on in `levers`.
+RushLess = baseline + the levers switched on in `levers`.
 Demand is generated from the scenario + seed only, so both fleets see identical orders.
 """
 import itertools
@@ -142,10 +142,10 @@ class Rider:
 
 
 class Sim:
-    def __init__(self, scenario_id, seed=7, fleet="swiftion", levers=None, minutes=180):
+    def __init__(self, scenario_id, seed=7, fleet="rushless", levers=None, minutes=180):
         self.sc = scenarios.get(scenario_id)
         self.seed, self.fleet, self.minutes = seed, fleet, minutes
-        self.levers = set(levers if levers is not None else (scenarios.ALL_LEVERS if fleet == "swiftion" else []))
+        self.levers = set(levers if levers is not None else (scenarios.ALL_LEVERS if fleet == "rushless" else []))
         self.rng = random.Random(f"ops-{self.sc.get('demand_id', scenario_id)}-{seed}")
         self.t = 0.0
         self.stores = {s["id"]: Store(s) for s in geo.STORES}
@@ -259,7 +259,7 @@ class Sim:
 
     # ---------- orders & stores ----------
     def place(self, o):
-        sw = self.fleet == "swiftion"
+        sw = self.fleet == "rushless"
         stores = list(self.stores.values())
         cart = self.stores.get("CART")
         if cart and set(o.items) <= set(range(HEAD)) and geo.km(o.pos, cart.pos) <= 1.5:
@@ -352,9 +352,9 @@ class Sim:
                 free.remove(r)
                 self.assign(r, st, [o], f"Nearest idle rider to {st.name}; sent immediately.")
             return
-        self.dispatch_swiftion(waiting, free)
+        self.dispatch_rushless(waiting, free)
 
-    def dispatch_swiftion(self, waiting, free):
+    def dispatch_rushless(self, waiting, free):
         jit, batching, society = "jit" in self.levers, "batching" in self.levers, "society" in self.levers
         # adaptive mode: when orders outnumber free riders, batch harder to raise trip capacity
         surge = len(waiting) > len(free)
@@ -425,7 +425,7 @@ class Sim:
         return times(best)
 
     def dwell(self, o, prev_soc):
-        if self.fleet == "swiftion" and "society" in self.levers:
+        if self.fleet == "rushless" and "society" in self.levers:
             if prev_soc == o.society:
                 return 0.6
             if o.gate_meet:
@@ -517,7 +517,7 @@ class Sim:
 
     def plan_idle(self, r):
         fixed = [s for s in self.stores.values() if not s.mobile]
-        if self.fleet == "swiftion" and "reposition" in self.levers:
+        if self.fleet == "rushless" and "reposition" in self.levers:
             if abs(self.t % 10) > 1e-9:
                 return
             online = [x for x in self.riders if not x.offline]

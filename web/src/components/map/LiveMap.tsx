@@ -27,12 +27,12 @@ export interface LiveMapProps {
   floodSpots: FloodSpot[]
   stores: MergedStore[]
   orders: LiveOrder[]
-  swiftionRiders: LiveRider[]
+  rushlessRiders: LiveRider[]
   baselineRiders: LiveRider[]
-  swiftionTrails?: RiderTrail[]
+  rushlessTrails?: RiderTrail[]
   baselineTrails?: RiderTrail[]
   deliveryLinks?: DeliveryLink[]
-  showSwiftion: boolean
+  showRushLess: boolean
   showBaseline: boolean
   onSelectEntity: (entity: SelectedEntity) => void
 }
@@ -52,12 +52,12 @@ export function LiveMap({
   floodSpots,
   stores,
   orders,
-  swiftionRiders,
+  rushlessRiders,
   baselineRiders,
-  swiftionTrails = [],
+  rushlessTrails = [],
   baselineTrails = [],
   deliveryLinks = [],
-  showSwiftion,
+  showRushLess,
   showBaseline,
   onSelectEntity,
 }: LiveMapProps) {
@@ -70,7 +70,7 @@ export function LiveMap({
   const handleClick = useCallback(
     (info: PickingInfo) => {
       if (!info.picked || !info.object) return
-      if (info.layer?.id === 'swiftion-riders') {
+      if (info.layer?.id === 'rushless-riders') {
         onSelectEntity({ kind: 'rider', rider: info.object as LiveRider })
       } else if (info.layer?.id === 'orders') {
         onSelectEntity({ kind: 'order', order: info.object as LiveOrder })
@@ -83,7 +83,7 @@ export function LiveMap({
     if (!info.picked || !info.object) return null
     const layerId = info.layer?.id
 
-    if (layerId === 'swiftion-riders') {
+    if (layerId === 'rushless-riders') {
       const r = info.object as LiveRider
       return {
         text: `Rider ${r.id}\n${statusLabel(r.status)} (${Math.round(r.fatigue * 100)}% fatigue)`,
@@ -155,9 +155,9 @@ export function LiveMap({
         getColor: (d) => trailColors(d.path.length, GHOST_RGB),
       }),
       new PathLayer<RiderTrail>({
-        id: 'swiftion-trails',
-        data: swiftionTrails,
-        visible: showSwiftion,
+        id: 'rushless-trails',
+        data: rushlessTrails,
+        visible: showRushLess,
         pickable: false,
         widthUnits: 'pixels',
         getWidth: 3,
@@ -170,7 +170,7 @@ export function LiveMap({
       new LineLayer<DeliveryLink>({
         id: 'delivering-links',
         data: deliveryLinks,
-        visible: showSwiftion,
+        visible: showRushLess,
         pickable: false,
         widthUnits: 'pixels',
         getWidth: 1.5,
@@ -181,7 +181,7 @@ export function LiveMap({
       new ScatterplotLayer<LiveOrder>({
         id: 'orders',
         data: orders,
-        visible: showSwiftion,
+        visible: showRushLess,
         pickable: true,
         autoHighlight: true,
         stroked: true,
@@ -208,9 +208,9 @@ export function LiveMap({
         transitions: riderTransitions,
       }),
       new ScatterplotLayer<LiveRider>({
-        id: 'swiftion-riders',
-        data: swiftionRiders,
-        visible: showSwiftion,
+        id: 'rushless-riders',
+        data: rushlessRiders,
+        visible: showRushLess,
         pickable: true,
         autoHighlight: true,
         stroked: true,
@@ -288,13 +288,13 @@ export function LiveMap({
     [
       floodSpots,
       baselineTrails,
-      swiftionTrails,
+      rushlessTrails,
       deliveryLinks,
       orders,
       baselineRiders,
-      swiftionRiders,
+      rushlessRiders,
       stores,
-      showSwiftion,
+      showRushLess,
       showBaseline,
       riderTransitions,
     ],

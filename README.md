@@ -1,10 +1,10 @@
-# Swiftion
+# RushLess
 
 Faster quick-commerce deliveries in Bengaluru through planning, not faster riders.
 
 ## What it does
 
-Swiftion replaces fixed "10-minute" promises and greedy nearest-rider dispatch with a coordinated planning stack for dark-store operations in Bengaluru South:
+RushLess replaces fixed "10-minute" promises and greedy nearest-rider dispatch with a coordinated planning stack for dark-store operations in Bengaluru South:
 
 - **Honest ETA windows via online conformal prediction**: Computes a calibrated 5th-to-95th percentile delivery window (`eta_lo` to `eta_hi`) from a rolling window of the last 300 prediction residuals (`actual - estimate`).
 - **Smart store choice with stock-out recovery**: Assigns each order to the dark store minimizing `queue_wait + pick_minutes + travel_min`, automatically skipping stores experiencing SKU stock-outs (which otherwise trigger a 25-minute restock wait).
@@ -18,10 +18,10 @@ Swiftion replaces fixed "10-minute" promises and greedy nearest-rider dispatch w
 
 ## How the simulation works
 
-The simulation (`backend/swiftion/`) runs deterministic 15-second ticks (`DT = 0.25` min) across the 17:30-20:30 evening peak (`180` minutes, draining active orders up to `+45` minutes; unpicked orders older than `35` minutes are cancelled).
+The simulation (`backend/rushless/`) runs deterministic 15-second ticks (`DT = 0.25` min) across the 17:30-20:30 evening peak (`180` minutes, draining active orders up to `+45` minutes; unpicked orders older than `35` minutes are cancelled).
 
-- **Identical demand for both fleets**: `generate_orders()` generates thinned Poisson arrivals across six residential demand hotspots in HSR Layout, Koramangala, BTM, Bommanahalli, Agara/Jakkasandra, and Ejipura edge using a seed-locked RNG (`demand-{scenario_id}-{seed}-{start}`). Both the baseline fleet (nearest store, immediate single-order dispatch, return to home store, fixed 10-minute ETA) and Swiftion process the exact same orders, basket sizes (3-8 Zipf-sampled SKUs out of 300), and apartment gate delays.
-- **Four fixed stores + roaming cart**: Four dark stores (`HSR Sector 2`, `Koramangala 5th Block`, `BTM 2nd Stage`, `Bommanahalli`) start with 50 riders total (adjusted by scenario absence rates), joined by the roaming micro-depot e-cart when Swiftion levers are enabled.
+- **Identical demand for both fleets**: `generate_orders()` generates thinned Poisson arrivals across six residential demand hotspots in HSR Layout, Koramangala, BTM, Bommanahalli, Agara/Jakkasandra, and Ejipura edge using a seed-locked RNG (`demand-{scenario_id}-{seed}-{start}`). Both the baseline fleet (nearest store, immediate single-order dispatch, return to home store, fixed 10-minute ETA) and RushLess process the exact same orders, basket sizes (3-8 Zipf-sampled SKUs out of 300), and apartment gate delays.
+- **Four fixed stores + roaming cart**: Four dark stores (`HSR Sector 2`, `Koramangala 5th Block`, `BTM 2nd Stage`, `Bommanahalli`) start with 50 riders total (adjusted by scenario absence rates), joined by the roaming micro-depot e-cart when RushLess levers are enabled.
 - **7 scenario cards**:
   - `normal_weekday`: Regular evening peak (170 orders/hr, 50 riders, 40% gated deliveries).
   - `monsoon_evening`: Rain from 18:00 to 20:00 (demand +25%, speed 0.8x, flood delays active, 10% of riders log off).
@@ -42,9 +42,9 @@ The simulation models real operational tradeoffs while keeping dependencies mini
 
 ## Results (seed 7)
 
-All runs compare baseline vs. Swiftion on identical order streams with a 15-minute SLA threshold and identical 25 km/h speed caps:
+All runs compare baseline vs. RushLess on identical order streams with a 15-minute SLA threshold and identical 25 km/h speed caps:
 
-| Scenario | Baseline avg (min) | Swiftion avg (min) | Delta | On-time ≤15 min (baseline → Swiftion) | Swiftion ETA coverage |
+| Scenario | Baseline avg (min) | RushLess avg (min) | Delta | On-time ≤15 min (baseline → RushLess) | RushLess ETA coverage |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `normal_weekday` | 10.5 | 10.1 | -0.5 min | 90% → 93% | 91% |
 | `monsoon_evening` | 36.7 | 27.0 | -9.7 min | 18% → 23% | 82% |
@@ -54,14 +54,14 @@ All runs compare baseline vs. Swiftion on identical order streams with a 15-minu
 | `gated_peak` | 12.4 | 11.4 | -0.9 min | 78% → 84% | 90% |
 | `combined_chaos` | 39.4 | 34.6 | -4.8 min | 14% → 15% | 82% |
 
-Swiftion achieves a lower cost per order than the baseline in every scenario, with zero speed or break violations. ETA windows come from online Mondrian split-conformal prediction (load-banded, with an adaptive miss-rate step), so they widen honestly under overload instead of under-promising.
+RushLess achieves a lower cost per order than the baseline in every scenario, with zero speed or break violations. ETA windows come from online Mondrian split-conformal prediction (load-banded, with an adaptive miss-rate step), so they widen honestly under overload instead of under-promising.
 
 ## App tour
 
 - **Landing (`/`)**: White-clay 3D miniature of Bengaluru South with scroll-driven forecast, repositioning, batching, and monsoon stages, plus an interactive ETA cone.
 - **Sign in (`/login`)**: Passwordless demo login accepting any name, work email, and operator role (`Ops manager`, `Store lead`, or `Analyst`).
-- **Overview (`/app`)**: Baseline vs. Swiftion KPI cards with deltas, delivery-time timeline, histogram, and lever summary for the active scenario and seed.
-- **Live control room (`/app/live`)**: Real-time WebSocket map comparing Swiftion riders and translucent baseline ghost riders, with chaos injectors and an order/rider "Why?" explanation drawer.
+- **Overview (`/app`)**: Baseline vs. RushLess KPI cards with deltas, delivery-time timeline, histogram, and lever summary for the active scenario and seed.
+- **Live control room (`/app/live`)**: Real-time WebSocket map comparing RushLess riders and translucent baseline ghost riders, with chaos injectors and an order/rider "Why?" explanation drawer.
 - **Scenarios & judge mode (`/app/scenarios`)**: Browse all 7 scenario cards and run multi-seed Judge Mode sweeps with mean, standard deviation, and `seed_hash`.
 - **Analytics (`/app/analytics`)**: Lever-by-lever ablation waterfall, delivery-time distribution overlay, rider workload fairness (Gini), and conformal ETA coverage.
 - **Riders (`/app/riders`)**: Searchable rider roster displaying status, shift fatigue meters, fairness scores, and last dispatch decisions.
@@ -122,7 +122,7 @@ python -m pytest -q
 │   ├── app.py                  # FastAPI REST and WebSocket server
 │   ├── Dockerfile              # python:3.12-slim backend image
 │   ├── requirements.txt        # Python package lower bounds
-│   ├── swiftion/
+│   ├── rushless/
 │   │   ├── copilot.py          # What-if copilot and TOON state encoder
 │   │   ├── engine.py           # 15-second tick simulator and conformal ETA
 │   │   ├── geo.py              # Bengaluru South stores, hotspots, flood zones

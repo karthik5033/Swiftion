@@ -125,10 +125,10 @@ export class LiveConnection {
 
   private tick() {
     if (this.closed) return
-    // one engine step = one baseline + one swiftion frame
+    // one engine step = one baseline + one rushless frame
     for (let i = 0; i < 2 && this.queue.length; i += 1) {
       const frame = this.queue.shift()!
-      if (frame.fleet === 'swiftion') this.shownT = frame.t / 60
+      if (frame.fleet === 'rushless') this.shownT = frame.t / 60
       this.onmessage?.({ data: JSON.stringify(frame) })
     }
     if (this.queue.length < 24 && !this.done) void this.fetchChunk()

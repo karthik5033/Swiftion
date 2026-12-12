@@ -333,7 +333,7 @@ export function AppShell() {
   const sidebarNav = (
     <div className="flex h-full flex-col bg-paper">
       <div className="flex h-16 items-center justify-between border-b border-line px-5">
-        <NavLink to="/" aria-label="Swiftion landing page" className="inline-flex items-center">
+        <NavLink to="/" aria-label="RushLess landing page" className="inline-flex items-center">
           <Logo size="sm" />
         </NavLink>
         <button
@@ -411,7 +411,7 @@ export function AppShell() {
             </button>
             <NavLink
               to="/"
-              aria-label="Swiftion landing page"
+              aria-label="RushLess landing page"
               className="inline-flex shrink-0 items-center lg:hidden"
             >
               <Logo size="sm" />
@@ -471,7 +471,7 @@ export function AppShell() {
               aria-expanded={menuOpen}
               className="tnum inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-mist text-xs font-semibold text-ink transition-colors hover:border-faint"
             >
-              {getInitials(user?.name ?? 'Swiftion')}
+              {getInitials(user?.name ?? 'RushLess')}
             </button>
 
             {menuOpen ? (

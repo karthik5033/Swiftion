@@ -126,7 +126,7 @@ export function Overview() {
   const kpiCards = useMemo<KpiCardItem[]>(() => {
     if (!compare) return []
     const bk = compare.baseline.kpi
-    const sk = compare.swiftion.kpi
+    const sk = compare.rushless.kpi
     const { delta } = compare
     const cancelledDelta =
       bk.cancelled === 0
@@ -197,7 +197,7 @@ export function Overview() {
           </div>
           <p className="max-w-2xl text-sm text-slate">
             {activeScenario?.description ??
-              'Comparing baseline dispatch against Swiftion across the same deterministic order stream.'}
+              'Comparing baseline dispatch against RushLess across the same deterministic order stream.'}
           </p>
         </div>
 
@@ -263,7 +263,7 @@ export function Overview() {
               </div>
               <FleetLine
                 baseline={compare.baseline.timeline}
-                swiftion={compare.swiftion.timeline}
+                rushless={compare.rushless.timeline}
               />
             </Card>
 
@@ -278,7 +278,7 @@ export function Overview() {
               </div>
               <FleetHistogram
                 baseline={compare.baseline.hist}
-                swiftion={compare.swiftion.hist}
+                rushless={compare.rushless.hist}
               />
             </Card>
           </section>
@@ -289,7 +289,7 @@ export function Overview() {
         <EmptyState
           icon={<AlertCircle className="h-5 w-5 text-slate" aria-hidden="true" />}
           title="No comparison data available"
-          description="Run the simulation again to compare baseline and Swiftion on this seed."
+          description="Run the simulation again to compare baseline and RushLess on this seed."
           action={
             <Button variant="secondary" onClick={handleRunAgain} className="min-h-[40px] lg:min-h-0">
               Run again

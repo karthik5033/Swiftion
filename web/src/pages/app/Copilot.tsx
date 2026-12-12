@@ -132,7 +132,7 @@ export function Copilot() {
                 <EmptyState
                   icon={<Sparkles className="h-5 w-5 text-teal" aria-hidden="true" />}
                   title="Ask a what-if question"
-                  description="Describe rain, rider dropouts, dark-store stockouts, or high-rise gate spikes. Swiftion simulates the counterfactual against baseline on the current scenario."
+                  description="Describe rain, rider dropouts, dark-store stockouts, or high-rise gate spikes. RushLess simulates the counterfactual against baseline on the current scenario."
                   className="p-5 sm:p-8"
                   action={
                     <div className="flex flex-wrap gap-2" aria-label="Suggested prompts">

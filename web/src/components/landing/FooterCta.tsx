@@ -10,7 +10,7 @@ export function FooterCta() {
               Inspect a live Bengaluru shift in the control room
             </h2>
             <p className="mt-3 text-base leading-[1.6] text-slate">
-              Compare the baseline ghost fleet against Swiftion across all 7 scenarios, trigger monsoon chaos, and verify reproducible seeds.
+              Compare the baseline ghost fleet against RushLess across all 7 scenarios, trigger monsoon chaos, and verify reproducible seeds.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -27,7 +27,7 @@ export function FooterCta() {
       <footer className="bg-paper">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="space-y-1">
-            <div className="text-sm font-semibold text-ink">Swiftion</div>
+            <div className="text-sm font-semibold text-ink">RushLess</div>
             <div className="text-sm text-faint">Built for Code Red 2026</div>
           </div>
 
@@ -64,7 +64,7 @@ export function FooterCta() {
             </Link>
           </nav>
 
-          <div className="text-sm text-faint">© 2026 Swiftion</div>
+          <div className="text-sm text-faint">© 2026 RushLess</div>
         </div>
       </footer>
     </>

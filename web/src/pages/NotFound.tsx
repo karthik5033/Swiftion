@@ -36,7 +36,7 @@ export function NotFound({ embedded = false }: NotFoundProps) {
   return (
     <div className="flex min-h-screen flex-col justify-between bg-paper px-4 py-6 text-ink sm:px-12 sm:py-8 lg:px-16">
       <header className="mx-auto w-full max-w-[1200px]">
-        <Link to="/" aria-label="Swiftion landing page" className="inline-flex items-center">
+        <Link to="/" aria-label="RushLess landing page" className="inline-flex items-center">
           <Logo />
         </Link>
       </header>

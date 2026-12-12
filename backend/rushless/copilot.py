@@ -142,7 +142,7 @@ def parse(message: str) -> dict:
     return {"overrides": overrides, "changes": changes, "levers": levers}
 
 
-def run_with(base_scenario_id: str, overrides: dict, seed: int = 7, fleet: str = "swiftion"):
+def run_with(base_scenario_id: str, overrides: dict, seed: int = 7, fleet: str = "rushless"):
     """Temporarily patch scenarios.SCENARIOS with '_copilot' and run a simulation."""
     if base_scenario_id not in scenarios.SCENARIOS:
         raise KeyError(f"Unknown scenario '{base_scenario_id}'")
@@ -259,26 +259,26 @@ def ask(message: str, scenario_id: str = "normal_weekday", seed: int = 7) -> dic
 
     parsed = parse(message)
     if not parsed["overrides"]:
-        sim = engine.Sim(scenario_id, seed=seed, fleet="swiftion").run()
+        sim = engine.Sim(scenario_id, seed=seed, fleet="rushless").run()
         return {
             "reply": (
                 "No operational change matched that prompt. Try one of these questions: "
                 "1) What if heavy rain hits at 7 pm and 8 riders log off? "
                 "2) What happens if Koramangala runs out of milk at 6 pm? "
-                "3) How does Swiftion handle an IPL match surge with gated high-rise orders?"
+                "3) How does RushLess handle an IPL match surge with gated high-rise orders?"
             ),
             "tokens": token_stats(sim),
         }
 
     base_sim = run_with(scenario_id, parsed["overrides"], seed=seed, fleet="baseline")
-    plan_sim = run_with(scenario_id, parsed["overrides"], seed=seed, fleet="swiftion")
+    plan_sim = run_with(scenario_id, parsed["overrides"], seed=seed, fleet="rushless")
     b_kpi = metrics.kpi(base_sim)
     p_kpi = metrics.kpi(plan_sim)
     levers_text = ", ".join(parsed["levers"]) if parsed["levers"] else "smart dispatch"
 
     reply = (
-        f"Swiftion leans on {levers_text} to absorb these changes. "
-        f"Average delivery improves from {b_kpi['avg_min']} min on baseline to {p_kpi['avg_min']} min on Swiftion. "
+        f"RushLess leans on {levers_text} to absorb these changes. "
+        f"Average delivery improves from {b_kpi['avg_min']} min on baseline to {p_kpi['avg_min']} min on RushLess. "
         f"On-time delivery reaches {p_kpi['on_time_pct']}% compared to {b_kpi['on_time_pct']}%."
     )
     return {

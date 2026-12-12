@@ -15,17 +15,17 @@ import { useReducedMotion } from '../three/useReducedMotion';
 
 interface ChartRow {
   label: string;
-  swiftion: number;
+  rushless: number;
   baseline: number;
 }
 
 const FALLBACK_CHART_DATA: ChartRow[] = [
-  { label: '0m', swiftion: 14.4, baseline: 24.8 },
-  { label: '10m', swiftion: 14.1, baseline: 26.5 },
-  { label: '20m', swiftion: 13.8, baseline: 28.4 },
-  { label: '30m', swiftion: 14.2, baseline: 29.2 },
-  { label: '40m', swiftion: 13.6, baseline: 27.8 },
-  { label: '50m', swiftion: 13.9, baseline: 26.5 },
+  { label: '0m', rushless: 14.4, baseline: 24.8 },
+  { label: '10m', rushless: 14.1, baseline: 26.5 },
+  { label: '20m', rushless: 13.8, baseline: 28.4 },
+  { label: '30m', rushless: 14.2, baseline: 29.2 },
+  { label: '40m', rushless: 13.6, baseline: 27.8 },
+  { label: '50m', rushless: 13.9, baseline: 26.5 },
 ];
 
 const MAX_CHART_POINTS = 12;
@@ -52,7 +52,7 @@ function downsampleEvenly<T>(items: T[], maxPoints = MAX_CHART_POINTS): T[] {
 
 function buildChartRows(
   baseline: TimelinePoint[],
-  swiftion: TimelinePoint[],
+  rushless: TimelinePoint[],
 ): ChartRow[] {
   const baselineByMinute = new Map<number, TimelinePoint>();
   for (const pt of baseline) {
@@ -62,7 +62,7 @@ function buildChartRows(
   }
 
   const zipped: Array<{ minute: number; row: ChartRow }> = [];
-  for (const pt of swiftion) {
+  for (const pt of rushless) {
     if (!Number.isFinite(pt.minute) || !Number.isFinite(pt.avg_min)) continue;
     const basePt = baselineByMinute.get(pt.minute);
     if (!basePt) continue;
@@ -70,7 +70,7 @@ function buildChartRows(
       minute: pt.minute,
       row: {
         label: formatClockTime(pt.minute),
-        swiftion: pt.avg_min,
+        rushless: pt.avg_min,
         baseline: basePt.avg_min,
       },
     });
@@ -85,9 +85,9 @@ function computeYDomain(rows: ChartRow[]): [number, number] {
   let minVal = Infinity;
   let maxVal = -Infinity;
   for (const row of rows) {
-    if (row.swiftion < minVal) minVal = row.swiftion;
+    if (row.rushless < minVal) minVal = row.rushless;
     if (row.baseline < minVal) minVal = row.baseline;
-    if (row.swiftion > maxVal) maxVal = row.swiftion;
+    if (row.rushless > maxVal) maxVal = row.rushless;
     if (row.baseline > maxVal) maxVal = row.baseline;
   }
   if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) {
@@ -169,7 +169,7 @@ export function LiveMiniDashboard() {
           .then((res) => {
             if (!active || timedOut) return;
             window.clearTimeout(timeoutId);
-            const rows = buildChartRows(res.baseline.timeline, res.swiftion.timeline);
+            const rows = buildChartRows(res.baseline.timeline, res.rushless.timeline);
             if (rows.length > 0) {
               setChartData(rows);
             }
@@ -209,7 +209,7 @@ export function LiveMiniDashboard() {
         <div className="flex items-center gap-4 text-xs text-slate">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-teal" aria-hidden="true" />
-            Swiftion fleet
+            RushLess fleet
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-ghost opacity-70" aria-hidden="true" />
@@ -246,7 +246,7 @@ export function LiveMiniDashboard() {
             viewBox="0 0 460 220"
             className="w-full h-[200px] sm:h-[220px] rounded-[8px] bg-paper border border-line"
             role="img"
-            aria-label="Stylised street map showing Swiftion teal riders and baseline grey ghost riders"
+            aria-label="Stylised street map showing RushLess teal riders and baseline grey ghost riders"
           >
             {/* Subtle street grid */}
             <g stroke="#E3E5E1" strokeWidth="1">
@@ -288,7 +288,7 @@ export function LiveMiniDashboard() {
               opacity="0.7"
             />
 
-            {/* Swiftion teal paths */}
+            {/* RushLess teal paths */}
             {TEAL_PATHS.map((p, idx) => (
               <path
                 key={idx}
@@ -324,7 +324,7 @@ export function LiveMiniDashboard() {
               />
             ))}
 
-            {/* Swiftion teal riders */}
+            {/* RushLess teal riders */}
             {TEAL_PATHS.map((tp, i) => (
               <motion.circle
                 key={`teal-${i}`}
@@ -348,7 +348,7 @@ export function LiveMiniDashboard() {
         <div className="lg:col-span-5 rounded-[12px] border border-line bg-paper p-3.5 flex flex-col justify-between">
           <div>
             <div className="text-sm font-medium text-ink">Delivery time over 50 min</div>
-            <div className="text-xs text-slate">Swiftion vs baseline on identical order stream</div>
+            <div className="text-xs text-slate">RushLess vs baseline on identical order stream</div>
           </div>
 
           <div className="h-[175px] w-full min-w-0 mt-2">
@@ -385,8 +385,8 @@ export function LiveMiniDashboard() {
                 />
                 <Line
                   type="monotone"
-                  dataKey="swiftion"
-                  name="Swiftion (min)"
+                  dataKey="rushless"
+                  name="RushLess (min)"
                   stroke="#0F6E68"
                   strokeWidth={2.5}
                   dot={{ r: 2.5, fill: '#0F6E68' }}

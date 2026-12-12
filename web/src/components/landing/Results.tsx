@@ -16,9 +16,9 @@ interface ScenarioOption {
 
 interface ScenarioSummary {
   baselineAvgMin: number;
-  swiftionAvgMin: number;
+  rushlessAvgMin: number;
   baselineP90Min: number;
-  swiftionP90Min: number;
+  rushlessP90Min: number;
   avgPct: number;
   onTimePts: number;
   costPct: number;
@@ -34,9 +34,9 @@ const SCENARIOS: readonly ScenarioOption[] = [
 const FALLBACK_RESULTS: Record<ScenarioId, ScenarioSummary> = {
   monsoon_evening: {
     baselineAvgMin: 36.7,
-    swiftionAvgMin: 28.6,
+    rushlessAvgMin: 28.6,
     baselineP90Min: 58.4,
-    swiftionP90Min: 44.2,
+    rushlessP90Min: 44.2,
     avgPct: -22,
     onTimePts: 31,
     costPct: -8,
@@ -44,9 +44,9 @@ const FALLBACK_RESULTS: Record<ScenarioId, ScenarioSummary> = {
   },
   stockout_store2: {
     baselineAvgMin: 27.2,
-    swiftionAvgMin: 13.6,
+    rushlessAvgMin: 13.6,
     baselineP90Min: 49.8,
-    swiftionP90Min: 21.4,
+    rushlessP90Min: 21.4,
     avgPct: -50,
     onTimePts: 41.6,
     costPct: -10,
@@ -54,9 +54,9 @@ const FALLBACK_RESULTS: Record<ScenarioId, ScenarioSummary> = {
   },
   match_night: {
     baselineAvgMin: 27.4,
-    swiftionAvgMin: 21.0,
+    rushlessAvgMin: 21.0,
     baselineP90Min: 45.6,
-    swiftionP90Min: 33.2,
+    rushlessP90Min: 33.2,
     avgPct: -24,
     onTimePts: 30,
     costPct: -7,
@@ -70,9 +70,9 @@ const SEED = 7;
 function toLiveSummary(res: SimCompareResult): ScenarioSummary {
   return {
     baselineAvgMin: res.baseline.kpi.avg_min,
-    swiftionAvgMin: res.swiftion.kpi.avg_min,
+    rushlessAvgMin: res.rushless.kpi.avg_min,
     baselineP90Min: res.baseline.kpi.p90_min,
-    swiftionP90Min: res.swiftion.kpi.p90_min,
+    rushlessP90Min: res.rushless.kpi.p90_min,
     avgPct: res.delta.avg_pct,
     onTimePts: res.delta.on_time_pts,
     costPct: res.delta.cost_pct,
@@ -329,7 +329,7 @@ export function Results() {
                   </span>
                   <span className="text-teal">
                     <AnimatedValue
-                      value={activeResult.swiftionAvgMin}
+                      value={activeResult.rushlessAvgMin}
                       format={formatOneDecimal}
                       reducedMotion={reducedMotion}
                     />
@@ -339,7 +339,7 @@ export function Results() {
                   </span>
                 </div>
                 <div className="mt-2.5 text-sm sm:text-base text-slate">
-                  baseline to Swiftion average
+                  baseline to RushLess average
                 </div>
               </div>
             </div>
@@ -347,9 +347,9 @@ export function Results() {
             <ResultsChart
               className="mt-8"
               baselineAvg={activeResult.baselineAvgMin}
-              swiftionAvg={activeResult.swiftionAvgMin}
+              rushlessAvg={activeResult.rushlessAvgMin}
               baselineP90={activeResult.baselineP90Min}
-              swiftionP90={activeResult.swiftionP90Min}
+              rushlessP90={activeResult.rushlessP90Min}
               reducedMotion={reducedMotion}
             />
 

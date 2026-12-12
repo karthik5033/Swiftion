@@ -18,7 +18,7 @@ export function MapLegend({ className }: MapLegendProps) {
             className="h-2.5 w-2.5 rounded-full border border-paper bg-teal ring-1 ring-teal/30"
             aria-hidden="true"
           />
-          <span>Swiftion rider</span>
+          <span>RushLess rider</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-ghost/60" aria-hidden="true" />

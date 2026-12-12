@@ -7,7 +7,7 @@ import { useAuth } from '../../lib/auth'
 import { useSim } from '../../lib/sim-context'
 import type { ScenarioItem } from '../../lib/types'
 
-const PREFS_KEY = 'swiftion:prefs'
+const PREFS_KEY = 'rushless:prefs'
 const DEFAULT_SCENARIO = 'monsoon_evening'
 const DEFAULT_SEED = 7
 const DEFAULT_SPEED = 4
@@ -22,11 +22,11 @@ interface WorkspacePrefs {
 }
 
 const AUTH_KEYS = new Set([
-  'swiftion.user',
-  'swiftion.token',
-  'swiftion:auth',
-  'swiftion:user',
-  'swiftion:token',
+  'rushless.user',
+  'rushless.token',
+  'rushless:auth',
+  'rushless:user',
+  'rushless:token',
 ])
 
 const FALLBACK_SCENARIOS: ScenarioItem[] = [
@@ -128,7 +128,7 @@ function clearDemoStorage(): void {
     for (let i = 0; i < window.localStorage.length; i += 1) {
       const key = window.localStorage.key(i)
       if (!key || AUTH_KEYS.has(key)) continue
-      if (key.startsWith('swiftion:') || key.startsWith('swiftion.')) {
+      if (key.startsWith('rushless:') || key.startsWith('rushless.')) {
         keysToRemove.push(key)
       }
     }

@@ -32,7 +32,7 @@ export function Hero() {
               transition={{ duration: 0.65, delay: 0.12, ease: easeCurve }}
               className="mt-6 text-base sm:text-lg leading-[1.6] text-slate max-w-[520px]"
             >
-              Swiftion runs dark-store picking, pre-rush positioning, and society-gate routing across Bengaluru South so orders land earlier at the same urban road speed.
+              RushLess runs dark-store picking, pre-rush positioning, and society-gate routing across Bengaluru South so orders land earlier at the same urban road speed.
             </motion.p>
 
             <motion.div

@@ -1,5 +1,12 @@
-"""Bengaluru South zone: stores, flood spots, travel-time model."""
+"""Bengaluru South zone: stores, flood spots, travel-time model.
+
+Travel times come from a hex-to-hex road-distance matrix built from OpenStreetMap (see build_matrix.py):
+H3 resolution-9 cells, shortest road paths by Dijkstra, plus a flood-avoiding matrix for monsoon routing.
+If the matrix file is missing, straight-line distance x 1.35 is used (the measured median road factor).
+"""
+import json
 import math
+import pathlib
 
 BBOX = {"south": 12.895, "north": 12.945, "west": 77.600, "east": 77.660}
 
@@ -55,14 +62,76 @@ def near_flood(p, scale=1.0):
     return False
 
 
+_DATA = pathlib.Path(__file__).parent / "data"
+_M = None
+
+
+def _matrix():
+    global _M
+    if _M is None:
+        try:
+            import h3
+            import numpy as np
+            z = np.load(_DATA / "h3_matrix.npz")
+            cells = json.loads((_DATA / "h3_cells.json").read_text())
+            idx = {c: i for i, c in enumerate(cells["cells"])}
+            cen = [h3.cell_to_latlng(c) for c in cells["cells"]]
+            straight = np.array([[km(a, b) for b in cen] for a in cen])
+            with np.errstate(divide="ignore", invalid="ignore"):
+                ratio = np.where(straight > 0.05, z["road_km"] / straight, DETOUR)
+                ratio_av = np.where(straight > 0.05, z["avoid_km"] / straight, DETOUR)
+            # keep the factor in a sane band so short hops between neighbouring cells stay smooth
+            _M = {"h3": h3, "res": cells["res"], "idx": idx, "ratio": np.clip(ratio, 1.0, 2.6).tolist(),
+                  "ratio_av": np.clip(ratio_av, 1.0, 4.0).tolist(), "wet": z["wet"].tolist(),
+                  "cache": {}, "cells": len(idx), "nodes": cells.get("nodes"), "edges": cells.get("edges")}
+        except Exception:  # missing data or h3 not installed: fall back to the straight-line model
+            _M = False
+    return _M
+
+
+def _cell(m, p):
+    k = (round(p[0], 4), round(p[1], 4))
+    i = m["cache"].get(k)
+    if i is None:
+        i = m["idx"].get(m["h3"].latlng_to_cell(p[0], p[1], m["res"]), -1)
+        if len(m["cache"]) < 200_000:
+            m["cache"][k] = i
+    return i
+
+
+def road_factor(a, b, flood_aware=False):
+    """(road distance / straight-line distance, path forced through a flood spot?) for a->b."""
+    m = _matrix()
+    if not m:
+        return DETOUR, False
+    i, j = _cell(m, a), _cell(m, b)
+    if i < 0 or j < 0 or i == j:
+        return DETOUR, False
+    return (m["ratio_av"][i][j] if flood_aware else m["ratio"][i][j]), bool(m["wet"][i][j])
+
+
+def matrix_info():
+    m = _matrix()
+    return {"source": "OpenStreetMap + H3 res 9 + Dijkstra", "cells": m["cells"], "road_nodes": m["nodes"],
+            "road_edges": m["edges"]} if m else {"source": "straight-line x 1.35 fallback"}
+
+
 def travel_min(a, b, speed_mult=1.0, raining=False, flood_aware=False):
-    """Minutes for a rider to ride a->b. Speed is capped; flood spots add delay while raining."""
+    """Minutes for a rider to ride a->b over the road network. Speed is capped at MAX_KMH.
+    While raining, a path through a flood spot loses 3 min wading; flood-aware routing takes the
+    flood-avoiding road path instead (longer in km, but no wading delay)."""
     speed = min(BASE_KMH * speed_mult, MAX_KMH)
-    t = km(a, b) * DETOUR / speed * 60
-    if raining:
-        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        if near_flood(a) or near_flood(b) or near_flood(mid):
-            t += 0.8 if flood_aware else 3.0  # flood-aware routing detours instead of wading through
+    d = km(a, b)
+    if not raining:
+        f, _ = road_factor(a, b)
+        return d * f / speed * 60
+    f, wet = road_factor(a, b)
+    wet = wet or near_flood(a) or near_flood(b)
+    t = d * f / speed * 60 + (3.0 if wet else 0.0)
+    if flood_aware and wet:
+        fa, _ = road_factor(a, b, True)
+        endpoint = near_flood(a) or near_flood(b)  # the last metres into a flooded street cannot be avoided
+        t = min(t, d * fa / speed * 60 + (1.0 if endpoint else 0.3))
     return t
 
 

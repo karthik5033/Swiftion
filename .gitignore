@@ -7,3 +7,4 @@ __pycache__/
 prompts/logs/
 scratch_agy_test.txt
 .env
+backend/cache/

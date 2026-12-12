@@ -468,7 +468,7 @@ class Sim:
         r.work_streak += DT
         if r.leg is None:
             dur = self.travel(r.pos, s["pos"])
-            r.km += geo.km(r.pos, s["pos"]) * geo.DETOUR
+            r.km += geo.km(r.pos, s["pos"]) * geo.road_factor(r.pos, s["pos"], self.raining() and "monsoon" in self.levers)[0]
             r.leg = (r.pos, s["pos"], t, t + max(dur, DT))
         a, b, t0, t1 = r.leg
         if t < t1:

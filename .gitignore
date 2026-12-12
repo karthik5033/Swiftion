@@ -13,3 +13,6 @@ backend/cache/
 .env.*
 !.env.example
 .vercel
+
+.vercel
+.env*

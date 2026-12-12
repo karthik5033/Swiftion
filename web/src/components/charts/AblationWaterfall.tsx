@@ -1,14 +1,3 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  LabelList,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 import clsx from 'clsx'
 import type { AblationStep, Lever } from '../../lib/types'
 
@@ -17,30 +6,6 @@ export interface AblationWaterfallProps {
   levers: Lever[]
   height?: number
   className?: string
-}
-
-type WaterfallKind = 'baseline' | 'lever' | 'rushless'
-
-interface WaterfallRow {
-  id: string
-  label: string
-  description: string
-  base: number
-  delta: number
-  diff: number
-  avgMin: number
-  barLabel: string
-  color: string
-  kind: WaterfallKind
-}
-
-interface TooltipPayloadEntry {
-  payload?: WaterfallRow
-}
-
-interface WaterfallTooltipProps {
-  active?: boolean
-  payload?: readonly TooltipPayloadEntry[]
 }
 
 const COLOR_GHOST = '#A7ADB3'
@@ -63,219 +28,107 @@ function formatDeltaLabel(diff: number): string {
   return `${sign}${Math.abs(rounded).toFixed(1)} min`
 }
 
-function computeYAxisDomain(steps: AblationStep[]): [number, number] {
-  if (steps.length === 0) return [0, 1]
-  let minAvg = steps[0].avg_min
-  let maxAvg = steps[0].avg_min
-  for (let i = 1; i < steps.length; i += 1) {
-    const val = steps[i].avg_min
-    if (val < minAvg) minAvg = val
-    if (val > maxAvg) maxAvg = val
+
+
+
+export function AblationWaterfall({ steps, levers, className }: AblationWaterfallProps) {
+  if (steps.length === 0) {
+    return <p className="py-8 text-sm text-slate">No ablation steps returned for this simulation.</p>
   }
-  const yMin = Math.floor(minAvg * 0.9)
-  const yMax = Math.max(yMin + 1, Math.ceil(maxAvg * 1.05))
-  return [yMin, yMax]
-}
-
-function buildWaterfallRows(
-  steps: AblationStep[],
-  levers: Lever[],
-  yMin: number,
-): WaterfallRow[] {
-  if (steps.length === 0) return []
   const leverById = new Map(levers.map((item) => [item.id, item]))
-  const rows: WaterfallRow[] = []
-
+  const values = steps.map((s) => s.avg_min)
+  const hi = Math.max(...values)
+  const lo = Math.max(0, Math.min(...values) * 0.8)
+  const span = Math.max(hi - lo, 0.001)
+  const pct = (v: number) => ((v - lo) / span) * 100
   const first = steps[0]
-  rows.push({
-    id: first.lever,
-    label: 'Baseline',
-    description: 'Standard nearest-store, single-order dispatch.',
-    base: yMin,
-    delta: Number(Math.max(0, first.avg_min - yMin).toFixed(2)),
-    diff: 0,
-    avgMin: first.avg_min,
-    barLabel: `${first.avg_min.toFixed(1)} min`,
-    color: COLOR_GHOST,
-    kind: 'baseline',
-  })
+  const last = steps[steps.length - 1]
+  const total = last.avg_min - first.avg_min
 
-  for (let i = 1; i < steps.length; i += 1) {
-    const prev = steps[i - 1]
-    const curr = steps[i]
+  const rows = steps.slice(1).map((curr, i) => {
+    const prev = steps[i]
     const diff = curr.avg_min - prev.avg_min
-    const lowersTime = diff <= 0
     const meta = leverById.get(curr.lever)
-
-    rows.push({
+    return {
       id: curr.lever,
       label: meta?.name ?? formatLeverFallback(curr.lever),
       description: meta?.description ?? '',
-      base: Number((lowersTime ? curr.avg_min : prev.avg_min).toFixed(2)),
-      delta: Number(Math.abs(diff).toFixed(2)),
-      diff: Number(diff.toFixed(2)),
-      avgMin: curr.avg_min,
-      barLabel: formatDeltaLabel(diff),
-      color: lowersTime ? COLOR_TEAL : COLOR_ROSE,
-      kind: 'lever',
-    })
-  }
-
-  const last = steps[steps.length - 1]
-  rows.push({
-    id: 'rushless_total',
-    label: 'RushLess',
-    description: 'Full RushLess fleet with all operational levers active.',
-    base: yMin,
-    delta: Number(Math.max(0, last.avg_min - yMin).toFixed(2)),
-    diff: Number((last.avg_min - first.avg_min).toFixed(2)),
-    avgMin: last.avg_min,
-    barLabel: `${last.avg_min.toFixed(1)} min`,
-    color: COLOR_INK,
-    kind: 'rushless',
+      from: Math.min(prev.avg_min, curr.avg_min),
+      to: Math.max(prev.avg_min, curr.avg_min),
+      diff,
+      avg: curr.avg_min,
+    }
   })
 
-  return rows
-}
-
-function WaterfallTooltip({ active, payload }: WaterfallTooltipProps) {
-  if (!active || !payload || payload.length === 0) return null
-  const row = payload[0]?.payload
-  if (!row) return null
-
-  const diffSign = row.diff > 0 ? '+' : ''
-  const diffTone = row.diff <= 0 ? 'text-teal' : 'text-rose'
-
-  return (
-    <div className="max-w-[240px] rounded-control border border-line bg-paper px-3 py-2 text-xs shadow-soft">
-      <p className="font-medium text-ink">{row.label}</p>
-      {row.description ? (
-        <p className="mt-0.5 leading-snug text-slate">{row.description}</p>
-      ) : null}
-      <div className="mt-2 space-y-1 border-t border-line pt-1.5">
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-slate">Avg delivery</span>
-          <span className="tnum font-medium text-ink">{row.avgMin.toFixed(2)} min</span>
-        </div>
-        {row.kind === 'lever' ? (
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-slate">Step impact</span>
-            <span className={clsx('tnum font-medium', diffTone)}>
-              {diffSign}
-              {row.diff.toFixed(2)} min
-            </span>
-          </div>
-        ) : row.kind === 'rushless' ? (
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-slate">Net vs baseline</span>
-            <span className={clsx('tnum font-medium', diffTone)}>
-              {diffSign}
-              {row.diff.toFixed(2)} min
-            </span>
-          </div>
-        ) : null}
+  const Row = ({
+    label,
+    sub,
+    left,
+    width,
+    color,
+    value,
+    valueTone,
+    strong = false,
+  }: {
+    label: string
+    sub?: string
+    left: number
+    width: number
+    color: string
+    value: string
+    valueTone: string
+    strong?: boolean
+  }) => (
+    <div className="grid grid-cols-[minmax(150px,220px)_1fr_84px] items-center gap-4 py-2" title={sub}>
+      <div className="min-w-0">
+        <div className={clsx('truncate text-sm', strong ? 'font-semibold text-ink' : 'text-ink')}>{label}</div>
       </div>
+      <div className="relative h-6 rounded-[4px] bg-mist/70">
+        <div
+          className="absolute top-1 bottom-1 rounded-[3px]"
+          style={{ left: `${left}%`, width: `${Math.max(width, 0.6)}%`, background: color }}
+        />
+      </div>
+      <div className={clsx('tnum text-right text-sm font-medium', valueTone)}>{value}</div>
     </div>
   )
-}
-
-export function AblationWaterfall({
-  steps,
-  levers,
-  height = 300,
-  className,
-}: AblationWaterfallProps) {
-  const [yMin, yMax] = computeYAxisDomain(steps)
-  const data = buildWaterfallRows(steps, levers, yMin)
-
-  if (data.length === 0) {
-    return (
-      <p className="py-8 text-sm text-slate">
-        No ablation steps returned for this simulation.
-      </p>
-    )
-  }
 
   return (
     <div className={clsx('tnum w-full min-w-0', className)}>
-      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate">
+      <div className="mb-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate">
         <span className="inline-flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-sm bg-ghost" aria-hidden="true" />
-          <span>Baseline avg</span>
+          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: COLOR_TEAL }} aria-hidden="true" />
+          Lowers delivery time
         </span>
         <span className="inline-flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-sm bg-teal" aria-hidden="true" />
-          <span>Lowers delivery time</span>
+          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: COLOR_ROSE }} aria-hidden="true" />
+          Raises delivery time
         </span>
-        <span className="inline-flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-sm bg-rose" aria-hidden="true" />
-          <span>Raises delivery time</span>
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-sm bg-ink" aria-hidden="true" />
-          <span className="font-medium text-ink">RushLess total</span>
-        </span>
+        <span className="text-faint">Levers are added one at a time, in order; hover a row for what it does.</span>
       </div>
-
-      <div className="w-full min-w-0" style={{ height }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={data}
-            barCategoryGap="22%"
-            margin={{ top: 24, right: 12, left: -12, bottom: 20 }}
-          >
-            <CartesianGrid stroke="#E3E5E1" strokeDasharray="3 3" vertical={false} />
-            <XAxis
-              dataKey="label"
-              interval={0}
-              angle={-22}
-              textAnchor="end"
-              height={72}
-              tick={{ fill: '#5B626B', fontSize: 11 }}
-              axisLine={{ stroke: '#E3E5E1' }}
-              tickLine={false}
-            />
-            <YAxis
-              domain={[yMin, yMax]}
-              tickFormatter={(v: number | string) => `${v}m`}
-              tick={{ fill: '#5B626B', fontSize: 12 }}
-              axisLine={false}
-              tickLine={false}
-              width={44}
-            />
-            <Tooltip
-              content={<WaterfallTooltip />}
-              cursor={{ fill: '#F5F6F4', fillOpacity: 0.7 }}
-            />
-            <Bar
-              dataKey="base"
-              stackId="waterfall"
-              fill="transparent"
-              tooltipType="none"
-              isAnimationActive={false}
-            />
-            <Bar
-              dataKey="delta"
-              stackId="waterfall"
-              radius={[3, 3, 3, 3]}
-              minPointSize={2}
-              maxBarSize={42}
-            >
-              {data.map((entry) => (
-                <Cell key={entry.id} fill={entry.color} />
-              ))}
-              <LabelList
-                dataKey="barLabel"
-                position="top"
-                offset={6}
-                fill="#1A1D21"
-                fontSize={11}
-                fontWeight={500}
-              />
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+      <div className="divide-y divide-line/70">
+        <Row label="Baseline" left={0} width={pct(first.avg_min)} color={COLOR_GHOST}
+          value={`${first.avg_min.toFixed(1)} min`} valueTone="text-slate" strong />
+        {rows.map((r) => (
+          <Row
+            key={r.id}
+            label={r.label}
+            sub={r.description}
+            left={pct(r.from)}
+            width={pct(r.to) - pct(r.from)}
+            color={r.diff <= 0 ? COLOR_TEAL : COLOR_ROSE}
+            value={formatDeltaLabel(r.diff)}
+            valueTone={Math.abs(r.diff) < 0.05 ? 'text-faint' : r.diff < 0 ? 'text-teal' : 'text-rose'}
+          />
+        ))}
+        <Row label="RushLess" left={0} width={pct(last.avg_min)} color={COLOR_INK}
+          value={`${last.avg_min.toFixed(1)} min`} valueTone="text-ink" strong />
       </div>
+      <p className="mt-3 text-xs text-slate">
+        Net change{' '}
+        <span className={clsx('font-medium', total <= 0 ? 'text-teal' : 'text-rose')}>{formatDeltaLabel(total)}</span>{' '}
+        ({((total / first.avg_min) * 100).toFixed(0)}%). Bars start at {lo.toFixed(0)} min so small steps stay visible.
+      </p>
     </div>
   )
 }

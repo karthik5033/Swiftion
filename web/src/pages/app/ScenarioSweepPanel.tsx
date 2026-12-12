@@ -13,6 +13,7 @@ import clsx from 'clsx'
 import { Badge, Button, Card, EmptyState } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
 import type { ScenarioItem } from '../../lib/types'
+import { useResults } from '../../lib/results'
 
 export interface ScenarioSweepPanelProps {
   scenarios: ScenarioItem[]
@@ -150,7 +151,26 @@ export function ScenarioSweepPanel({ scenarios, seed }: ScenarioSweepPanelProps)
     }
   }, [scenarios, seed])
 
-  const visibleRows = resultSeed === seed ? rows : []
+  const results = useResults()
+  const liveRows = resultSeed === seed ? rows : []
+  const precomputedRows: SweepRow[] = useMemo(() => {
+    if (!results) return []
+    const order = scenarios.length ? scenarios.map((s) => s.id) : Object.keys(results.scenarios)
+    return order
+      .filter((id) => results.scenarios[id])
+      .map((id) => {
+        const r = results.scenarios[id]
+        return {
+          id,
+          name: r.name,
+          baselineAvg: r.baseline.avg_min.mean,
+          rushlessAvg: r.rushless.avg_min.mean,
+          improvementPct: r.check.faster_pct,
+        }
+      })
+  }, [results, scenarios])
+  const showingPrecomputed = liveRows.length === 0 && precomputedRows.length > 0
+  const visibleRows = liveRows.length > 0 ? liveRows : precomputedRows
 
   const avgImprovementPct = useMemo(() => {
     if (visibleRows.length === 0) return null
@@ -177,7 +197,9 @@ export function ScenarioSweepPanel({ scenarios, seed }: ScenarioSweepPanelProps)
             ) : null}
           </div>
           <p className="text-xs text-slate">
-            Compare baseline vs RushLess average delivery time across all {scenarios.length || 0} scenarios on seed {seed}.
+            {showingPrecomputed
+              ? `Baseline vs RushLess average delivery time, mean of seeds 1-10 (precomputed). Run it live for seed ${seed}.`
+              : `Baseline vs RushLess average delivery time across all ${scenarios.length || 0} scenarios on seed ${seed}.`}
           </p>
         </div>
 
@@ -192,7 +214,7 @@ export function ScenarioSweepPanel({ scenarios, seed }: ScenarioSweepPanelProps)
           ) : (
             <Play className="h-4 w-4" aria-hidden="true" />
           )}
-          <span>Compare all scenarios</span>
+          <span>Run live on seed {seed}</span>
         </Button>
       </div>
 

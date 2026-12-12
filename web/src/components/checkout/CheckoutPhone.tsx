@@ -58,7 +58,8 @@ export function CheckoutPhone({
   const totalCount = items.reduce((sum, item) => sum + item.qty, 0)
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0)
   const deliveryFee = greenSlot ? 0 : 19
-  const totalPayable = subtotal + deliveryFee
+  const gateMeetDiscount = gateMeet ? 10 : 0
+  const totalPayable = subtotal + deliveryFee - gateMeetDiscount
 
   const slotOffset = greenSlot ? 4 : 0
   const etaLo = quote ? Math.round(quote.eta_lo) + slotOffset : null
@@ -202,14 +203,14 @@ export function CheckoutPhone({
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3 rounded-panel border border-line bg-mist/50 px-3 py-2.5">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-semibold text-ink">
-                      Meet the rider at the gate
+                  <div className="whitespace-nowrap text-xs font-semibold text-ink">
+                    Gate-Meet{' '}
+                    <span className={clsx('font-medium', gateMeet ? 'text-teal' : 'text-slate')}>
+                      · ₹10 off
                     </span>
-                    <Badge tone={gateMeet ? 'teal' : 'neutral'}>Gate-Meet</Badge>
                   </div>
-                  <p className="text-[11px] text-slate">
-                    Skip tower lift wait and narrow your ETA window
+                  <p className="mt-0.5 text-[11px] leading-snug text-slate">
+                    Meet the rider at the society gate: no lift wait, tighter window
                   </p>
                 </div>
                 <button
@@ -284,6 +285,12 @@ export function CheckoutPhone({
                   {deliveryFee === 0 ? 'Free' : `₹${deliveryFee}`}
                 </span>
               </div>
+              {gateMeetDiscount > 0 ? (
+                <div className="flex items-center justify-between text-xs text-slate">
+                  <span>Gate-Meet discount</span>
+                  <span className="tnum font-medium text-teal">−₹{gateMeetDiscount}</span>
+                </div>
+              ) : null}
               <Button
                 variant="primary"
                 size="lg"

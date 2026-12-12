@@ -32,7 +32,7 @@ function isMobileStore(store: StoreSummary): boolean {
 }
 
 function formatPickers(store: StoreSummary): string {
-  return isMobileStore(store) ? 'Mobile depot' : String(store.pickers)
+  return isMobileStore(store) ? 'No picking' : String(store.pickers)
 }
 
 function StoreOrdersTooltip({ active, payload }: StoreTooltipProps) {
@@ -47,7 +47,7 @@ function StoreOrdersTooltip({ active, payload }: StoreTooltipProps) {
       <p className="mb-1.5 font-medium text-ink">{store.name}</p>
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-4">
-          <span className="text-slate">Orders today</span>
+          <span className="text-slate">Orders this evening</span>
           <span className="tnum font-medium text-ink">{store.orders_today}</span>
         </div>
         <div className="flex items-center justify-between gap-4">
@@ -224,7 +224,7 @@ export function Stores() {
                   <div className="space-y-3 rounded-panel border border-line bg-mist/50 p-3.5">
                     <dl className="grid grid-cols-2 gap-3">
                       <div>
-                        <dt className="text-xs text-slate">Orders today</dt>
+                        <dt className="text-xs text-slate">Orders this evening</dt>
                         <dd className="tnum mt-0.5 text-lg font-semibold text-ink">
                           {store.orders_today}
                         </dd>
@@ -337,7 +337,7 @@ export function Stores() {
                   />
                   <Bar
                     dataKey="orders_today"
-                    name="Orders today"
+                    name="Orders this evening"
                     fill="#0F6E68"
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}

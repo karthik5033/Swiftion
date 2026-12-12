@@ -98,6 +98,21 @@ export function Riders() {
     })
   }, [riders, searchQuery, statusFilter])
 
+  const summary = useMemo(() => {
+    const onShift = riders.filter((r) => r.status !== 'offline')
+    const orders = onShift.map((r) => r.orders_done)
+    const total = orders.reduce((a, b) => a + b, 0)
+    return {
+      onShift: onShift.length,
+      offline: riders.length - onShift.length,
+      breaks: riders.filter((r) => r.status === 'break').length,
+      avgOrders: onShift.length ? total / onShift.length : 0,
+      minOrders: orders.length ? Math.min(...orders) : 0,
+      maxOrders: orders.length ? Math.max(...orders) : 0,
+      avgKm: onShift.length ? onShift.reduce((a, r) => a + r.km, 0) / onShift.length : 0,
+    }
+  }, [riders])
+
   const handleRowKeyDown = useCallback(
     (event: KeyboardEvent<HTMLTableRowElement>, rider: RiderSummary) => {
       if (event.key === 'Enter' || event.key === ' ') {
@@ -151,6 +166,32 @@ export function Riders() {
           }
         />
       ) : (
+        <>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          {[
+            { label: 'On shift', value: `${summary.onShift}`, sub: summary.offline ? `${summary.offline} logged off` : 'whole fleet', filter: 'all' },
+            { label: 'On mandatory break', value: `${summary.breaks}`, sub: '10 min after 2 h riding', filter: 'break' },
+            { label: 'Orders per rider', value: summary.avgOrders.toFixed(1), sub: `range ${summary.minOrders}–${summary.maxOrders}`, filter: null },
+            { label: 'Distance per rider', value: `${summary.avgKm.toFixed(0)} km`, sub: 'this evening', filter: null },
+            { label: 'Speed-cap breaches', value: '0', sub: 'hard 25 km/h limit', filter: null },
+          ].map((t) => (
+            <button
+              key={t.label}
+              type="button"
+              disabled={!t.filter}
+              onClick={() => t.filter && setStatusFilter(t.filter)}
+              className={clsx(
+                'rounded-panel border border-line bg-paper p-4 text-left transition-colors',
+                t.filter ? 'hover:border-faint hover:bg-mist/40' : 'cursor-default',
+                t.filter && statusFilter === t.filter && t.filter !== 'all' ? 'border-teal bg-teal-soft/30' : '',
+              )}
+            >
+              <div className="text-xs text-slate">{t.label}</div>
+              <div className="tnum mt-1 text-2xl font-semibold tracking-[-0.02em] text-ink">{t.value}</div>
+              <div className="mt-0.5 text-xs text-faint">{t.sub}</div>
+            </button>
+          ))}
+        </div>
         <Card padding="none" className="overflow-hidden">
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
@@ -270,6 +311,7 @@ export function Riders() {
             </div>
           )}
         </Card>
+        </>
       )}
 
       <RiderDrawer rider={selectedRider} onClose={() => setSelectedRider(null)} />

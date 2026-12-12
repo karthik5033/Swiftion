@@ -22,14 +22,18 @@ function featuredStats(res: ResultsFile | null): Stat[] {
   ];
 }
 
-function DiagramStoreChoice() {
+
+function DiagramHandoff() {
   return (
     <svg viewBox="0 0 180 56" className="w-full max-w-[180px] h-[56px]" fill="none" aria-hidden="true">
-      <rect x="8" y="10" width="22" height="22" rx="4" stroke="#1A1D21" strokeWidth="1.5" />
-      <rect x="8" y="38" width="22" height="12" rx="3" stroke="#8D939A" strokeWidth="1.25" />
-      <path d="M30 21C68 21 96 28 148 28" stroke="#0F6E68" strokeWidth="1.75" />
-      <path d="M30 44C72 44 102 32 148 28" stroke="#A7ADB3" strokeWidth="1.35" strokeDasharray="3 3" />
-      <circle cx="154" cy="28" r="6" fill="#E3F1EF" stroke="#0F6E68" strokeWidth="1.5" />
+      <path d="M10 18H150" stroke="#E3E5E1" strokeWidth="6" strokeLinecap="round" />
+      <path d="M10 18H118" stroke="#A7ADB3" strokeWidth="6" strokeLinecap="round" />
+      <path d="M10 40H150" stroke="#E3E5E1" strokeWidth="6" strokeLinecap="round" />
+      <path d="M58 40H118" stroke="#0F6E68" strokeWidth="6" strokeLinecap="round" />
+      <path d="M118 8V50" stroke="#1A1D21" strokeWidth="1.25" strokeDasharray="3 3" />
+      <circle cx="118" cy="40" r="5" fill="#E3F1EF" stroke="#0F6E68" strokeWidth="1.5" />
+      <text x="156" y="21" fontSize="8" fill="#5B626B">pack</text>
+      <text x="156" y="43" fontSize="8" fill="#5B626B">rider</text>
     </svg>
   );
 }
@@ -157,7 +161,7 @@ function LeverTile({
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs leading-[1.5]">
               <span className="text-slate">
-                Picker priority follows incoming rider arrival time instead of raw checkout timestamp.
+                The nearest store was out of stock; RushLess rerouted to the store that could deliver soonest.
               </span>
               <span className="text-faint tabular-nums shrink-0">
                 Mean of seeds 1-5, levers added one at a time.
@@ -204,9 +208,9 @@ export function Levers() {
         <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-5">
           <LeverTile
             number="01"
-            title="Just-in-time pick handoff"
-            description="RushLess schedules rider arrival to match predicted pack-complete time and sequences picker queues by incoming rider ETA. Orders do not cool on shelves and riders do not idle in store bays."
-            metric="Zero-wait handoff"
+            title="Smart store choice and stock-out recovery"
+            description="Each basket goes to the store that can deliver it soonest, counting picker queue, pack time, rider approach and the road leg. A store that is out of an item is skipped, or the customer is offered a substitute, so one stock-out never stalls the order."
+            metric="Total-time argmin"
             diagram={<LeverStoreAnimation />}
             featured
             className="lg:col-span-7 lg:row-span-2"
@@ -214,10 +218,10 @@ export function Levers() {
 
           <LeverTile
             number="02"
-            title="Smart store choice and stock-out recovery"
-            description="Assigns each basket to the store with the lowest total delivered time across picker queue, rider approach, and road leg, splitting or substituting missing items without breaking SLA."
-            metric="Total-time argmin"
-            diagram={<DiagramStoreChoice />}
+            title="Just-in-time pick handoff"
+            description="Riders are dispatched to arrive as the bag is packed, and pickers serve the orders whose rider is closest first. Orders do not cool on shelves and riders do not idle in store bays."
+            metric="Zero-wait handoff"
+            diagram={<DiagramHandoff />}
             className="lg:col-span-5"
           />
 

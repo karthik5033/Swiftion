@@ -1,12 +1,12 @@
 {
   "alpha": 0.1,
-  "qhat_min": 0.055,
-  "train": 70033,
-  "calib": 23372,
-  "test": 19519,
-  "test_mae_min": 1.994,
-  "test_coverage_pct": 90.2,
-  "test_mean_width_min": 8.14,
+  "qhat_min": 0.075,
+  "train": 70031,
+  "calib": 23360,
+  "test": 19485,
+  "test_mae_min": 2.098,
+  "test_coverage_pct": 90.3,
+  "test_mean_width_min": 8.47,
   "features": [
     "ready_in",
     "ride",
@@ -28,13 +28,13 @@
     "batched_share"
   ],
   "importance": {
-    "ride": 459098.7,
-    "free": 401958.7,
-    "rider_eta": 210877.9,
-    "ready_in": 146117.0,
-    "gate_meet": 128520.5,
-    "gated": 113443.3,
-    "pressure": 99215.8,
-    "store_backlog": 16156.4
+    "ride": 447561.3,
+    "free": 410603.8,
+    "rider_eta": 195371.9,
+    "gated": 141321.5,
+    "ready_in": 121965.1,
+    "pressure": 85150.4,
+    "gate_meet": 18452.7,
+    "store_backlog": 15521.9
   }
 }

@@ -1,0 +1,1779 @@
+{
+  "generated": "2026-12-12 15:24",
+  "sla_min": 15.0,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "fleet": {
+    "riders": 54,
+    "stores": 4,
+    "e_carts": 2
+  },
+  "scenarios": {
+    "normal_weekday": {
+      "name": "Normal weekday",
+      "baseline": {
+        "avg_min": {
+          "mean": 11.04,
+          "std": 0.33
+        },
+        "p90_min": {
+          "mean": 15.89,
+          "std": 0.76
+        },
+        "on_time_pct": {
+          "mean": 86.08,
+          "std": 2.86
+        },
+        "cost_per_order": {
+          "mean": 64.03,
+          "std": 1.34
+        },
+        "cancelled": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "orders": {
+          "mean": 523.4,
+          "std": 12.18
+        },
+        "delivered": {
+          "mean": 523.4,
+          "std": 12.18
+        },
+        "eta_mae": {
+          "mean": 2.86,
+          "std": 0.2
+        },
+        "coverage": {
+          "mean": 11.61,
+          "std": 1.4
+        },
+        "decision_ms": {
+          "mean": 0.03,
+          "std": 0.02
+        },
+        "gini": {
+          "mean": 0.12,
+          "std": 0.02
+        },
+        "utilisation": {
+          "mean": 72.27,
+          "std": 2.38
+        }
+      },
+      "rushless": {
+        "avg_min": {
+          "mean": 10.37,
+          "std": 0.19
+        },
+        "p90_min": {
+          "mean": 14.4,
+          "std": 0.38
+        },
+        "on_time_pct": {
+          "mean": 92.64,
+          "std": 1.81
+        },
+        "cost_per_order": {
+          "mean": 62.52,
+          "std": 0.7
+        },
+        "cancelled": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "orders": {
+          "mean": 523.4,
+          "std": 12.18
+        },
+        "delivered": {
+          "mean": 523.4,
+          "std": 12.18
+        },
+        "eta_mae": {
+          "mean": 0.52,
+          "std": 0.07
+        },
+        "coverage": {
+          "mean": 90.75,
+          "std": 0.54
+        },
+        "decision_ms": {
+          "mean": 3.45,
+          "std": 0.12
+        },
+        "gini": {
+          "mean": 0.08,
+          "std": 0.0
+        },
+        "utilisation": {
+          "mean": 66.59,
+          "std": 1.63
+        },
+        "max_tick_ms": {
+          "max": 199.17
+        }
+      },
+      "check": {
+        "faster_pct": 6.1,
+        "on_time_gain_pct": 7.6,
+        "on_time_gain_pts": 6.6,
+        "cost_change_pct": -2.4,
+        "speed_target": false,
+        "on_time_target": false,
+        "cost_ok": true,
+        "meets_brief": false
+      },
+      "per_seed": [
+        {
+          "seed": 1,
+          "baseline_avg": 10.57,
+          "rushless_avg": 10.18,
+          "baseline_on_time": 90.5,
+          "rushless_on_time": 93.7
+        },
+        {
+          "seed": 2,
+          "baseline_avg": 10.78,
+          "rushless_avg": 10.25,
+          "baseline_on_time": 86.9,
+          "rushless_on_time": 94.2
+        },
+        {
+          "seed": 3,
+          "baseline_avg": 10.46,
+          "rushless_avg": 10.18,
+          "baseline_on_time": 91.1,
+          "rushless_on_time": 93.7
+        },
+        {
+          "seed": 4,
+          "baseline_avg": 11.09,
+          "rushless_avg": 10.48,
+          "baseline_on_time": 86.3,
+          "rushless_on_time": 92.3
+        },
+        {
+          "seed": 5,
+          "baseline_avg": 11.28,
+          "rushless_avg": 10.81,
+          "baseline_on_time": 83.7,
+          "rushless_on_time": 87.9
+        },
+        {
+          "seed": 6,
+          "baseline_avg": 11.46,
+          "rushless_avg": 10.18,
+          "baseline_on_time": 83.7,
+          "rushless_on_time": 94.9
+        },
+        {
+          "seed": 7,
+          "baseline_avg": 11.03,
+          "rushless_avg": 10.34,
+          "baseline_on_time": 87.4,
+          "rushless_on_time": 92.4
+        },
+        {
+          "seed": 8,
+          "baseline_avg": 11.22,
+          "rushless_avg": 10.39,
+          "baseline_on_time": 83.9,
+          "rushless_on_time": 92.4
+        },
+        {
+          "seed": 9,
+          "baseline_avg": 11.45,
+          "rushless_avg": 10.51,
+          "baseline_on_time": 81.8,
+          "rushless_on_time": 92.1
+        },
+        {
+          "seed": 10,
+          "baseline_avg": 11.01,
+          "rushless_avg": 10.36,
+          "baseline_on_time": 85.5,
+          "rushless_on_time": 92.8
+        }
+      ]
+    },
+    "monsoon_evening": {
+      "name": "Monsoon evening",
+      "baseline": {
+        "avg_min": {
+          "mean": 31.96,
+          "std": 1.87
+        },
+        "p90_min": {
+          "mean": 53.41,
+          "std": 1.5
+        },
+        "on_time_pct": {
+          "mean": 26.13,
+          "std": 3.84
+        },
+        "cost_per_order": {
+          "mean": 68.57,
+          "std": 0.52
+        },
+        "cancelled": {
+          "mean": 18.8,
+          "std": 14.57
+        },
+        "orders": {
+          "mean": 579.9,
+          "std": 14.06
+        },
+        "delivered": {
+          "mean": 554.5,
+          "std": 7.45
+        },
+        "eta_mae": {
+          "mean": 22.46,
+          "std": 1.84
+        },
+        "coverage": {
+          "mean": 3.7,
+          "std": 0.89
+        },
+        "decision_ms": {
+          "mean": 0.06,
+          "std": 0.01
+        },
+        "gini": {
+          "mean": 0.14,
+          "std": 0.01
+        },
+        "utilisation": {
+          "mean": 88.62,
+          "std": 1.22
+        }
+      },
+      "rushless": {
+        "avg_min": {
+          "mean": 19.88,
+          "std": 0.94
+        },
+        "p90_min": {
+          "mean": 32.91,
+          "std": 1.93
+        },
+        "on_time_pct": {
+          "mean": 36.23,
+          "std": 4.15
+        },
+        "cost_per_order": {
+          "mean": 65.3,
+          "std": 1.33
+        },
+        "cancelled": {
+          "mean": 2.3,
+          "std": 2.57
+        },
+        "orders": {
+          "mean": 579.9,
+          "std": 14.06
+        },
+        "delivered": {
+          "mean": 577.6,
+          "std": 12.48
+        },
+        "eta_mae": {
+          "mean": 3.58,
+          "std": 0.34
+        },
+        "coverage": {
+          "mean": 91.29,
+          "std": 0.64
+        },
+        "decision_ms": {
+          "mean": 5.14,
+          "std": 1.3
+        },
+        "gini": {
+          "mean": 0.14,
+          "std": 0.01
+        },
+        "utilisation": {
+          "mean": 82.72,
+          "std": 1.77
+        },
+        "max_tick_ms": {
+          "max": 139.63
+        }
+      },
+      "check": {
+        "faster_pct": 37.8,
+        "on_time_gain_pct": 38.7,
+        "on_time_gain_pts": 10.1,
+        "cost_change_pct": -4.8,
+        "speed_target": true,
+        "on_time_target": true,
+        "cost_ok": true,
+        "meets_brief": true
+      },
+      "per_seed": [
+        {
+          "seed": 1,
+          "baseline_avg": 32.17,
+          "rushless_avg": 20.57,
+          "baseline_on_time": 25.0,
+          "rushless_on_time": 31.4
+        },
+        {
+          "seed": 2,
+          "baseline_avg": 32.39,
+          "rushless_avg": 19.85,
+          "baseline_on_time": 23.5,
+          "rushless_on_time": 34.9
+        },
+        {
+          "seed": 3,
+          "baseline_avg": 31.4,
+          "rushless_avg": 18.5,
+          "baseline_on_time": 26.5,
+          "rushless_on_time": 42.5
+        },
+        {
+          "seed": 4,
+          "baseline_avg": 34.21,
+          "rushless_avg": 20.24,
+          "baseline_on_time": 20.6,
+          "rushless_on_time": 32.5
+        },
+        {
+          "seed": 5,
+          "baseline_avg": 33.37,
+          "rushless_avg": 20.15,
+          "baseline_on_time": 23.5,
+          "rushless_on_time": 33.8
+        },
+        {
+          "seed": 6,
+          "baseline_avg": 28.46,
+          "rushless_avg": 18.53,
+          "baseline_on_time": 33.1,
+          "rushless_on_time": 40.4
+        },
+        {
+          "seed": 7,
+          "baseline_avg": 34.26,
+          "rushless_avg": 21.41,
+          "baseline_on_time": 22.3,
+          "rushless_on_time": 31.6
+        },
+        {
+          "seed": 8,
+          "baseline_avg": 33.38,
+          "rushless_avg": 20.96,
+          "baseline_on_time": 25.8,
+          "rushless_on_time": 33.6
+        },
+        {
+          "seed": 9,
+          "baseline_avg": 29.88,
+          "rushless_avg": 18.97,
+          "baseline_on_time": 30.7,
+          "rushless_on_time": 41.1
+        },
+        {
+          "seed": 10,
+          "baseline_avg": 30.13,
+          "rushless_avg": 19.61,
+          "baseline_on_time": 30.3,
+          "rushless_on_time": 40.5
+        }
+      ]
+    },
+    "rider_shortage": {
+      "name": "Rider shortage",
+      "baseline": {
+        "avg_min": {
+          "mean": 22.38,
+          "std": 4.25
+        },
+        "p90_min": {
+          "mean": 39.31,
+          "std": 8.27
+        },
+        "on_time_pct": {
+          "mean": 40.49,
+          "std": 10.78
+        },
+        "cost_per_order": {
+          "mean": 68.14,
+          "std": 0.66
+        },
+        "cancelled": {
+          "mean": 0.7,
+          "std": 1.79
+        },
+        "orders": {
+          "mean": 516.4,
+          "std": 27.48
+        },
+        "delivered": {
+          "mean": 511.1,
+          "std": 22.7
+        },
+        "eta_mae": {
+          "mean": 13.13,
+          "std": 4.09
+        },
+        "coverage": {
+          "mean": 5.61,
+          "std": 1.77
+        },
+        "decision_ms": {
+          "mean": 0.05,
+          "std": 0.01
+        },
+        "gini": {
+          "mean": 0.07,
+          "std": 0.01
+        },
+        "utilisation": {
+          "mean": 87.15,
+          "std": 3.05
+        }
+      },
+      "rushless": {
+        "avg_min": {
+          "mean": 14.99,
+          "std": 1.56
+        },
+        "p90_min": {
+          "mean": 23.11,
+          "std": 3.04
+        },
+        "on_time_pct": {
+          "mean": 56.48,
+          "std": 11.69
+        },
+        "cost_per_order": {
+          "mean": 66.27,
+          "std": 1.68
+        },
+        "cancelled": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "orders": {
+          "mean": 516.4,
+          "std": 27.48
+        },
+        "delivered": {
+          "mean": 516.4,
+          "std": 27.48
+        },
+        "eta_mae": {
+          "mean": 1.98,
+          "std": 0.54
+        },
+        "coverage": {
+          "mean": 91.81,
+          "std": 1.08
+        },
+        "decision_ms": {
+          "mean": 2.36,
+          "std": 0.4
+        },
+        "gini": {
+          "mean": 0.07,
+          "std": 0.0
+        },
+        "utilisation": {
+          "mean": 80.63,
+          "std": 2.7
+        },
+        "max_tick_ms": {
+          "max": 223.49
+        }
+      },
+      "check": {
+        "faster_pct": 33.0,
+        "on_time_gain_pct": 39.5,
+        "on_time_gain_pts": 16.0,
+        "cost_change_pct": -2.7,
+        "speed_target": true,
+        "on_time_target": true,
+        "cost_ok": true,
+        "meets_brief": true
+      },
+      "per_seed": [
+        {
+          "seed": 1,
+          "baseline_avg": 24.8,
+          "rushless_avg": 15.6,
+          "baseline_on_time": 33.9,
+          "rushless_on_time": 53.2
+        },
+        {
+          "seed": 2,
+          "baseline_avg": 13.47,
+          "rushless_avg": 11.55,
+          "baseline_on_time": 67.3,
+          "rushless_on_time": 82.8
+        },
+        {
+          "seed": 3,
+          "baseline_avg": 24.19,
+          "rushless_avg": 15.66,
+          "baseline_on_time": 29.9,
+          "rushless_on_time": 49.7
+        },
+        {
+          "seed": 4,
+          "baseline_avg": 22.98,
+          "rushless_avg": 15.32,
+          "baseline_on_time": 32.2,
+          "rushless_on_time": 51.0
+        },
+        {
+          "seed": 5,
+          "baseline_avg": 27.26,
+          "rushless_avg": 16.26,
+          "baseline_on_time": 31.5,
+          "rushless_on_time": 46.7
+        },
+        {
+          "seed": 6,
+          "baseline_avg": 18.96,
+          "rushless_avg": 13.59,
+          "baseline_on_time": 45.3,
+          "rushless_on_time": 65.4
+        },
+        {
+          "seed": 7,
+          "baseline_avg": 26.9,
+          "rushless_avg": 17.12,
+          "baseline_on_time": 37.6,
+          "rushless_on_time": 43.8
+        },
+        {
+          "seed": 8,
+          "baseline_avg": 19.21,
+          "rushless_avg": 15.52,
+          "baseline_on_time": 48.1,
+          "rushless_on_time": 54.1
+        },
+        {
+          "seed": 9,
+          "baseline_avg": 26.55,
+          "rushless_avg": 15.86,
+          "baseline_on_time": 34.7,
+          "rushless_on_time": 48.3
+        },
+        {
+          "seed": 10,
+          "baseline_avg": 19.5,
+          "rushless_avg": 13.42,
+          "baseline_on_time": 44.4,
+          "rushless_on_time": 69.8
+        }
+      ]
+    },
+    "stockout_store2": {
+      "name": "Stock-out at Koramangala",
+      "baseline": {
+        "avg_min": {
+          "mean": 25.8,
+          "std": 1.66
+        },
+        "p90_min": {
+          "mean": 38.39,
+          "std": 1.65
+        },
+        "on_time_pct": {
+          "mean": 25.57,
+          "std": 2.28
+        },
+        "cost_per_order": {
+          "mean": 69.92,
+          "std": 0.9
+        },
+        "cancelled": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "orders": {
+          "mean": 513.6,
+          "std": 17.68
+        },
+        "delivered": {
+          "mean": 513.5,
+          "std": 17.6
+        },
+        "eta_mae": {
+          "mean": 16.39,
+          "std": 1.61
+        },
+        "coverage": {
+          "mean": 4.09,
+          "std": 1.02
+        },
+        "decision_ms": {
+          "mean": 0.06,
+          "std": 0.03
+        },
+        "gini": {
+          "mean": 0.09,
+          "std": 0.01
+        },
+        "utilisation": {
+          "mean": 83.7,
+          "std": 1.0
+        }
+      },
+      "rushless": {
+        "avg_min": {
+          "mean": 11.1,
+          "std": 0.27
+        },
+        "p90_min": {
+          "mean": 15.86,
+          "std": 0.46
+        },
+        "on_time_pct": {
+          "mean": 85.81,
+          "std": 1.85
+        },
+        "cost_per_order": {
+          "mean": 65.09,
+          "std": 1.02
+        },
+        "cancelled": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "orders": {
+          "mean": 513.6,
+          "std": 17.68
+        },
+        "delivered": {
+          "mean": 513.6,
+          "std": 17.68
+        },
+        "eta_mae": {
+          "mean": 0.56,
+          "std": 0.09
+        },
+        "coverage": {
+          "mean": 91.09,
+          "std": 0.48
+        },
+        "decision_ms": {
+          "mean": 3.13,
+          "std": 0.28
+        },
+        "gini": {
+          "mean": 0.08,
+          "std": 0.01
+        },
+        "utilisation": {
+          "mean": 68.53,
+          "std": 2.07
+        },
+        "max_tick_ms": {
+          "max": 85.15
+        }
+      },
+      "check": {
+        "faster_pct": 57.0,
+        "on_time_gain_pct": 235.6,
+        "on_time_gain_pts": 60.2,
+        "cost_change_pct": -6.9,
+        "speed_target": true,
+        "on_time_target": true,
+        "cost_ok": true,
+        "meets_brief": true
+      },
+      "per_seed": [
+        {
+          "seed": 1,
+          "baseline_avg": 26.69,
+          "rushless_avg": 11.41,
+          "baseline_on_time": 23.8,
+          "rushless_on_time": 82.1
+        },
+        {
+          "seed": 2,
+          "baseline_avg": 23.29,
+          "rushless_avg": 10.83,
+          "baseline_on_time": 28.6,
+          "rushless_on_time": 87.4
+        },
+        {
+          "seed": 3,
+          "baseline_avg": 25.09,
+          "rushless_avg": 10.94,
+          "baseline_on_time": 26.3,
+          "rushless_on_time": 88.4
+        },
+        {
+          "seed": 4,
+          "baseline_avg": 29.3,
+          "rushless_avg": 11.64,
+          "baseline_on_time": 21.5,
+          "rushless_on_time": 82.7
+        },
+        {
+          "seed": 5,
+          "baseline_avg": 26.75,
+          "rushless_avg": 11.12,
+          "baseline_on_time": 25.2,
+          "rushless_on_time": 86.4
+        },
+        {
+          "seed": 6,
+          "baseline_avg": 26.54,
+          "rushless_avg": 11.28,
+          "baseline_on_time": 23.9,
+          "rushless_on_time": 85.7
+        },
+        {
+          "seed": 7,
+          "baseline_avg": 25.42,
+          "rushless_avg": 10.68,
+          "baseline_on_time": 24.3,
+          "rushless_on_time": 86.4
+        },
+        {
+          "seed": 8,
+          "baseline_avg": 23.46,
+          "rushless_avg": 11.11,
+          "baseline_on_time": 28.6,
+          "rushless_on_time": 86.1
+        },
+        {
+          "seed": 9,
+          "baseline_avg": 26.26,
+          "rushless_avg": 10.93,
+          "baseline_on_time": 25.0,
+          "rushless_on_time": 86.5
+        },
+        {
+          "seed": 10,
+          "baseline_avg": 25.25,
+          "rushless_avg": 11.02,
+          "baseline_on_time": 28.5,
+          "rushless_on_time": 86.4
+        }
+      ]
+    },
+    "match_night": {
+      "name": "Match night",
+      "baseline": {
+        "avg_min": {
+          "mean": 21.31,
+          "std": 2.46
+        },
+        "p90_min": {
+          "mean": 38.54,
+          "std": 4.37
+        },
+        "on_time_pct": {
+          "mean": 43.4,
+          "std": 4.75
+        },
+        "cost_per_order": {
+          "mean": 66.85,
+          "std": 0.6
+        },
+        "cancelled": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "orders": {
+          "mean": 626.4,
+          "std": 17.97
+        },
+        "delivered": {
+          "mean": 623.7,
+          "std": 16.49
+        },
+        "eta_mae": {
+          "mean": 12.19,
+          "std": 2.39
+        },
+        "coverage": {
+          "mean": 6.46,
+          "std": 1.01
+        },
+        "decision_ms": {
+          "mean": 0.05,
+          "std": 0.01
+        },
+        "gini": {
+          "mean": 0.09,
+          "std": 0.01
+        },
+        "utilisation": {
+          "mean": 82.48,
+          "std": 1.61
+        }
+      },
+      "rushless": {
+        "avg_min": {
+          "mean": 14.55,
+          "std": 1.16
+        },
+        "p90_min": {
+          "mean": 23.03,
+          "std": 2.18
+        },
+        "on_time_pct": {
+          "mean": 59.54,
+          "std": 7.83
+        },
+        "cost_per_order": {
+          "mean": 65.24,
+          "std": 0.7
+        },
+        "cancelled": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "orders": {
+          "mean": 626.4,
+          "std": 17.97
+        },
+        "delivered": {
+          "mean": 626.4,
+          "std": 17.97
+        },
+        "eta_mae": {
+          "mean": 1.89,
+          "std": 0.41
+        },
+        "coverage": {
+          "mean": 92.0,
+          "std": 0.69
+        },
+        "decision_ms": {
+          "mean": 3.75,
+          "std": 0.65
+        },
+        "gini": {
+          "mean": 0.07,
+          "std": 0.01
+        },
+        "utilisation": {
+          "mean": 76.18,
+          "std": 1.85
+        },
+        "max_tick_ms": {
+          "max": 58.86
+        }
+      },
+      "check": {
+        "faster_pct": 31.7,
+        "on_time_gain_pct": 37.2,
+        "on_time_gain_pts": 16.1,
+        "cost_change_pct": -2.4,
+        "speed_target": true,
+        "on_time_target": true,
+        "cost_ok": true,
+        "meets_brief": true
+      },
+      "per_seed": [
+        {
+          "seed": 1,
+          "baseline_avg": 20.14,
+          "rushless_avg": 14.31,
+          "baseline_on_time": 47.7,
+          "rushless_on_time": 59.8
+        },
+        {
+          "seed": 2,
+          "baseline_avg": 21.21,
+          "rushless_avg": 14.85,
+          "baseline_on_time": 39.4,
+          "rushless_on_time": 57.1
+        },
+        {
+          "seed": 3,
+          "baseline_avg": 19.37,
+          "rushless_avg": 14.32,
+          "baseline_on_time": 45.7,
+          "rushless_on_time": 59.8
+        },
+        {
+          "seed": 4,
+          "baseline_avg": 27.22,
+          "rushless_avg": 16.74,
+          "baseline_on_time": 32.3,
+          "rushless_on_time": 46.2
+        },
+        {
+          "seed": 5,
+          "baseline_avg": 20.2,
+          "rushless_avg": 14.29,
+          "baseline_on_time": 47.9,
+          "rushless_on_time": 62.1
+        },
+        {
+          "seed": 6,
+          "baseline_avg": 21.53,
+          "rushless_avg": 14.99,
+          "baseline_on_time": 42.9,
+          "rushless_on_time": 58.2
+        },
+        {
+          "seed": 7,
+          "baseline_avg": 23.52,
+          "rushless_avg": 15.68,
+          "baseline_on_time": 42.3,
+          "rushless_on_time": 51.5
+        },
+        {
+          "seed": 8,
+          "baseline_avg": 19.54,
+          "rushless_avg": 13.76,
+          "baseline_on_time": 45.9,
+          "rushless_on_time": 65.4
+        },
+        {
+          "seed": 9,
+          "baseline_avg": 18.1,
+          "rushless_avg": 12.06,
+          "baseline_on_time": 48.8,
+          "rushless_on_time": 77.4
+        },
+        {
+          "seed": 10,
+          "baseline_avg": 22.25,
+          "rushless_avg": 14.53,
+          "baseline_on_time": 41.1,
+          "rushless_on_time": 57.9
+        }
+      ]
+    },
+    "gated_peak": {
+      "name": "Gated high-rise peak",
+      "baseline": {
+        "avg_min": {
+          "mean": 13.42,
+          "std": 1.6
+        },
+        "p90_min": {
+          "mean": 19.51,
+          "std": 2.66
+        },
+        "on_time_pct": {
+          "mean": 69.32,
+          "std": 12.78
+        },
+        "cost_per_order": {
+          "mean": 67.35,
+          "std": 1.75
+        },
+        "cancelled": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "orders": {
+          "mean": 531.7,
+          "std": 22.49
+        },
+        "delivered": {
+          "mean": 531.7,
+          "std": 22.49
+        },
+        "eta_mae": {
+          "mean": 4.25,
+          "std": 1.38
+        },
+        "coverage": {
+          "mean": 9.94,
+          "std": 2.75
+        },
+        "decision_ms": {
+          "mean": 0.04,
+          "std": 0.0
+        },
+        "gini": {
+          "mean": 0.1,
+          "std": 0.02
+        },
+        "utilisation": {
+          "mean": 79.02,
+          "std": 3.54
+        }
+      },
+      "rushless": {
+        "avg_min": {
+          "mean": 11.47,
+          "std": 0.28
+        },
+        "p90_min": {
+          "mean": 15.5,
+          "std": 0.44
+        },
+        "on_time_pct": {
+          "mean": 86.8,
+          "std": 2.92
+        },
+        "cost_per_order": {
+          "mean": 64.12,
+          "std": 1.14
+        },
+        "cancelled": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "orders": {
+          "mean": 531.7,
+          "std": 22.49
+        },
+        "delivered": {
+          "mean": 531.7,
+          "std": 22.49
+        },
+        "eta_mae": {
+          "mean": 0.65,
+          "std": 0.05
+        },
+        "coverage": {
+          "mean": 91.2,
+          "std": 0.64
+        },
+        "decision_ms": {
+          "mean": 2.93,
+          "std": 0.18
+        },
+        "gini": {
+          "mean": 0.07,
+          "std": 0.01
+        },
+        "utilisation": {
+          "mean": 72.29,
+          "std": 3.33
+        },
+        "max_tick_ms": {
+          "max": 227.64
+        }
+      },
+      "check": {
+        "faster_pct": 14.5,
+        "on_time_gain_pct": 25.2,
+        "on_time_gain_pts": 17.5,
+        "cost_change_pct": -4.8,
+        "speed_target": false,
+        "on_time_target": true,
+        "cost_ok": true,
+        "meets_brief": true
+      },
+      "per_seed": [
+        {
+          "seed": 1,
+          "baseline_avg": 12.2,
+          "rushless_avg": 11.07,
+          "baseline_on_time": 79.7,
+          "rushless_on_time": 90.7
+        },
+        {
+          "seed": 2,
+          "baseline_avg": 12.58,
+          "rushless_avg": 11.44,
+          "baseline_on_time": 74.1,
+          "rushless_on_time": 86.2
+        },
+        {
+          "seed": 3,
+          "baseline_avg": 13.88,
+          "rushless_avg": 11.45,
+          "baseline_on_time": 66.1,
+          "rushless_on_time": 87.8
+        },
+        {
+          "seed": 4,
+          "baseline_avg": 12.13,
+          "rushless_avg": 11.35,
+          "baseline_on_time": 80.1,
+          "rushless_on_time": 86.8
+        },
+        {
+          "seed": 5,
+          "baseline_avg": 17.16,
+          "rushless_avg": 11.95,
+          "baseline_on_time": 39.9,
+          "rushless_on_time": 80.4
+        },
+        {
+          "seed": 6,
+          "baseline_avg": 12.53,
+          "rushless_avg": 11.13,
+          "baseline_on_time": 77.0,
+          "rushless_on_time": 89.5
+        },
+        {
+          "seed": 7,
+          "baseline_avg": 13.61,
+          "rushless_avg": 11.74,
+          "baseline_on_time": 67.2,
+          "rushless_on_time": 84.9
+        },
+        {
+          "seed": 8,
+          "baseline_avg": 12.14,
+          "rushless_avg": 11.35,
+          "baseline_on_time": 81.2,
+          "rushless_on_time": 89.4
+        },
+        {
+          "seed": 9,
+          "baseline_avg": 12.5,
+          "rushless_avg": 11.35,
+          "baseline_on_time": 75.1,
+          "rushless_on_time": 88.3
+        },
+        {
+          "seed": 10,
+          "baseline_avg": 15.49,
+          "rushless_avg": 11.9,
+          "baseline_on_time": 52.8,
+          "rushless_on_time": 84.0
+        }
+      ]
+    },
+    "combined_chaos": {
+      "name": "Combined chaos",
+      "baseline": {
+        "avg_min": {
+          "mean": 38.34,
+          "std": 0.72
+        },
+        "p90_min": {
+          "mean": 57.73,
+          "std": 0.59
+        },
+        "on_time_pct": {
+          "mean": 16.78,
+          "std": 1.21
+        },
+        "cost_per_order": {
+          "mean": 69.18,
+          "std": 0.66
+        },
+        "cancelled": {
+          "mean": 123.7,
+          "std": 17.37
+        },
+        "orders": {
+          "mean": 640.1,
+          "std": 13.13
+        },
+        "delivered": {
+          "mean": 499.4,
+          "std": 11.62
+        },
+        "eta_mae": {
+          "mean": 28.75,
+          "std": 0.7
+        },
+        "coverage": {
+          "mean": 2.93,
+          "std": 0.66
+        },
+        "decision_ms": {
+          "mean": 0.07,
+          "std": 0.01
+        },
+        "gini": {
+          "mean": 0.14,
+          "std": 0.01
+        },
+        "utilisation": {
+          "mean": 91.57,
+          "std": 1.48
+        }
+      },
+      "rushless": {
+        "avg_min": {
+          "mean": 24.44,
+          "std": 1.07
+        },
+        "p90_min": {
+          "mean": 42.1,
+          "std": 2.22
+        },
+        "on_time_pct": {
+          "mean": 23.96,
+          "std": 3.03
+        },
+        "cost_per_order": {
+          "mean": 63.71,
+          "std": 0.97
+        },
+        "cancelled": {
+          "mean": 32.6,
+          "std": 8.69
+        },
+        "orders": {
+          "mean": 640.1,
+          "std": 13.13
+        },
+        "delivered": {
+          "mean": 607.4,
+          "std": 9.32
+        },
+        "eta_mae": {
+          "mean": 4.86,
+          "std": 0.37
+        },
+        "coverage": {
+          "mean": 90.43,
+          "std": 0.87
+        },
+        "decision_ms": {
+          "mean": 9.27,
+          "std": 0.82
+        },
+        "gini": {
+          "mean": 0.14,
+          "std": 0.01
+        },
+        "utilisation": {
+          "mean": 85.34,
+          "std": 2.01
+        },
+        "max_tick_ms": {
+          "max": 288.79
+        }
+      },
+      "check": {
+        "faster_pct": 36.3,
+        "on_time_gain_pct": 42.8,
+        "on_time_gain_pts": 7.2,
+        "cost_change_pct": -7.9,
+        "speed_target": true,
+        "on_time_target": true,
+        "cost_ok": true,
+        "meets_brief": true
+      },
+      "per_seed": [
+        {
+          "seed": 1,
+          "baseline_avg": 38.29,
+          "rushless_avg": 24.43,
+          "baseline_on_time": 17.9,
+          "rushless_on_time": 22.5
+        },
+        {
+          "seed": 2,
+          "baseline_avg": 38.61,
+          "rushless_avg": 24.7,
+          "baseline_on_time": 15.6,
+          "rushless_on_time": 20.3
+        },
+        {
+          "seed": 3,
+          "baseline_avg": 37.95,
+          "rushless_avg": 24.74,
+          "baseline_on_time": 16.5,
+          "rushless_on_time": 23.6
+        },
+        {
+          "seed": 4,
+          "baseline_avg": 37.31,
+          "rushless_avg": 24.66,
+          "baseline_on_time": 16.7,
+          "rushless_on_time": 23.5
+        },
+        {
+          "seed": 5,
+          "baseline_avg": 38.21,
+          "rushless_avg": 24.03,
+          "baseline_on_time": 17.6,
+          "rushless_on_time": 23.8
+        },
+        {
+          "seed": 6,
+          "baseline_avg": 38.26,
+          "rushless_avg": 24.25,
+          "baseline_on_time": 17.0,
+          "rushless_on_time": 24.6
+        },
+        {
+          "seed": 7,
+          "baseline_avg": 37.64,
+          "rushless_avg": 22.02,
+          "baseline_on_time": 18.8,
+          "rushless_on_time": 31.0
+        },
+        {
+          "seed": 8,
+          "baseline_avg": 38.01,
+          "rushless_avg": 23.75,
+          "baseline_on_time": 17.7,
+          "rushless_on_time": 27.5
+        },
+        {
+          "seed": 9,
+          "baseline_avg": 39.21,
+          "rushless_avg": 25.45,
+          "baseline_on_time": 15.0,
+          "rushless_on_time": 20.9
+        },
+        {
+          "seed": 10,
+          "baseline_avg": 39.93,
+          "rushless_avg": 26.36,
+          "baseline_on_time": 15.0,
+          "rushless_on_time": 21.9
+        }
+      ]
+    }
+  },
+  "ablation": {
+    "normal_weekday": [
+      {
+        "lever": "baseline",
+        "avg_min": 10.84,
+        "on_time_pct": 87.7
+      },
+      {
+        "lever": "smart_store",
+        "avg_min": 10.61,
+        "on_time_pct": 91.2
+      },
+      {
+        "lever": "jit",
+        "avg_min": 10.67,
+        "on_time_pct": 90.3
+      },
+      {
+        "lever": "batching",
+        "avg_min": 10.66,
+        "on_time_pct": 90.3
+      },
+      {
+        "lever": "reposition",
+        "avg_min": 10.48,
+        "on_time_pct": 91.9
+      },
+      {
+        "lever": "micro_depot",
+        "avg_min": 10.47,
+        "on_time_pct": 91.7
+      },
+      {
+        "lever": "society",
+        "avg_min": 10.4,
+        "on_time_pct": 92.0
+      },
+      {
+        "lever": "monsoon",
+        "avg_min": 10.38,
+        "on_time_pct": 92.4
+      }
+    ],
+    "monsoon_evening": [
+      {
+        "lever": "baseline",
+        "avg_min": 32.71,
+        "on_time_pct": 23.8
+      },
+      {
+        "lever": "smart_store",
+        "avg_min": 29.26,
+        "on_time_pct": 24.7
+      },
+      {
+        "lever": "jit",
+        "avg_min": 29.48,
+        "on_time_pct": 23.7
+      },
+      {
+        "lever": "batching",
+        "avg_min": 21.88,
+        "on_time_pct": 29.4
+      },
+      {
+        "lever": "reposition",
+        "avg_min": 21.15,
+        "on_time_pct": 30.8
+      },
+      {
+        "lever": "micro_depot",
+        "avg_min": 21.21,
+        "on_time_pct": 31.3
+      },
+      {
+        "lever": "society",
+        "avg_min": 19.6,
+        "on_time_pct": 36.0
+      },
+      {
+        "lever": "monsoon",
+        "avg_min": 19.86,
+        "on_time_pct": 35.0
+      }
+    ],
+    "rider_shortage": [
+      {
+        "lever": "baseline",
+        "avg_min": 22.54,
+        "on_time_pct": 39.0
+      },
+      {
+        "lever": "smart_store",
+        "avg_min": 21.5,
+        "on_time_pct": 40.9
+      },
+      {
+        "lever": "jit",
+        "avg_min": 22.03,
+        "on_time_pct": 41.0
+      },
+      {
+        "lever": "batching",
+        "avg_min": 15.85,
+        "on_time_pct": 51.6
+      },
+      {
+        "lever": "reposition",
+        "avg_min": 15.48,
+        "on_time_pct": 55.5
+      },
+      {
+        "lever": "micro_depot",
+        "avg_min": 15.64,
+        "on_time_pct": 54.0
+      },
+      {
+        "lever": "society",
+        "avg_min": 14.77,
+        "on_time_pct": 57.5
+      },
+      {
+        "lever": "monsoon",
+        "avg_min": 14.88,
+        "on_time_pct": 56.7
+      }
+    ],
+    "stockout_store2": [
+      {
+        "lever": "baseline",
+        "avg_min": 26.22,
+        "on_time_pct": 25.1
+      },
+      {
+        "lever": "smart_store",
+        "avg_min": 12.27,
+        "on_time_pct": 77.6
+      },
+      {
+        "lever": "jit",
+        "avg_min": 11.71,
+        "on_time_pct": 81.2
+      },
+      {
+        "lever": "batching",
+        "avg_min": 11.64,
+        "on_time_pct": 82.2
+      },
+      {
+        "lever": "reposition",
+        "avg_min": 11.3,
+        "on_time_pct": 85.1
+      },
+      {
+        "lever": "micro_depot",
+        "avg_min": 11.27,
+        "on_time_pct": 84.4
+      },
+      {
+        "lever": "society",
+        "avg_min": 11.22,
+        "on_time_pct": 84.9
+      },
+      {
+        "lever": "monsoon",
+        "avg_min": 11.19,
+        "on_time_pct": 85.4
+      }
+    ],
+    "match_night": [
+      {
+        "lever": "baseline",
+        "avg_min": 21.63,
+        "on_time_pct": 42.6
+      },
+      {
+        "lever": "smart_store",
+        "avg_min": 20.43,
+        "on_time_pct": 45.0
+      },
+      {
+        "lever": "jit",
+        "avg_min": 20.78,
+        "on_time_pct": 43.9
+      },
+      {
+        "lever": "batching",
+        "avg_min": 15.9,
+        "on_time_pct": 52.3
+      },
+      {
+        "lever": "reposition",
+        "avg_min": 15.58,
+        "on_time_pct": 54.3
+      },
+      {
+        "lever": "micro_depot",
+        "avg_min": 15.57,
+        "on_time_pct": 54.2
+      },
+      {
+        "lever": "society",
+        "avg_min": 14.8,
+        "on_time_pct": 58.3
+      },
+      {
+        "lever": "monsoon",
+        "avg_min": 14.9,
+        "on_time_pct": 57.0
+      }
+    ],
+    "gated_peak": [
+      {
+        "lever": "baseline",
+        "avg_min": 13.59,
+        "on_time_pct": 68.0
+      },
+      {
+        "lever": "smart_store",
+        "avg_min": 11.83,
+        "on_time_pct": 82.7
+      },
+      {
+        "lever": "jit",
+        "avg_min": 12.95,
+        "on_time_pct": 73.9
+      },
+      {
+        "lever": "batching",
+        "avg_min": 11.89,
+        "on_time_pct": 82.3
+      },
+      {
+        "lever": "reposition",
+        "avg_min": 11.55,
+        "on_time_pct": 85.7
+      },
+      {
+        "lever": "micro_depot",
+        "avg_min": 11.52,
+        "on_time_pct": 85.9
+      },
+      {
+        "lever": "society",
+        "avg_min": 11.4,
+        "on_time_pct": 87.0
+      },
+      {
+        "lever": "monsoon",
+        "avg_min": 11.45,
+        "on_time_pct": 86.4
+      }
+    ],
+    "combined_chaos": [
+      {
+        "lever": "baseline",
+        "avg_min": 38.07,
+        "on_time_pct": 16.9
+      },
+      {
+        "lever": "smart_store",
+        "avg_min": 32.09,
+        "on_time_pct": 18.1
+      },
+      {
+        "lever": "jit",
+        "avg_min": 32.23,
+        "on_time_pct": 17.8
+      },
+      {
+        "lever": "batching",
+        "avg_min": 25.46,
+        "on_time_pct": 21.0
+      },
+      {
+        "lever": "reposition",
+        "avg_min": 25.53,
+        "on_time_pct": 21.5
+      },
+      {
+        "lever": "micro_depot",
+        "avg_min": 25.43,
+        "on_time_pct": 21.5
+      },
+      {
+        "lever": "society",
+        "avg_min": 24.52,
+        "on_time_pct": 23.2
+      },
+      {
+        "lever": "monsoon",
+        "avg_min": 24.51,
+        "on_time_pct": 22.7
+      }
+    ]
+  },
+  "full_day": {
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "baseline": {
+      "avg_min": {
+        "mean": 21.61,
+        "std": 0.24
+      },
+      "p90_min": {
+        "mean": 49.46,
+        "std": 1.03
+      },
+      "on_time_pct": {
+        "mean": 53.23,
+        "std": 0.57
+      },
+      "cost_per_order": {
+        "mean": 61.2,
+        "std": 0.37
+      },
+      "cancelled": {
+        "mean": 75.67,
+        "std": 42.15
+      },
+      "orders": {
+        "mean": 2960.67,
+        "std": 26.4
+      },
+      "delivered": {
+        "mean": 2885.0,
+        "std": 16.08
+      },
+      "eta_mae": {
+        "mean": 12.63,
+        "std": 0.24
+      },
+      "coverage": {
+        "mean": 6.9,
+        "std": 0.59
+      },
+      "decision_ms": {
+        "mean": 0.22,
+        "std": 0.03
+      },
+      "gini": {
+        "mean": 0.17,
+        "std": 0.01
+      },
+      "utilisation": {
+        "mean": 4762.63,
+        "std": 90.62
+      }
+    },
+    "rushless": {
+      "avg_min": {
+        "mean": 14.28,
+        "std": 0.39
+      },
+      "p90_min": {
+        "mean": 26.28,
+        "std": 1.64
+      },
+      "on_time_pct": {
+        "mean": 69.77,
+        "std": 1.11
+      },
+      "cost_per_order": {
+        "mean": 53.93,
+        "std": 0.38
+      },
+      "cancelled": {
+        "mean": 21.0,
+        "std": 8.04
+      },
+      "orders": {
+        "mean": 2960.67,
+        "std": 26.4
+      },
+      "delivered": {
+        "mean": 2939.67,
+        "std": 25.49
+      },
+      "eta_mae": {
+        "mean": 1.73,
+        "std": 0.17
+      },
+      "coverage": {
+        "mean": 90.97,
+        "std": 0.09
+      },
+      "decision_ms": {
+        "mean": 4.89,
+        "std": 0.19
+      },
+      "gini": {
+        "mean": 0.09,
+        "std": 0.01
+      },
+      "utilisation": {
+        "mean": 3877.97,
+        "std": 32.53
+      }
+    },
+    "check": {
+      "faster_pct": 33.9,
+      "on_time_gain_pct": 31.1,
+      "on_time_gain_pts": 16.5,
+      "cost_change_pct": -11.9,
+      "speed_target": true,
+      "on_time_target": true,
+      "cost_ok": true,
+      "meets_brief": true
+    }
+  },
+  "stress": {
+    "burst_orders": 709,
+    "peak_open_orders": 751,
+    "ticks_with_500_plus_open": 139,
+    "dispatch_tick_ms": {
+      "mean": 19.4,
+      "max": 95.4
+    },
+    "checkout_decision_ms": {
+      "mean": 1.66,
+      "max": 4.34
+    },
+    "limit_ms": 2000,
+    "passes": true
+  },
+  "seed_hash": "f82c12577c31",
+  "summary": {
+    "scenarios_meeting_brief": 6,
+    "scenarios": 7,
+    "mean_faster_pct": 30.9,
+    "mean_on_time_gain_pts": 19.1,
+    "cost_never_higher": true,
+    "pooled_eta_mae": 2.01,
+    "mean_coverage": 91.2,
+    "max_dispatch_tick_ms": 288.79,
+    "wall_s": 340
+  }
+}

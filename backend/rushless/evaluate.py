@@ -137,7 +137,8 @@ def main():
                                "per_seed": [{"seed": seed, "baseline_avg": b["avg_min"], "rushless_avg": r["avg_min"],
                                              "baseline_on_time": b["on_time_pct"], "rushless_on_time": r["on_time_pct"]}
                                             for seed, b, r in zip(SEEDS, B, R)]}
-        steps = [{"lever": "baseline", "avg_min": means_b["avg_min"], "on_time_pct": means_b["on_time_pct"]}]
+        steps = [{"lever": "baseline", "avg_min": round(st.fmean(b["avg_min"] for b in B[:5]), 2),
+                  "on_time_pct": round(st.fmean(b["on_time_pct"] for b in B[:5]), 1)}]
         for i, lever in enumerate(scenarios.ALL_LEVERS, start=1):
             key = tuple(scenarios.ALL_LEVERS[:i])
             rows = [res[(s, seed, "rushless", key)] for seed in range(1, 6)] if i < len(scenarios.ALL_LEVERS) \

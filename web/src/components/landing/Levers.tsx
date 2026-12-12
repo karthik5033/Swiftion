@@ -11,7 +11,7 @@ function featuredStats(res: ResultsFile | null): Stat[] {
     { value: save == null ? '—' : `-${save.toFixed(1)} min`, label: 'from smart store choice alone, stock-out evening', accent: true },
     {
       value: so ? `${so.baseline.avg_min.mean.toFixed(1)} → ${so.rushless.avg_min.mean.toFixed(1)} min` : '—',
-      label: 'stock-out average, baseline vs all six levers',
+      label: 'stock-out average, baseline vs full RushLess',
       accent: false,
     },
     {
@@ -237,7 +237,7 @@ export function Levers() {
             description="A LightGBM demand forecast (benchmarked against Chronos-2 and won) predicts each zone 20 minutes ahead; idle riders wait at the dark store or e-cart with the most orders per free rider."
             metric="20 min forecast"
             diagram={<DiagramReposition />}
-            statLine={saved(res, 'normal_weekday', 'reposition', 'on a normal weekday') ?? undefined}
+            statLine={saved(res, 'monsoon_evening', 'reposition', 'in the monsoon evening') ?? undefined}
             className="lg:col-span-4"
           />
 
@@ -257,7 +257,7 @@ export function Levers() {
             description="Models apartment gate and lift dwell (3 to 5 min), lets same-society drops share one gate entry, and offers Gate-Meet (Rs 10 off) at checkout when it is busy or raining."
             metric="Shared gate dwell"
             diagram={<DiagramSocietyGate />}
-            statLine={saved(res, 'gated_peak', 'society', 'in the gated high-rise peak') ?? undefined}
+            statLine={saved(res, 'monsoon_evening', 'society', 'in the monsoon evening') ?? undefined}
             className="lg:col-span-4"
           />
         </div>

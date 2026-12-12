@@ -6,6 +6,7 @@ import threading
 from . import engine, geo, metrics, scenarios
 
 SIM_START_MIN = 17 * 60 + 30  # 17:30 evening peak start
+_FLEET = scenarios.BASE["riders"]
 _PATCH_LOCK = threading.Lock()
 _TIME_RE = re.compile(r"\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b|\b(1[7-9]|20):([0-5]\d)\b", re.IGNORECASE)
 
@@ -99,19 +100,19 @@ def parse(message: str) -> dict:
         count = int(rider_m.group(1)) if rider_m else 10
         start = _nearest_time(times, rider_any.start(), 90)
         overrides["riders_off_at"] = (start, count)
-        changes.append(f"Take {count} of 50 riders offline at {_clock(start)}")
+        changes.append(f"Take {count} of {_FLEET} riders offline at {_clock(start)}")
         _add_lever(levers, "demand-aware repositioning")
         _add_lever(levers, "surge batching")
     elif rider_m:
         count = int(rider_m.group(1))
-        frac = min(0.95, max(0.0, count / 50))
+        frac = min(0.95, max(0.0, count / _FLEET))
         overrides["riders_absent"] = frac
-        changes.append(f"Set riders absent to {count}/50 ({round(frac * 100)}%)")
+        changes.append(f"Set riders absent to {count}/{_FLEET} ({round(frac * 100)}%)")
         _add_lever(levers, "demand-aware repositioning")
         _add_lever(levers, "surge batching")
     elif rider_any:
-        overrides["riders_absent"] = 10 / 50
-        changes.append("Set riders absent to 10/50 (20%)")
+        overrides["riders_absent"] = 10 / _FLEET
+        changes.append(f"Set riders absent to 10/{_FLEET} ({round(1000 / _FLEET)}%)")
         _add_lever(levers, "demand-aware repositioning")
         _add_lever(levers, "surge batching")
 
@@ -143,24 +144,9 @@ def parse(message: str) -> dict:
 
 
 def run_with(base_scenario_id: str, overrides: dict, seed: int = 7, fleet: str = "rushless"):
-    """Temporarily patch scenarios.SCENARIOS with '_copilot' and run a simulation."""
-    if base_scenario_id not in scenarios.SCENARIOS:
-        raise KeyError(f"Unknown scenario '{base_scenario_id}'")
-    base = scenarios.SCENARIOS[base_scenario_id]
-    with _PATCH_LOCK:
-        scenarios.SCENARIOS["_copilot"] = {
-            **base,
-            **overrides,
-            "demand_id": base_scenario_id,
-            "name": f"{base['name']} (copilot)",
-            "description": base["description"],
-            "tags": [*base.get("tags", []), "copilot"],
-        }
-        try:
-            sim = engine.Sim("_copilot", seed=seed, fleet=fleet)
-        finally:
-            scenarios.SCENARIOS.pop("_copilot", None)
-    return sim.run()
+    """Run a forked copy of a scenario with overrides (kept for older callers; see tools.run_with)."""
+    from . import tools
+    return tools.run_with(base_scenario_id, overrides, seed, fleet)
 
 
 def _scalar(val) -> str:
@@ -252,8 +238,57 @@ def token_stats(sim) -> dict:
     return {"json": json_tokens, "toon": toon_tokens, "saved_pct": saved_pct}
 
 
+# ---------------- LLM (optional, advisory) ----------------
+_LLM_STATE = {"checked": 0.0, "model": None}
+SYSTEM = ("You are the RushLess AI Ops Copilot for quick-commerce dark stores in Bengaluru South. "
+          "You are advisory only: dispatch stays automatic, the operator approves any change. "
+          "You get simulation results as TOON tables (a compact table format: name[rows]{columns}: then one row per line). "
+          "Reply in at most 5 short sentences: the risk, the recommended policy with its predicted on-time %, avg minutes "
+          "and cost per order, and one thing to watch. Use only numbers from the tables.")
+
+
+def llm_model():
+    """Name of a local Ollama model if one is reachable (checked at most once a minute), else None."""
+    import os
+    import time
+    import urllib.request
+    if time.time() - _LLM_STATE["checked"] < 60:
+        return _LLM_STATE["model"]
+    _LLM_STATE["checked"] = time.time()
+    host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
+    try:
+        with urllib.request.urlopen(f"{host}/api/tags", timeout=0.6) as r:
+            models = [m["name"] for m in json.loads(r.read()).get("models", [])]
+        want = os.environ.get("RUSHLESS_LLM_MODEL")
+        _LLM_STATE["model"] = want if want in models else (models[0] if models else None)
+    except Exception:
+        _LLM_STATE["model"] = None
+    return _LLM_STATE["model"]
+
+
+def llm_reply(model: str, question: str, context: str):
+    import os
+    import urllib.request
+    host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
+    body = json.dumps({"model": model, "stream": False, "options": {"temperature": 0.2},
+                       "messages": [{"role": "system", "content": SYSTEM},
+                                    {"role": "user", "content": f"Operator question: {question}\n\n{context}"}]}).encode()
+    try:
+        req = urllib.request.Request(f"{host}/api/chat", data=body, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=25) as r:
+            return json.loads(r.read())["message"]["content"].strip()
+    except Exception:
+        return None
+
+
 def ask(message: str, scenario_id: str = "normal_weekday", seed: int = 7) -> dict:
-    """Run copilot counterfactual analysis for a message on a base scenario."""
+    """Copilot turn: parse the question into events, fork the simulation, test policies, recommend.
+
+    Tool calls (same tools the MCP server exposes): inject_event -> fork_sim -> test_policies.
+    The narrative comes from a local LLM (Ollama) when available, otherwise from a template; the
+    numbers always come from the simulator.
+    """
+    from . import tools
     if scenario_id not in scenarios.SCENARIOS:
         raise KeyError(f"Unknown scenario '{scenario_id}'")
 
@@ -262,28 +297,51 @@ def ask(message: str, scenario_id: str = "normal_weekday", seed: int = 7) -> dic
         sim = engine.Sim(scenario_id, seed=seed, fleet="rushless").run()
         return {
             "reply": (
-                "No operational change matched that prompt. Try one of these questions: "
+                "I could not find a disruption in that question. Try: "
                 "1) What if heavy rain hits at 7 pm and 8 riders log off? "
                 "2) What happens if Koramangala runs out of milk at 6 pm? "
-                "3) How does RushLess handle an IPL match surge with gated high-rise orders?"
+                "3) How do we handle an IPL match surge with gated high-rise orders?"
             ),
             "tokens": token_stats(sim),
+            "engine": "rule-based",
         }
 
-    base_sim = run_with(scenario_id, parsed["overrides"], seed=seed, fleet="baseline")
-    plan_sim = run_with(scenario_id, parsed["overrides"], seed=seed, fleet="rushless")
-    b_kpi = metrics.kpi(base_sim)
-    p_kpi = metrics.kpi(plan_sim)
-    levers_text = ", ".join(parsed["levers"]) if parsed["levers"] else "smart dispatch"
+    trace = [{"tool": "inject_event", "args": parsed["changes"]}]
+    base_sim = tools.run_with(scenario_id, parsed["overrides"], seed, "baseline")
+    plan_sim = tools.run_with(scenario_id, parsed["overrides"], seed, "rushless")
+    b_kpi, p_kpi = metrics.kpi(base_sim), metrics.kpi(plan_sim)
+    trace.append({"tool": "fork_sim", "args": {"scenario": scenario_id, "seed": seed}})
+    policies = tools.test_policies(scenario_id, seed, overrides=parsed["overrides"], full_kpi=p_kpi)
+    trace.append({"tool": "test_policies", "args": {"options": len(policies)}})
+    best = policies[0]
 
-    reply = (
-        f"RushLess leans on {levers_text} to absorb these changes. "
-        f"Average delivery improves from {b_kpi['avg_min']} min on baseline to {p_kpi['avg_min']} min on RushLess. "
-        f"On-time delivery reaches {p_kpi['on_time_pct']}% compared to {b_kpi['on_time_pct']}%."
+    keep = ("avg_min", "p90_min", "on_time_pct", "cost_per_order", "cancelled")
+    context_obj = {
+        "what_if": parsed["changes"],
+        "fork": [{"fleet": "baseline", **{k: b_kpi[k] for k in keep}}, {"fleet": "rushless", **{k: p_kpi[k] for k in keep}}],
+        "policies": policies,
+    }
+    context = toon(context_obj)
+    tok = token_stats(plan_sim)
+    ctx_json, ctx_toon = len(json.dumps(context_obj)) // 4, len(context) // 4
+    tok["context_json"], tok["context_toon"] = ctx_json, ctx_toon
+
+    levers_text = ", ".join(parsed["levers"]) if parsed["levers"] else "smart dispatch"
+    template = (
+        f"On a copy of tonight's simulation, the baseline would average {b_kpi['avg_min']} min with "
+        f"{b_kpi['on_time_pct']}% on time; RushLess, using {levers_text}, gets {p_kpi['avg_min']} min and "
+        f"{p_kpi['on_time_pct']}% on time at Rs {p_kpi['cost_per_order']} per order. "
+        f"Best policy tested: {best['policy']} ({best['on_time_pct']}% on time, {best['avg_min']} min, "
+        f"Rs {best['cost_per_order']} per order). Approve it to apply; nothing changes until you do."
     )
+    model = llm_model()
+    reply = llm_reply(model, message, context) if model else None
     return {
-        "reply": reply,
-        "plan": {"changes": parsed["changes"]},
+        "reply": reply or template,
+        "engine": f"ollama:{model}" if reply else "rule-based",
+        "plan": {"changes": parsed["changes"], "policies": policies, "recommended": best["policy"]},
         "result": {"baseline_kpi": b_kpi, "plan_kpi": p_kpi},
-        "tokens": token_stats(plan_sim),
+        "tokens": tok,
+        "toon_context": context,
+        "trace": trace,
     }

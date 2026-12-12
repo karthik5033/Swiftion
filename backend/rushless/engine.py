@@ -76,7 +76,7 @@ def generate_orders(sc, seed, minutes, start=0.0, extra_mult=None):
         gated = rng.random() < sc["gated_share"]
         dwell = rng.uniform(*SLOW_GATE) if gated else rng.uniform(*FAST_GATE)
         orders.append({"t": t, "lat": lat, "lon": lon, "items": items, "gated": gated, "dwell": dwell,
-                       "gate_meet": gated and rng.random() < 0.35})
+                       "gm_draw": rng.random() if gated else 1.0})
     return orders
 
 
@@ -93,12 +93,13 @@ def _pick(rng, cum):
 
 
 class Order:
-    __slots__ = ("id", "t", "pos", "items", "gated", "dwell", "gate_meet", "store", "rider", "status", "t_avail",
+    __slots__ = ("id", "t", "pos", "items", "gated", "dwell", "gate_meet", "gm_draw", "store", "rider", "status", "t_avail",
                  "t_ready", "t_out", "t_done", "est", "eta_lo", "eta_hi", "reasons", "society", "load", "substituted")
 
     def __init__(self, i, d):
         self.id, self.t, self.pos, self.items = f"O{i:04d}", d["t"], (d["lat"], d["lon"]), d["items"]
-        self.gated, self.dwell, self.gate_meet = d["gated"], d["dwell"], d["gate_meet"]
+        self.gated, self.dwell, self.gm_draw = d["gated"], d["dwell"], d["gm_draw"]
+        self.gate_meet = False  # set at checkout if Gate-Meet is offered and accepted
         self.store = self.rider = None
         self.status = "placed"
         self.t_avail = d["t"]
@@ -187,6 +188,7 @@ class Sim:
         self._vrp_memo = {}
         self.vrp_ms = []
         self.recent_done, self.batch_sizes, self.aci = [], [], 0.0
+        self.policy = {}
         self.collect_eta, self.eta_log = False, []
         from .forecast import LiveForecaster  # local import: forecast imports this module
         self.fc = LiveForecaster(self.sc, seed)
@@ -332,6 +334,9 @@ class Sim:
             o.reasons.append(f"Waiting about {RESTOCK_WAIT:.0f} minutes for out-of-stock items to be restocked.")
         store.queue.append(o)
         self._ready.pop(store.id, None)
+        # Gate-Meet nudge: offered at checkout during rain or busy/surge periods (Rs 10 off, counted in cost)
+        if rl and "society" in self.levers and o.gated and (self.raining() or self.mode != "calm"):
+            o.gate_meet = o.gm_draw < self.sc.get("gate_meet_uptake", 0.35)
         # ETA quote
         if rl:
             self.quote(o, store)
@@ -475,6 +480,8 @@ class Sim:
     def dispatch_rushless(self, waiting, free):
         jit, batching, society = "jit" in self.levers, "batching" in self.levers, "society" in self.levers
         pressure = len(waiting) / max(1, len(free))
+        if self.policy.get("batch") == "big":
+            pressure = max(pressure, 1.0)  # copilot what-if: always batch as in a surge
         # adaptive mode: the busier the fleet, the bigger the batches and the more detour we accept
         if pressure >= 1.0:
             cap, extra, price, self.mode = 4, 7.0, 6.0, "surge"

@@ -14,7 +14,10 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from rushless import copilot, engine, geo, metrics, scenarios
+import json
+import pathlib
+
+from rushless import copilot, decision_log, engine, geo, metrics, scenarios, vrp
 
 @asynccontextmanager
 async def _lifespan(_app):
@@ -121,6 +124,41 @@ def get_meta():
         "flood_spots": geo.FLOOD_SPOTS,
         "levers": scenarios.LEVERS,
     }
+
+
+_DATA = pathlib.Path(__file__).parent / "rushless" / "data"
+
+
+def _json_file(name):
+    try:
+        return json.loads((_DATA / name).read_text())
+    except Exception:
+        return None
+
+
+@app.get("/api/system")
+def get_system():
+    """What is real under the hood: road matrix, solver, models and their measured accuracy."""
+    return {
+        "roads": geo.matrix_info(),
+        "solver": {"batching": "PyVRP rolling horizon, 15 s ticks" if vrp.HAVE_PYVRP else "greedy fallback",
+                   "matching": "Hungarian (scipy.optimize.linear_sum_assignment)",
+                   "budget_ms": int(vrp.SOLVE_BUDGET_S * 1000)},
+        "eta": _json_file("eta_conformal.json"),
+        "forecast": _json_file("forecast_benchmark.json"),
+        "results": _json_file("results.json"),
+        "copilot": {"llm": copilot.llm_model(), "mcp_tools": ["list_scenarios", "get_state", "inject_event", "fork_sim",
+                                                              "compare_kpis", "test_policies", "explain_order"]},
+    }
+
+
+@app.get("/api/decisions/summary")
+def decisions_summary(scenario: str = "normal_weekday", seed: int = 7):
+    """DuckDB over the run's Parquet decision log: per-store accuracy and how often each lever fired."""
+    if scenario not in scenarios.SCENARIOS:
+        raise KeyError(f"Unknown scenario '{scenario}'")
+    decision_log.write(_get_sim(scenario, seed, "rushless", None), scenario, seed)
+    return decision_log.summary(scenario, seed)
 
 
 @app.get("/api/scenarios")

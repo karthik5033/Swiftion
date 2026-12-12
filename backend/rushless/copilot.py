@@ -114,12 +114,16 @@ def parse(message: str) -> dict:
         _add_lever(levers, "demand-aware repositioning")
         _add_lever(levers, "surge batching")
 
-    stock_m = re.search(r"\b(?:stock[\s-]?out|out\s+of\s+(?:milk|stock|bread|eggs|inventory)|ran\s+out|runs?\s+out|running\s+out)\b", lower)
+    stock_m = re.search(r"\b(?:stock[\s-]?out|out\s+of\s+(?:milk|stock|bread|eggs?|tomato(?:es)?|coffee|inventory)|ran\s+out|runs?\s+out|running\s+out)\b", lower)
     if stock_m:
         store = _match_store(lower)
         start = _nearest_time(times, stock_m.start(), 30)
-        overrides["stockout"] = {"store": store["id"], "skus": [0, 1, 2], "from": start}
-        changes.append(f"Simulate stock-out at {store['name']} ({store['id']}) from {_clock(start)}")
+        aliases = {"egg": "eggs", "tomatoes": "tomato"}
+        words = {aliases.get(word, word) for word in re.findall(r"[a-z]+", lower)}
+        names = [name for name in scenarios.PRODUCT_SKUS if name in words]
+        names = names or ["milk", "bread", "eggs"]
+        overrides["stockout"] = {"store": store["id"], "skus": [scenarios.PRODUCT_SKUS[n] for n in names], "from": start}
+        changes.append(f"Simulate stock-out of {', '.join(names)} at {store['name']} ({store['id']}) from {_clock(start)}")
         _add_lever(levers, "smart store choice")
         _add_lever(levers, "micro-depot e-cart")
 

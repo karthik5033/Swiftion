@@ -83,9 +83,11 @@ python -m rushless.evaluate         # 10-seed sweep, ablation, full day, stress 
 2. **Live control room** — inject a stock-out, pause, change the speed, and resume. Use **Jump to time** to replay the same run with its timestamped events. Restart clears manually injected events. Late jumps can take a few seconds while the server reconstructs the run.
 3. **Scenarios** — select a stress card. In **Judge mode**, compare saved results against a fresh run with the same number of seeds. Fresh runs in the UI offer one or three seeds to reduce timeout risk. Saved runs also offer five and ten. The hash here covers just the selected rows. For a custom run, adjust rain, riders, demand or inventory, then open the live room.
 4. **Copilot** — ask “What if it pours in Koramangala at 7 pm and 8 riders log off?” Review the three policies and approve one recommendation. The live room starts a simulation with the proposed events and policy. Jump to 19:00 to see their impact. Use **Return to base scenario** to clear the plan. Manual events change the outcome from the original projection.
-5. **Checkout** — toggle Gate-Meet or the green slot and confirm a simulated order. The order retains its original quote, scenario and seed during replay. Edit the basket to request a new quote.
+5. **Checkout** — change the basket, toggle Gate-Meet or the green slot and confirm a simulated order. The dispatcher checks whether the selected store or e-cart can supply the requested quantities. The order retains its original quote, scenario and seed during replay. Edit the basket to request a new quote.
 6. **Analytics** — export the selected scenario and seed as CSV, including both fleets’ costs and delivery performance. The per-1,000 estimate extrapolates the simulated cost difference.
 7. **Settings → Under the hood** — inspect the road matrix, solver, models and their accuracy.
+
+The workspace seed accepts whole numbers from 1 to 1,000,000. Press Enter or leave the field to apply a change. Press Escape to cancel an edit. Changing the scenario or seed starts a new Copilot conversation.
 
 Live overrides apply to the live room only. Switching the workspace scenario or seed clears the active plan. Playback history lasts for the current visit to the live room. Copilot approval affects this local simulation only.
 

@@ -4,7 +4,7 @@ import { CheckoutPhone, type BasketItem } from '../../components/checkout/Checko
 import { Badge, Button, Card, EmptyState, Skeleton, useToast } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
 import { useSim } from '../../lib/sim-context'
-import type { EtaQuoteResponse } from '../../lib/types'
+import type { EtaQuoteRequest, EtaQuoteResponse } from '../../lib/types'
 
 const HSR_LAT = 12.912
 const HSR_LON = 77.641
@@ -32,53 +32,55 @@ export function Checkout() {
   const [greenSlot, setGreenSlot] = useState(false)
   const [retryNonce, setRetryNonce] = useState(0)
 
-  const [quote, setQuote] = useState<EtaQuoteResponse | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
+  const [result, setResult] = useState<{
+    request: EtaQuoteRequest
+    quote?: EtaQuoteResponse
+    error?: string
+  } | null>(null)
   const [placed, setPlaced] = useState(false)
   const [timelineStep, setTimelineStep] = useState(0)
 
-  const totalCount = useMemo(
-    () => Math.max(1, items.reduce((sum, item) => sum + item.qty, 0)),
-    [items],
-  )
+  const request = useMemo<EtaQuoteRequest>(() => ({
+    lat: HSR_LAT,
+    lon: HSR_LON,
+    items: items.flatMap((item) => Array.from({ length: item.qty }, () => item.id)),
+    gate_meet: gateMeet,
+    green_slot: greenSlot,
+    seed,
+    scenario,
+  }), [items, gateMeet, greenSlot, seed, scenario])
+
+  // Only the exact basket and settings that produced a quote can be confirmed.
+  const current = placed || result?.request === request ? result : null
+  const quote = current?.quote ?? null
+  const error = current?.error ?? null
+  const loading = current === null
+  const totalCount = request.items.length
 
   useEffect(() => {
     if (placed) return
-    let active = true
-    setLoading(true)
-    setError(null)
-
-    api
-      .etaQuote({
-        lat: HSR_LAT,
-        lon: HSR_LON,
-        items: totalCount,
-        gate_meet: gateMeet,
-        green_slot: greenSlot,
-        seed,
-        scenario,
-      })
-      .then((res) => {
-        if (!active) return
-        setQuote(res)
-        setLoading(false)
-      })
-      .catch((err: unknown) => {
-        if (!active) return
-        const msg =
-          err instanceof ApiError
-            ? err.message
-            : 'Unable to fetch ETA quote from the backend.'
-        setError(msg)
-        setLoading(false)
-      })
-
+    const controller = new AbortController()
+    // Coalesce rapid edits before starting the expensive simulation.
+    const timer = window.setTimeout(async () => {
+      try {
+        const quote = await api.etaQuote(request, controller.signal)
+        if (!controller.signal.aborted) setResult({ request, quote })
+      } catch (err: unknown) {
+        if (controller.signal.aborted) return
+        const error = err instanceof ApiError ? err.message : 'Unable to fetch ETA quote from the backend.'
+        setResult({ request, error })
+      }
+    }, 200)
     return () => {
-      active = false
+      window.clearTimeout(timer)
+      controller.abort()
     }
-  }, [totalCount, gateMeet, greenSlot, scenario, seed, retryNonce, placed])
+  }, [request, placed, retryNonce])
+
+  const retry = () => {
+    setResult(null)
+    setRetryNonce((n) => n + 1)
+  }
 
   useEffect(() => {
     if (!placed) {
@@ -133,20 +135,19 @@ export function Checkout() {
             quote={quote}
             loading={loading}
             error={error}
-            onRetry={() => setRetryNonce((n) => n + 1)}
+            onRetry={retry}
             placed={placed}
             timelineStep={timelineStep}
             onPlaceOrder={() => {
+              if (!quote) return
               setPlaced(true)
               toast({
                 title: 'Order placed',
-                description: quote
-                  ? `Promise ${Math.round(quote.eta_lo)}–${Math.round(quote.eta_hi)} min from ${quote.store}`
-                  : 'Order confirmed in Bengaluru South.',
+                description: `Promise ${Math.round(quote.eta_lo)}–${Math.round(quote.eta_hi)} min from ${quote.store}`,
                 tone: 'teal',
               })
             }}
-            onResetOrder={() => { setQuote(null); setLoading(true); setPlaced(false) }}
+            onResetOrder={() => { setResult(null); setPlaced(false) }}
           />
         </div>
 
@@ -170,7 +171,7 @@ export function Checkout() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => setRetryNonce((n) => n + 1)}
+                    onClick={retry}
                     className="min-h-[40px] lg:min-h-0"
                   >
                     Retry
@@ -241,7 +242,7 @@ export function Checkout() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => setRetryNonce((n) => n + 1)}
+                    onClick={retry}
                     className="min-h-[40px] lg:min-h-0"
                   >
                     Retry

@@ -1,5 +1,8 @@
 """Scenario cards. Times are minutes from sim start (sim covers the 17:30-20:30 evening peak)."""
 
+# Product names shared by customer checkout and Copilot. IDs are Zipf demand ranks.
+PRODUCT_SKUS = {"milk": 0, "bread": 1, "eggs": 2, "tomato": 3, "coffee": 4}
+
 BASE = {
     "orders_per_hour": 175,
     "riders": 54,

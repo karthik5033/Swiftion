@@ -18,6 +18,7 @@ import {
 import clsx from 'clsx'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
+import { MAX_SEED, parseSeed } from '../../lib/seed'
 import { useSim } from '../../lib/sim-context'
 import type { ScenarioItem } from '../../lib/types'
 import { Input, Logo, Select, useToast } from '../ui'
@@ -439,16 +440,25 @@ export function AppShell() {
                 id="global-seed-input"
                 type="number"
                 min={1}
-                max={9999}
+                key={seed}
+                max={MAX_SEED}
                 aria-label="Simulation seed"
-                value={seed}
-                onChange={(event) => {
-                  const parsed = Number.parseInt(event.target.value, 10)
-                  if (Number.isFinite(parsed) && parsed > 0) {
-                    setSeed(parsed)
+                title="Press Enter or leave this field to run the selected seed"
+                defaultValue={seed}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') event.currentTarget.value = String(seed)
+                  if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur()
+                }}
+                onBlur={(event) => {
+                  const next = parseSeed(event.currentTarget.value)
+                  event.currentTarget.value = String(next ?? seed)
+                  if (next === null) {
+                    toast({ title: 'Seed unchanged', description: 'Choose a whole number from 1 to 1,000,000.', tone: 'amber' })
+                  } else if (next !== seed) {
+                    setSeed(next)
                   }
                 }}
-                className="tnum h-10 w-20 lg:h-9"
+                className="tnum h-10 w-28 lg:h-9"
               />
             </div>
           </div>

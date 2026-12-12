@@ -5,6 +5,7 @@ one order per trip, riders return to their home store, fixed 10-minute promise).
 RushLess = baseline + the levers switched on in `levers`.
 Demand is generated from the scenario + seed only, so both fleets see identical orders.
 """
+from collections import Counter
 import itertools
 import math
 import random
@@ -319,8 +320,11 @@ class Sim:
     def place(self, o):
         rl = self.fleet == "rushless"
         fixed = [s for s in self.stores.values() if not s.mobile]
-        carts = [c for c in self.stores.values() if c.mobile and c.active and set(o.items) <= set(range(HEAD))
-                 and all(c.stock.get(x, 0) > 0 for x in o.items) and geo.km(o.pos, c.pos) <= CART_RADIUS_KM]
+        # A checkout basket can contain several units of one SKU.
+        quantities = Counter(o.items)
+        carts = [c for c in self.stores.values() if c.mobile and c.active
+                 and all(c.stock.get(sku, 0) >= qty for sku, qty in quantities.items())
+                 and geo.km(o.pos, c.pos) <= CART_RADIUS_KM]
         if rl and "smart_store" in self.levers:
             ok = [s for s in fixed if not (s.out_of_stock & set(o.items))] or fixed
             nearest = min(fixed, key=lambda s: geo.km(s.pos, o.pos))
@@ -350,8 +354,8 @@ class Sim:
             store = min(fixed, key=lambda s: geo.km(s.pos, o.pos))
             o.reasons.append(f"Sent to the nearest store, {store.name}.")
         if store.mobile:
-            for x in o.items:
-                store.stock[x] -= 1
+            for sku, qty in quantities.items():
+                store.stock[sku] -= qty
         o.store = store.id
         if store.out_of_stock & set(o.items) and not o.substituted:
             o.t_avail = o.t + RESTOCK_WAIT

@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 
+import { DEFAULT_SEED, parseSeed } from './seed'
 import type { CopilotPlan } from './types'
 
 const PREFS_KEY = 'rushless:prefs'
 const SCENARIO_KEY = 'rushless.scenario'
 const SEED_KEY = 'rushless.seed'
 const DEFAULT_SCENARIO = 'monsoon_evening'
-const DEFAULT_SEED = 7
 
 interface StoredPrefs {
   scenario?: unknown
@@ -54,8 +54,7 @@ function readStoredSeed(): number {
   } catch {
     // storage unavailable: fall through to defaults
   }
-  const parsed = Number.parseInt(String(raw ?? readPrefs()?.seed ?? ''), 10)
-  return Number.isFinite(parsed) && parsed > 0 && parsed <= 1_000_000 ? parsed : DEFAULT_SEED
+  return parseSeed(raw) ?? parseSeed(readPrefs()?.seed) ?? DEFAULT_SEED
 }
 
 export function SimProvider({ children }: { children: ReactNode }) {
@@ -65,7 +64,7 @@ export function SimProvider({ children }: { children: ReactNode }) {
 
   const setScenario = useCallback((next: string) => {
     const value = next || DEFAULT_SCENARIO
-    setPlan(null)
+    setPlan((active) => active?.scenario === value ? active : null)
     setScenarioState(value)
     try {
       window.localStorage.setItem(SCENARIO_KEY, value)
@@ -75,8 +74,9 @@ export function SimProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setSeed = useCallback((next: number) => {
-    const normalized = Number.isFinite(next) && next > 0 ? Math.min(1_000_000, Math.floor(next)) : DEFAULT_SEED
-    setPlan(null)
+    const normalized = parseSeed(next)
+    if (normalized === null) return
+    setPlan((active) => active?.seed === normalized ? active : null)
     setSeedState(normalized)
     try {
       window.localStorage.setItem(SEED_KEY, String(normalized))

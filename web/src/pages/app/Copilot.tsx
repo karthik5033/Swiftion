@@ -23,6 +23,11 @@ function formatScenarioName(id: string): string {
 }
 
 export function Copilot() {
+  const { scenario, seed } = useSim()
+  return <CopilotThread key={scenario + ':' + seed} />
+}
+
+function CopilotThread() {
   const { scenario, seed, setPlan } = useSim()
   const { toast } = useToast()
   const navigate = useNavigate()
@@ -31,6 +36,8 @@ export function Copilot() {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<{ text: string; failedPrompt: string } | null>(null)
+  const pending = useRef<AbortController | null>(null)
+  useEffect(() => () => pending.current?.abort(), [])
   const threadEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -53,10 +60,14 @@ export function Copilot() {
         setDraft('')
       }
 
+      const controller = new AbortController()
+      pending.current = controller
       setSending(true)
       try {
-        const history = messages.slice(-6).map((m) => ({ role: m.role, text: m.text }))
-        const res = await api.copilot({ message: trimmed, scenario, seed, history })
+        const previous = appendUserBubble ? messages : messages.slice(0, -1)
+        const history = previous.slice(-6).map((m) => ({ role: m.role, text: m.text.slice(0, 4000) }))
+        const res = await api.copilot({ message: trimmed, scenario, seed, history }, controller.signal)
+        if (controller.signal.aborted) return
         const assistantMsg: ChatMessage = {
           id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           role: 'assistant',
@@ -65,13 +76,17 @@ export function Copilot() {
         }
         setMessages((prev) => [...prev, assistantMsg])
       } catch (err: unknown) {
+        if (controller.signal.aborted) return
         const msg =
           err instanceof ApiError
             ? err.message
             : 'Unable to reach the operations copilot. Please try again.'
         setError({ text: msg, failedPrompt: trimmed })
       } finally {
-        setSending(false)
+        if (pending.current === controller) {
+          pending.current = null
+          setSending(false)
+        }
       }
     },
     [scenario, seed, sending, messages],
@@ -115,6 +130,9 @@ export function Copilot() {
             variant="secondary"
             size="sm"
             onClick={() => {
+              pending.current?.abort()
+              pending.current = null
+              setSending(false)
               setMessages([])
               setError(null)
             }}
@@ -210,6 +228,7 @@ export function Copilot() {
             <div className="flex items-end gap-2.5">
               <textarea
                 rows={2}
+                maxLength={2000}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={handleKeyDown}

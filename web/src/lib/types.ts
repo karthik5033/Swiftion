@@ -152,10 +152,12 @@ export interface JudgeResult {
   seed_hash: string
 }
 
+export type CheckoutProduct = 'milk' | 'bread' | 'eggs' | 'tomato' | 'coffee'
+
 export interface EtaQuoteRequest {
   lat: number
   lon: number
-  items: number
+  items: CheckoutProduct[]
   seed: number
   gate_meet: boolean
   green_slot: boolean

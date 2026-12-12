@@ -40,8 +40,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     let detail = response.statusText || 'Request failed'
     try {
-      const payload = (await response.json()) as { detail?: string }
-      if (payload?.detail) detail = payload.detail
+      const payload = (await response.json()) as { detail?: string | { msg: string }[] }
+      if (typeof payload?.detail === 'string') detail = payload.detail
+      else if (Array.isArray(payload?.detail)) detail = payload.detail[0]?.msg || detail
     } catch {
       // ignore non-JSON error bodies
     }
@@ -98,8 +99,9 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  etaQuote: (payload: EtaQuoteRequest) =>
+  etaQuote: (payload: EtaQuoteRequest, signal?: AbortSignal) =>
     request<EtaQuoteResponse>('/api/eta/quote', {
+      signal,
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -115,8 +117,9 @@ export const api = {
       `/api/decisions/${encodeURIComponent(orderId)}?${query({ scenario, seed })}`,
     ),
 
-  copilot: (payload: CopilotRequest) =>
+  copilot: (payload: CopilotRequest, signal?: AbortSignal) =>
     request<CopilotResponse>('/api/copilot', {
+      signal,
       method: 'POST',
       body: JSON.stringify(payload),
     }),

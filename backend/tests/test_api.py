@@ -186,3 +186,30 @@ def test_approved_final_cost_matches_after_fleets_finish():
     _, sw, _, _ = _live_pair(req)
     forecast = tools.run_with(req.scenario, {"gate_meet_uptake": 0.6}, req.seed)
     assert metrics.kpi(sw)["cost_per_order"] == metrics.kpi(forecast)["cost_per_order"]
+
+
+def test_checkout_respects_quantities_for_equal_size_baskets():
+    # At minute 60 the nearby cart has 122 units of milk and 26 of coffee.
+    location = {"lat": 12.912, "lon": 77.641, "scenario": "monsoon_evening", "seed": 7}
+
+    def quote(items):
+        return client.post("/api/eta/quote", json={**location, "items": items})
+
+    milk = quote(["milk"] * 27)
+    coffee = quote(["coffee"] * 27)
+    assert milk.status_code == coffee.status_code == 200
+    assert milk.json()["store"] == "E-cart 1"
+    assert not coffee.json()["store"].startswith("E-cart")
+    for invalid in ([], ["unknown"], ["milk"] * 51):
+        assert quote(invalid).status_code == 422
+
+
+def test_copilot_stockouts_respect_named_products():
+    from rushless import copilot
+
+    def stockout(message):
+        return copilot.parse(message)["overrides"]["stockout"]
+
+    assert stockout("Milk runs out at HSR Sector 2 at 6 pm") == {"store": "S1", "skus": [0], "from": 30}
+    assert stockout("BTM runs out of coffee and tomatoes")["skus"] == [3, 4]
+    assert stockout("Stock-out at Koramangala")["skus"] == [0, 1, 2]

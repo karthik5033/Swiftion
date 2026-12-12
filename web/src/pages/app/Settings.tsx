@@ -4,6 +4,7 @@ import clsx from 'clsx'
 import { Badge, Button, Card, Input, Select, useToast } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
+import { DEFAULT_SEED, MAX_SEED, parseSeed } from '../../lib/seed'
 import { useSim } from '../../lib/sim-context'
 import type { ScenarioItem } from '../../lib/types'
 
@@ -62,7 +63,6 @@ function SystemCard() {
 
 const PREFS_KEY = 'rushless:prefs'
 const DEFAULT_SCENARIO = 'monsoon_evening'
-const DEFAULT_SEED = 7
 const DEFAULT_SPEED = 4
 const SPEED_OPTIONS = [2, 4, 8] as const
 
@@ -150,14 +150,8 @@ function readStoredPrefs(): Partial<WorkspacePrefs> | null {
     if (typeof record.scenario === 'string' && record.scenario.trim().length > 0) {
       out.scenario = record.scenario
     }
-    if (
-      typeof record.seed === 'number' &&
-      Number.isFinite(record.seed) &&
-      record.seed >= 1 &&
-      record.seed <= 999
-    ) {
-      out.seed = Math.floor(record.seed)
-    }
+    const savedSeed = parseSeed(record.seed)
+    if (savedSeed !== null) out.seed = savedSeed
     if (isPlaybackSpeed(record.speed)) {
       out.speed = record.speed
     }
@@ -195,7 +189,7 @@ function clearDemoStorage(): void {
 
 export function Settings() {
   const { user, logout } = useAuth()
-  const { scenario, seed, setScenario, setSeed } = useSim()
+  const { scenario, seed, setScenario, setSeed, setPlan } = useSim()
   const { toast } = useToast()
   const navigate = useNavigate()
 
@@ -247,10 +241,9 @@ export function Settings() {
 
   const handleSavePreferences = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const trimmed = prefSeedText.trim()
-    const parsedSeed = /^\d+$/.test(trimmed) ? Number.parseInt(trimmed, 10) : Number.NaN
-    if (!Number.isFinite(parsedSeed) || parsedSeed < 1 || parsedSeed > 999) {
-      setSeedError('Enter a seed between 1 and 999.')
+    const parsedSeed = parseSeed(prefSeedText)
+    if (parsedSeed === null) {
+      setSeedError('Enter a whole number between 1 and 1,000,000.')
       return
     }
     setSeedError(null)
@@ -275,6 +268,7 @@ export function Settings() {
 
   const handleResetDemo = () => {
     clearDemoStorage()
+    setPlan(null)
     setPrefScenario(DEFAULT_SCENARIO)
     setPrefSeedText(String(DEFAULT_SEED))
     setPrefSpeed(DEFAULT_SPEED)
@@ -340,14 +334,14 @@ export function Settings() {
               label="Default seed"
               type="number"
               min={1}
-              max={999}
+              max={MAX_SEED}
               value={prefSeedText}
               onChange={(event) => {
                 setPrefSeedText(event.target.value)
                 if (seedError) setSeedError(null)
               }}
               error={seedError ?? undefined}
-              hint="Number from 1 to 999"
+              hint="Whole number from 1 to 1,000,000"
               className="tnum"
             />
           </div>

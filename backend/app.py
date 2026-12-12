@@ -122,7 +122,8 @@ class EtaQuoteRequest(BaseModel):
     lat: float
     lon: float
     seed: int = Field(7, ge=0, le=1_000_000)
-    items: int = Field(default=4, ge=1, le=50)
+    # Preserve the original item-count contract for API clients without a product list.
+    items: Annotated[int, Field(ge=1, le=50)] | Annotated[list[str], Field(min_length=1, max_length=50)] = 4
     gate_meet: bool = False
     green_slot: bool = False
     scenario: str = "normal_weekday"
@@ -275,6 +276,12 @@ def sim_judge(req: SimJudgeRequest):
 
 @app.post("/api/eta/quote")
 def eta_quote(req: EtaQuoteRequest):
+    if isinstance(req.items, int):
+        skus = list(range(req.items))
+    else:
+        if any(product not in scenarios.PRODUCT_SKUS for product in req.items):
+            raise HTTPException(status_code=422, detail="Unknown checkout product")
+        skus = [scenarios.PRODUCT_SKUS[product] for product in req.items]
     sim = engine.Sim(req.scenario, seed=req.seed, fleet="rushless")
     offset = 4 if req.green_slot else 0
     while sim.t < 60 + offset:
@@ -285,7 +292,7 @@ def eta_quote(req: EtaQuoteRequest):
             "t": sim.t,
             "lat": req.lat,
             "lon": req.lon,
-            "items": list(range(req.items)),
+            "items": skus,
             "gated": True,
             "dwell": 4.0,
             "gm_draw": -1.0 if req.gate_meet else 1.0,

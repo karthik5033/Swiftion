@@ -10,12 +10,12 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { Badge, Button, Skeleton } from '../ui'
-import type { EtaQuoteResponse } from '../../lib/types'
+import type { CheckoutProduct, EtaQuoteResponse } from '../../lib/types'
 import { HsrMapThumbnail } from './HsrMapThumbnail'
 import { OrderConfirmation } from './OrderConfirmation'
 
 export interface BasketItem {
-  id: string
+  id: CheckoutProduct
   name: string
   pack: string
   price: number

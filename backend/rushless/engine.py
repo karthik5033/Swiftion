@@ -335,7 +335,8 @@ class Sim:
         store.queue.append(o)
         self._ready.pop(store.id, None)
         # Gate-Meet nudge: offered at checkout during rain or busy/surge periods (Rs 10 off, counted in cost)
-        if rl and "society" in self.levers and o.gated and (self.raining() or self.mode != "calm"):
+        # (gm_draw < 0 marks an explicit opt-in from the checkout screen)
+        if rl and "society" in self.levers and o.gated and (self.raining() or self.mode != "calm" or o.gm_draw < 0):
             o.gate_meet = o.gm_draw < self.sc.get("gate_meet_uptake", 0.35)
         # ETA quote
         if rl:

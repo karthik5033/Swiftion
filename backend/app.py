@@ -248,7 +248,7 @@ def eta_quote(req: EtaQuoteRequest):
             "items": list(range(req.items)),
             "gated": True,
             "dwell": 4.0,
-            "gate_meet": req.gate_meet,
+            "gm_draw": -1.0 if req.gate_meet else 1.0,
         },
     )
     sim.next_id += 1

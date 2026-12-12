@@ -1,0 +1,66 @@
+{
+  "target": "orders per zone over the next 20 min",
+  "zones": 6,
+  "test_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "n": 6090,
+  "mean_actual": 10.878,
+  "models": {
+    "naive": {
+      "mae": 3.78,
+      "rmse": 4.779
+    },
+    "lightgbm": {
+      "mae": 2.624,
+      "rmse": 3.284
+    },
+    "chronos2": {
+      "mae": 3.319,
+      "rmse": 4.345
+    }
+  },
+  "by_scenario": {
+    "normal_weekday": {
+      "naive": 3.753,
+      "lightgbm": 2.558,
+      "chronos2": 2.941
+    },
+    "monsoon_evening": {
+      "naive": 3.963,
+      "lightgbm": 2.763,
+      "chronos2": 3.423
+    },
+    "rider_shortage": {
+      "naive": 3.537,
+      "lightgbm": 2.501,
+      "chronos2": 2.813
+    },
+    "stockout_store2": {
+      "naive": 3.646,
+      "lightgbm": 2.461,
+      "chronos2": 2.909
+    },
+    "match_night": {
+      "naive": 4.166,
+      "lightgbm": 2.822,
+      "chronos2": 4.284
+    },
+    "gated_peak": {
+      "naive": 3.42,
+      "lightgbm": 2.553,
+      "chronos2": 2.773
+    },
+    "combined_chaos": {
+      "naive": 3.977,
+      "lightgbm": 2.712,
+      "chronos2": 4.091
+    }
+  },
+  "chronos2_ms_per_series": 70.88,
+  "winner": "lightgbm"
+}

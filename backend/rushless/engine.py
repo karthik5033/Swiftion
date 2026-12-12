@@ -10,7 +10,7 @@ import math
 import random
 import time
 
-from . import geo, scenarios, vrp
+from . import eta, geo, scenarios, vrp
 
 DT = 0.25            # minutes per tick (15 s)
 SLA = 15.0           # on-time threshold, minutes
@@ -21,6 +21,7 @@ N_CARTS = 2          # micro-depot e-carts on shift
 CART_UNITS_TOP = 120  # units of the #1 SKU loaded per cart (Zipf-shaped load for the rest)
 CART_RADIUS_KM = 1.8  # carts only serve customers this close
 SUB_ACCEPT = 0.6      # assumption: share of customers who accept a same-category substitute at checkout
+CART_MIN = 3.0        # deploy a cart only if it is expected to serve this many orders in the next 30 min
 CART_SHARE = 0.12     # rough share of nearby orders whose whole basket is in a cart's top-20 stock
 RESTOCK_WAIT = 25.0  # baseline waits this long for stock that ran out
 BREAK_AFTER = 120.0  # minutes of continuous work before a mandatory 10-min break
@@ -114,6 +115,8 @@ class Store:
         self.id, self.name, self.pos, self.pickers = s["id"], s["name"], (s["lat"], s["lon"]), s["pickers"]
         self.queue, self.picking, self.out_of_stock, self.done = [], [], set(), 0
         self.mobile = False
+        self.active = True
+        self.active_min = 0.0
         self.peak_q = self.peak_wait = 0
         self.q_sum = self.q_n = 0
         self.stock_seen = set()  # every SKU that ran out during the run
@@ -160,6 +163,7 @@ class Sim:
             for k, h in enumerate(geo.HOTSPOTS[:N_CARTS]):
                 cart = Store({"id": f"CART{k + 1}", "name": f"Micro-depot e-cart {k + 1}", "lat": h[1], "lon": h[2], "pickers": 99})
                 cart.mobile = True
+                cart.active = True
                 cart.stock = {sku: CART_UNITS_TOP // (sku + 1) + 2 for sku in range(HEAD)}  # Zipf-shaped load
                 self.stores[cart.id] = cart
         homes = [s for s in self.stores.values() if not s.mobile]
@@ -182,6 +186,10 @@ class Sim:
         self._speed, self._rain, self._flood_aware = 1.0, False, "monsoon" in self.levers
         self._vrp_memo = {}
         self.vrp_ms = []
+        self.recent_done, self.batch_sizes, self.aci = [], [], 0.0
+        self.collect_eta, self.eta_log = False, []
+        from .forecast import LiveForecaster  # local import: forecast imports this module
+        self.fc = LiveForecaster(self.sc, seed)
         self.mode = "calm"
 
     # ---------- environment ----------
@@ -203,13 +211,9 @@ class Sim:
         return v
 
     def forecast(self, pos, horizon=20):
-        """Expected orders near `pos` over the horizon (demand-model forecast with 10% noise)."""
-        base = self.sc["orders_per_hour"] / 60 * demand_mult(self.sc, self.t + horizon / 2) * horizon
-        w = sum(h[0] * math.exp(-geo.km(pos, (h[1], h[2])) ** 2 / 1.2) for h in geo.HOTSPOTS)
-        tot = sum(h[0] for h in geo.HOTSPOTS)
-        # deterministic 10% forecast error per place and 10-minute bucket (stand-in for Chronos-2 error)
-        noise = random.Random(f'fc-{self.seed}-{pos[0]:.4f}-{pos[1]:.4f}-{int(self.t // 10)}').uniform(0.9, 1.1)
-        return base * w / tot * noise
+        """Expected orders near `pos` over the horizon, from the learned demand forecaster (causal: it only
+        sees orders already placed, plus the known rain forecast and match schedule)."""
+        return self.fc.at(pos, self.t, horizon)
 
     # ---------- chaos (live mode) ----------
     def chaos(self, kind):
@@ -257,13 +261,17 @@ class Sim:
                 r.offline = True
             self.off_at_done = True
         while self.pending and self.pending[0].t <= t:
-            self.place(self.pending.pop(0))
+            o = self.pending.pop(0)
+            self.fc.observe(o)
+            self.place(o)
         at_store = {}
         for r in self.riders:
             if r.status == "at_store" and r.stops and r.stops[0]["kind"] == "store":
                 at_store[r.stops[0]["store"].id] = at_store.get(r.stops[0]["store"].id, 0) + 1
         for s in self.stores.values():
             self.advance_store(s)
+            if s.mobile and s.active:
+                s.active_min += DT
             q = len(s.queue) + len(s.picking)
             s.peak_q, s.q_sum, s.q_n = max(s.peak_q, q), s.q_sum + q, s.q_n + 1
             s.peak_wait = max(s.peak_wait, at_store.get(s.id, 0))
@@ -285,7 +293,7 @@ class Sim:
     def place(self, o):
         rl = self.fleet == "rushless"
         fixed = [s for s in self.stores.values() if not s.mobile]
-        carts = [c for c in self.stores.values() if c.mobile and set(o.items) <= set(range(HEAD))
+        carts = [c for c in self.stores.values() if c.mobile and c.active and set(o.items) <= set(range(HEAD))
                  and all(c.stock.get(x, 0) > 0 for x in o.items) and geo.km(o.pos, c.pos) <= CART_RADIUS_KM]
         if rl and "smart_store" in self.levers:
             ok = [s for s in fixed if not (s.out_of_stock & set(o.items))] or fixed
@@ -325,19 +333,35 @@ class Sim:
         store.queue.append(o)
         self._ready.pop(store.id, None)
         # ETA quote
-        wait = self.ready_eta(o) - o.t
-        last = o.dwell if not (rl and "society" in self.levers and o.gate_meet) else 1.0
-        online = max(1, sum(1 for r in self.riders if not r.offline))
-        backlog = sum(1 for x in self.orders if x.rider is None and x.status != "cancelled") - sum(1 for r in self.riders if r.free)
-        ratio = max(0, backlog) / online
-        o.est = wait + 2.0 + self.travel(store.pos, o.pos) + last + ratio * 22.0
-        o.load = 0 if ratio <= 0 else 1 if ratio <= 0.5 else 2
         if rl:
-            lo, hi = self.conformal(o.load)
-            o.eta_lo, o.eta_hi = max(4.0, math.floor(o.est * lo)), math.ceil(o.est * hi)
+            self.quote(o, store)
         else:
-            o.eta_lo = o.eta_hi = 10.0
+            o.est, o.eta_lo, o.eta_hi = 10.0, 10.0, 10.0  # baseline: the fixed "10-minute" promise
         self.orders.append(o)
+
+    def quote(self, o, store):
+        """Promise Engine: LightGBM point + conformal window (see eta.py); heuristic if no model on disk."""
+        f = eta.features(self, o, store)
+        if self.collect_eta:
+            self.eta_log.append((o, f))
+        p = eta.predict(f)
+        if p is not None:
+            mid, lo, hi = p
+            o.est = mid
+            o.eta_lo = max(3.0, math.floor(lo - max(0.0, self.aci) * 0.5))
+            o.eta_hi = math.ceil(hi + self.aci)
+            return
+        wait = self.ready_eta(o) - o.t
+        last = 1.0 if (o.gate_meet and "society" in self.levers) else o.dwell
+        ratio = max(0.0, f[3] - f[4]) / max(1, f[6])
+        o.est = wait + 2.0 + f[1] + last + ratio * 22.0
+        o.load = 0 if ratio <= 0 else 1 if ratio <= 0.5 else 2
+        lo, hi = self.conformal(o.load)
+        o.eta_lo, o.eta_hi = max(4.0, math.floor(o.est * lo)), math.ceil(o.est * hi)
+
+    def batched_share(self):
+        last = self.batch_sizes[-30:]
+        return sum(1 for n in last if n > 1) / len(last) if last else 0.0
 
     def conformal(self, load=0):
         """Online Mondrian split-conformal: 5th..95th percentile of actual/estimate ratios from
@@ -370,8 +394,11 @@ class Sim:
             if s is carts[0]:
                 ranked = sorted(geo.HOTSPOTS, key=lambda h: -self.forecast((h[1], h[2]), 30))
                 for c, h in zip(carts, ranked):
-                    if not any(c is r.stops[0].get("store") for r in self.riders if r.stops and r.stops[0]["kind"] == "store"):
+                    busy = any(c is r.stops[0].get("store") for r in self.riders if r.stops and r.stops[0]["kind"] == "store")
+                    if not busy:
                         c.pos = (h[1], h[2])
+                    # deployment rule: only staff the cart when the forecast says it will earn its cost
+                    c.active = busy or self.forecast(c.pos, 30) * CART_SHARE >= CART_MIN
 
     def predicted_ready(self, st):
         """Exact pack-complete forecast for every order at store `st`: replays the picker schedule
@@ -584,6 +611,7 @@ class Sim:
         return o.dwell
 
     def assign(self, r, st, group, note):
+        self.batch_sizes.append(len(group))
         if r.stops and r.stops[0]["kind"] == "move":
             r.stops, r.leg = [], None
         r.stops = [{"kind": "store", "store": st, "orders": group, "pos": st.pos}] + \
@@ -652,9 +680,12 @@ class Sim:
         if t >= r.dwell_end:
             o.status, o.t_done = "delivered", t
             self.residuals.append((o.load, (o.t_done - o.t) / max(o.est, 1.0)))
-            if o.eta_lo is not None:  # adaptive conformal (Gibbs & Candes): widen after misses, tighten after hits
+            self.recent_done.append(o.t_done - o.t)
+            if o.eta_lo is not None and self.fleet == "rushless":
+                # adaptive conformal inference (Gibbs & Candes): widen after misses, tighten after hits
                 miss = not (o.eta_lo - 0.5 <= o.t_done - o.t <= o.eta_hi + 0.5)
                 self.alpha += 0.01 * (0.10 - miss)
+                self.aci = min(20.0, max(-2.0, self.aci + 0.6 * (miss - 0.10)))
             self.stores[o.store].done += 1
             r.orders_done += 1
             r._prev_soc = o.society

@@ -27,7 +27,7 @@ def kpi(sim):
     online_h = sum(1 for r in sim.riders if not r.offline) * sim.t / 60
     # riders are paid for every online hour (same fleet size both sides) plus per order and per km
     cost = PAY_PER_ORDER * n + PAY_PER_KM * km + IDLE_PER_HOUR * online_h * 0.25
-    cost += CART_PER_HOUR * sim.t / 60 * sum(1 for s in sim.stores.values() if s.mobile)
+    cost += CART_PER_HOUR * sum(s.active_min for s in sim.stores.values() if s.mobile) / 60  # staffed hours only
     shift = max(sim.t, 1) * max(1, sum(1 for r in sim.riders if not r.offline))
     in_win = [o for o in done if o.eta_lo is not None and o.eta_lo - 0.5 <= o.t_done - o.t <= o.eta_hi + 0.5]
     ms = sim.decision_ms or [0]

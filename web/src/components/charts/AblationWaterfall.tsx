@@ -79,17 +79,20 @@ export function AblationWaterfall({ steps, levers, className }: AblationWaterfal
     valueTone: string
     strong?: boolean
   }) => (
-    <div className="grid grid-cols-[minmax(150px,220px)_1fr_84px] items-center gap-4 py-2" title={sub}>
+    <div
+      className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 py-2 sm:grid-cols-[minmax(150px,220px)_1fr_84px]"
+      title={sub}
+    >
       <div className="min-w-0">
         <div className={clsx('truncate text-sm', strong ? 'font-semibold text-ink' : 'text-ink')}>{label}</div>
       </div>
-      <div className="relative h-6 rounded-[4px] bg-mist/70">
+      <div className="relative col-span-2 row-start-2 h-6 rounded-[4px] bg-mist/70 sm:col-span-1 sm:col-start-2 sm:row-start-1">
         <div
           className="absolute top-1 bottom-1 rounded-[3px]"
           style={{ left: `${left}%`, width: `${Math.max(width, 0.6)}%`, background: color }}
         />
       </div>
-      <div className={clsx('tnum text-right text-sm font-medium', valueTone)}>{value}</div>
+      <div className={clsx('tnum col-start-2 row-start-1 text-right text-sm font-medium sm:col-start-3', valueTone)}>{value}</div>
     </div>
   )
 
@@ -116,7 +119,7 @@ export function AblationWaterfall({ steps, levers, className }: AblationWaterfal
             sub={r.description}
             left={pct(r.from)}
             width={pct(r.to) - pct(r.from)}
-            color={r.diff <= 0 ? COLOR_TEAL : COLOR_ROSE}
+            color={Math.abs(r.diff) < 0.05 ? '#A3A8AE' : r.diff < 0 ? COLOR_TEAL : COLOR_ROSE}
             value={formatDeltaLabel(r.diff)}
             valueTone={Math.abs(r.diff) < 0.05 ? 'text-faint' : r.diff < 0 ? 'text-teal' : 'text-rose'}
           />

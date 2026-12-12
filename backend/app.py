@@ -8,7 +8,7 @@ import statistics
 import threading
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
@@ -81,14 +81,14 @@ class LoginRequest(BaseModel):
 
 class SimRunRequest(BaseModel):
     scenario: str
-    seed: int = 7
+    seed: int = Field(7, ge=0, le=1_000_000)
     fleet: Literal["baseline", "rushless"] = "rushless"
     levers: list[str] | None = None
 
 
 class SimCompareRequest(BaseModel):
     scenario: str
-    seed: int = 7
+    seed: int = Field(7, ge=0, le=1_000_000)
 
 
 class SimJudgeRequest(BaseModel):
@@ -107,7 +107,7 @@ class EtaQuoteRequest(BaseModel):
 class CopilotRequest(BaseModel):
     message: str
     scenario: str = "normal_weekday"
-    seed: int = 7
+    seed: int = Field(7, ge=0, le=1_000_000)
 
 
 @app.post("/api/auth/login")
@@ -163,7 +163,7 @@ def get_results():
 
 
 @app.get("/api/decisions/summary")
-def decisions_summary(scenario: str = "normal_weekday", seed: int = 7):
+def decisions_summary(scenario: str = "normal_weekday", seed: int = Query(7, ge=0, le=1_000_000)):
     """DuckDB over the run's Parquet decision log: per-store accuracy and how often each lever fired."""
     if scenario not in scenarios.SCENARIOS:
         raise KeyError(f"Unknown scenario '{scenario}'")
@@ -282,7 +282,7 @@ def eta_quote(req: EtaQuoteRequest):
 
 
 @app.get("/api/riders")
-def get_riders(scenario: str = "normal_weekday", seed: int = 7):
+def get_riders(scenario: str = "normal_weekday", seed: int = Query(7, ge=0, le=1_000_000)):
     sim = _get_sim(scenario, seed, "rushless", None)
     mean_done = sum(r.orders_done for r in sim.riders) / max(1, len(sim.riders))
     return [
@@ -301,7 +301,7 @@ def get_riders(scenario: str = "normal_weekday", seed: int = 7):
 
 
 @app.get("/api/stores")
-def get_stores(scenario: str = "normal_weekday", seed: int = 7):
+def get_stores(scenario: str = "normal_weekday", seed: int = Query(7, ge=0, le=1_000_000)):
     sim = _get_sim(scenario, seed, "rushless", None)
     return [
         {
@@ -321,7 +321,7 @@ def get_stores(scenario: str = "normal_weekday", seed: int = 7):
 
 
 @app.get("/api/decisions/{order_id}")
-def get_decision(order_id: str, scenario: str = "normal_weekday", seed: int = 7):
+def get_decision(order_id: str, scenario: str = "normal_weekday", seed: int = Query(7, ge=0, le=1_000_000)):
     sim = _get_sim(scenario, seed, "rushless", None)
     order = next((o for o in sim.orders if o.id == order_id), None)
     if order is None:
@@ -342,7 +342,7 @@ class LiveChaos(BaseModel):
 
 class LiveChunkRequest(BaseModel):
     scenario: str
-    seed: int = 7
+    seed: int = Field(7, ge=0, le=1_000_000)
     from_t: float = Field(0.0, ge=0)  # return frames after this sim minute
     span: float = Field(6.0, gt=0, le=30)  # sim minutes of frames to return
     chaos: list[LiveChaos] = Field(default_factory=list, max_length=20)
@@ -377,7 +377,7 @@ def live_chunk(req: LiveChunkRequest):
     return {"frames": frames, "t": sw.t, "done": sw.t > sw.minutes + 30}
 
 @app.websocket("/ws/live")
-async def ws_live(ws: WebSocket, scenario: str = "normal_weekday", seed: int = 7, speed: float = 4.0):
+async def ws_live(ws: WebSocket, scenario: str = "normal_weekday", seed: int = Query(7, ge=0, le=1_000_000), speed: float = 4.0):
     await ws.accept()
     if scenario not in scenarios.SCENARIOS:
         await ws.send_json({"detail": f"Unknown scenario '{scenario}'"})

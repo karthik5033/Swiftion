@@ -4,45 +4,45 @@
     "Add rain window from 7:00 pm to 8:00 pm",
     "Take 8 of 54 riders offline at 7:00 pm"
   ],
-  "recommended": "Full RushLess (adaptive)",
+  "recommended": "Push Gate-Meet to 60% uptake",
   "baseline": {
-    "avg_min": 24.15,
-    "on_time_pct": 46.7,
-    "cost_per_order": 65.6,
-    "cancelled": 5
+    "avg_min": 23.1,
+    "on_time_pct": 46.2,
+    "cost_per_order": 65.0,
+    "cancelled": 0
   },
   "rushless": {
-    "avg_min": 16.46,
-    "on_time_pct": 55.5,
-    "cost_per_order": 61.4,
-    "cancelled": 0
+    "avg_min": 16.82,
+    "on_time_pct": 52.3,
+    "cost_per_order": 61.9,
+    "cancelled": 1
   },
   "policies": [
     {
-      "policy": "Full RushLess (adaptive)",
-      "on_time_pct": 55.5,
-      "avg_min": 16.46,
-      "cost_per_order": 61.4,
+      "policy": "Push Gate-Meet to 60% uptake",
+      "on_time_pct": 53.9,
+      "avg_min": 16.36,
+      "cost_per_order": 62.0,
       "cancelled": 0
     },
     {
-      "policy": "Push Gate-Meet to 60% uptake",
-      "on_time_pct": 53.4,
-      "avg_min": 16.58,
-      "cost_per_order": 62.0,
+      "policy": "Full RushLess (adaptive)",
+      "on_time_pct": 52.3,
+      "avg_min": 16.82,
+      "cost_per_order": 61.9,
       "cancelled": 1
     },
     {
       "policy": "Bigger batches now",
-      "on_time_pct": 48.9,
-      "avg_min": 17.58,
-      "cost_per_order": 60.1,
-      "cancelled": 0
+      "on_time_pct": 49.8,
+      "avg_min": 16.73,
+      "cost_per_order": 61.2,
+      "cancelled": 1
     }
   ],
   "tokens": {
-    "json": 875,
-    "toon": 348,
-    "saved_pct": 60.2
+    "json": 864,
+    "toon": 337,
+    "saved_pct": 61.0
   }
 }

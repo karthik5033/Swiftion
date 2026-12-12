@@ -15,7 +15,7 @@ import math
 import pathlib
 import time
 
-from . import engine, geo, scenarios
+from . import engine, scenarios
 
 DATA = pathlib.Path(__file__).parent / "data"
 ALPHA = 0.10

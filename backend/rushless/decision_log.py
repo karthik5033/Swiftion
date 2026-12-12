@@ -1,9 +1,10 @@
-"""Decision log: every RushLess dispatch decision of a run, stored as Parquet (Polars) and queried with DuckDB.
+"""Decision log: every RushLess dispatch decision of a run, stored as Parquet and queried with DuckDB.
 
 One row per order: where it went, which rider, batch size, the promised window, what actually happened,
 and the plain-language reasons. Karnataka's gig-worker law (Act 72 of 2025) asks for transparent
 automated decisions; this table is the audit trail behind the "Why?" drawer.
 """
+import json
 import os
 import pathlib
 import tempfile
@@ -39,12 +40,21 @@ def rows(sim):
 
 
 def write(sim, scenario, seed):
-    import polars as pl
+    # duckdb writes the Parquet itself (no polars: it pushed the Vercel function past 500 MB)
+    import duckdb
     DIR.mkdir(parents=True, exist_ok=True)
-    df = pl.DataFrame(rows(sim), infer_schema_length=None)
+    p = _path(scenario, seed)
+    tmp = p.with_suffix(".json")
     with _LOCK:
-        df.write_parquet(_path(scenario, seed))
-    return _path(scenario, seed)
+        tmp.write_text(json.dumps(rows(sim)), encoding="utf-8")
+        con = duckdb.connect()
+        try:
+            con.execute(f"COPY (SELECT * FROM read_json_auto('{tmp.as_posix()}', format='array')) "
+                        f"TO '{p.as_posix()}' (FORMAT PARQUET)")
+        finally:
+            con.close()
+            tmp.unlink(missing_ok=True)
+    return p
 
 
 def ensure(scenario, seed):

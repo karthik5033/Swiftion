@@ -124,6 +124,7 @@ export interface AblationResult {
 }
 
 export interface JudgeRequest {
+  fresh?: boolean
   scenario: string
   seeds: number
 }
@@ -144,6 +145,7 @@ export interface JudgeStatSummary {
 }
 
 export interface JudgeResult {
+  source: 'live' | 'precomputed'
   rows: JudgeRow[]
   mean: JudgeStatSummary
   std: JudgeStatSummary
@@ -153,12 +155,17 @@ export interface JudgeResult {
 export interface EtaQuoteRequest {
   lat: number
   lon: number
-  items: string[] | number
+  items: number
+  seed: number
   gate_meet: boolean
+  green_slot: boolean
   scenario: string
 }
 
 export interface EtaQuoteResponse {
+  scenario: string
+  seed: number
+  steps: { label: string; minute: number; detail: string }[]
   store: string
   eta_lo: number
   eta_hi: number
@@ -167,6 +174,8 @@ export interface EtaQuoteResponse {
 }
 
 export interface RiderSummary {
+  breaks: number
+  max_speed: number
   id: string
   status: string
   fatigue: number
@@ -213,7 +222,15 @@ export interface CopilotPolicy {
   cancelled: number
 }
 
+export interface Playback {
+  policy: 'adaptive' | 'batch' | 'gate'
+  overrides: Record<string, unknown>
+}
+
 export interface CopilotPlan {
+  scenario: string
+  seed: number
+  playback: Playback
   changes: string[]
   policies?: CopilotPolicy[]
   recommended?: string
@@ -238,6 +255,11 @@ export interface CopilotResponse {
 }
 
 export interface LiveRider {
+  orders_done?: number
+  km?: number
+  last_decision?: string
+  breaks?: number
+  max_speed?: number
   id: string
   lat: number
   lon: number
@@ -259,6 +281,7 @@ export interface LiveDecision {
 }
 
 export interface LiveOrder {
+  reasons?: string[]
   id: string
   lat: number
   lon: number
@@ -276,7 +299,7 @@ export interface LiveStore {
   lon: number
   queue: number
   riders_waiting: number
-  stock_alerts: number
+  stock_alerts: number | string[]
 }
 
 export interface LiveKpi {
@@ -297,6 +320,7 @@ export interface LiveTick {
   stores: LiveStore[]
   kpi: LiveKpi
   events?: LiveDecision[]
+  applied?: { index: number; t: number }[]
 }
 
 export type ChaosKind = 'monsoon' | 'riders_off' | 'stockout' | 'match'

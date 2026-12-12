@@ -6,6 +6,7 @@ import { api, ApiError } from '../../lib/api'
 import type { JudgeResult } from '../../lib/types'
 
 const SEED_OPTIONS = [
+  { value: '1', label: '1 seed' },
   { value: '3', label: '3 seeds' },
   { value: '5', label: '5 seeds' },
   { value: '10', label: '10 seeds' },
@@ -27,6 +28,7 @@ function formatDeltaPct(baselineAvg: number, rushlessAvg: number) {
 
 export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps) {
   const { toast } = useToast()
+  const [fresh, setFresh] = useState(false)
   const [seedsCount, setSeedsCount] = useState('5')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -54,14 +56,14 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
     setCopiedHash(false)
 
     api
-      .simJudge({ scenario: target, seeds })
+      .simJudge({ scenario: target, seeds, fresh })
       .then((data) => {
         if (runSeqRef.current !== seq) return
         setResult({ scenarioId: target, data })
         setLoading(false)
         toast({
           title: 'Judge mode finished',
-          description: `${scenarioName} · ${data.rows.length} seeds`,
+          description: scenarioName + ' · ' + data.rows.length + (data.rows.length === 1 ? ' seed' : ' seeds'),
           tone: 'teal',
         })
       })
@@ -72,7 +74,7 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
         setError(msg)
         setLoading(false)
       })
-  }, [scenarioId, scenarioName, seedsCount, toast])
+  }, [scenarioId, scenarioName, seedsCount, fresh, toast])
 
   const handleCopyHash = useCallback(async (hash: string) => {
     try {
@@ -99,15 +101,28 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
           <p className="text-sm text-slate">
             Benchmark <span className="font-medium text-ink">{scenarioName}</span> across
             identical baseline and RushLess order streams.
+            {fresh && ' Fresh runs use one or three seeds to keep the demo within the hosting time limit.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-end gap-3">
           <Select
+            label="Benchmark source"
+            value={fresh ? 'live' : 'saved'}
+            options={[{ value: 'saved', label: 'Saved results' }, { value: 'live', label: 'Fresh simulation' }]}
+            disabled={loading}
+            onChange={(event) => {
+              setFresh(event.target.value === 'live')
+              setSeedsCount(event.target.value === 'live' ? '1' : '5')
+              setResult(null)
+              setError(null)
+            }}
+          />
+          <Select
             label="Seeds count"
             value={seedsCount}
-            onChange={(event) => setSeedsCount(event.target.value)}
-            options={SEED_OPTIONS}
+            onChange={(event) => { setSeedsCount(event.target.value); setResult(null) }}
+            options={fresh ? SEED_OPTIONS.filter((option) => Number(option.value) <= 3) : SEED_OPTIONS}
             disabled={loading}
             wrapperClassName="w-36"
             className="h-10 lg:h-9"
@@ -128,7 +143,7 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
           <div className="flex items-center gap-2.5 text-sm text-slate">
             <Loader2 className="h-4 w-4 animate-spin text-teal" aria-hidden="true" />
             <span>
-              Running {seedsCount} deterministic seeds (1 to {seedsCount}) for {scenarioName}...
+              {fresh ? 'Running both fleets from scratch' : 'Loading saved results'} for {scenarioName}…
             </span>
           </div>
           <div className="space-y-2">
@@ -152,7 +167,7 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="tnum text-sm text-slate">
-              Completed {visible.rows.length} seeds for{' '}
+              {visible.source === 'precomputed' ? 'Saved benchmark' : 'Fresh simulation'} · {visible.rows.length} {visible.rows.length === 1 ? 'seed' : 'seeds'} for{' '}
               <span className="font-medium text-ink">{scenarioName}</span>
             </p>
             <div className="flex flex-wrap items-center gap-2">

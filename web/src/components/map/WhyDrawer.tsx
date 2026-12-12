@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react'
 import clsx from 'clsx'
-import { api } from '../../lib/api'
-import type { DecisionDetail, LiveOrder, LiveRider, RiderSummary } from '../../lib/types'
-import { Badge, Button, Drawer, Skeleton } from '../ui'
+import type { LiveOrder, LiveRider } from '../../lib/types'
+import { Badge, Drawer } from '../ui'
 import {
   formatSimClock,
   statusBadgeTone,
@@ -14,8 +12,6 @@ export interface WhyDrawerProps {
   selected: SelectedEntity | null
   latestRider?: LiveRider
   latestOrder?: LiveOrder
-  scenario: string
-  seed: number
   tSeconds: number
   onClose: () => void
 }
@@ -24,83 +20,11 @@ export function WhyDrawer({
   selected,
   latestRider,
   latestOrder,
-  scenario,
-  seed,
   tSeconds,
   onClose,
 }: WhyDrawerProps) {
-  const [decision, setDecision] = useState<DecisionDetail | null>(null)
-  const [decisionLoading, setDecisionLoading] = useState(false)
-  const [decisionError, setDecisionError] = useState<string | null>(null)
-  const [retryToken, setRetryToken] = useState(0)
-
-  const [riderSummary, setRiderSummary] = useState<RiderSummary | null>(null)
-  const [riderLoading, setRiderLoading] = useState(false)
-
-  const orderId = selected?.kind === 'order' ? selected.order.id : null
-  const riderId = selected?.kind === 'rider' ? selected.rider.id : null
-
-  useEffect(() => {
-    if (!orderId) {
-      setDecision(null)
-      setDecisionError(null)
-      setDecisionLoading(false)
-      return
-    }
-    let active = true
-    setDecisionLoading(true)
-    setDecisionError(null)
-    api
-      .decision(orderId, scenario, seed)
-      .then((res) => {
-        if (active) {
-          setDecision(res)
-          setDecisionLoading(false)
-        }
-      })
-      .catch((err: unknown) => {
-        if (active) {
-          setDecision(null)
-          setDecisionError(
-            err instanceof Error ? err.message : 'Unable to load decision trace.',
-          )
-          setDecisionLoading(false)
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [orderId, scenario, seed, retryToken])
-
-  useEffect(() => {
-    if (!riderId) {
-      setRiderSummary(null)
-      setRiderLoading(false)
-      return
-    }
-    let active = true
-    setRiderLoading(true)
-    api
-      .riders(scenario, seed)
-      .then((list) => {
-        if (active) {
-          setRiderSummary(list.find((r) => r.id === riderId) ?? null)
-          setRiderLoading(false)
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setRiderSummary(null)
-          setRiderLoading(false)
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [riderId, scenario, seed])
-
   const activeOrder =
-    selected?.kind === 'order' ? (latestOrder ?? selected.order) : null
+    selected?.kind === 'order' ? latestOrder : null
   const activeRider =
     selected?.kind === 'rider' ? (latestRider ?? selected.rider) : null
 
@@ -118,38 +42,17 @@ export function WhyDrawer({
       description={subtitle}
     >
       {activeOrder ? (
-        <OrderWhyBody
-          order={activeOrder}
-          decision={decision}
-          loading={decisionLoading}
-          error={decisionError}
-          onRetry={() => setRetryToken((n) => n + 1)}
-        />
+        <OrderWhyBody order={activeOrder} />
       ) : activeRider ? (
-        <RiderWhyBody
-          rider={activeRider}
-          summary={riderSummary}
-          loadingSummary={riderLoading}
-          tSeconds={tSeconds}
-        />
-      ) : null}
+        <RiderWhyBody rider={activeRider} tSeconds={tSeconds} />
+      ) : (
+        <p className="text-sm text-slate">This order has left the live view.</p>
+      )}
     </Drawer>
   )
 }
 
-function OrderWhyBody({
-  order,
-  decision,
-  loading,
-  error,
-  onRetry,
-}: {
-  order: LiveOrder
-  decision: DecisionDetail | null
-  loading: boolean
-  error: string | null
-  onRetry: () => void
-}) {
+function OrderWhyBody({ order }: { order: LiveOrder }) {
   const etaText =
     Number.isFinite(order.eta_lo) && Number.isFinite(order.eta_hi)
       ? `${Math.round(order.eta_lo)}–${Math.round(order.eta_hi)} min`
@@ -173,13 +76,13 @@ function OrderWhyBody({
         <div>
           <div className="text-xs text-slate">Store</div>
           <div className="tnum mt-1 font-medium text-ink">
-            {decision?.store ?? order.store ?? 'Pending'}
+            {order.store ?? 'Pending'}
           </div>
         </div>
         <div>
           <div className="text-xs text-slate">Assigned rider</div>
           <div className="tnum mt-1 font-medium text-ink">
-            {decision?.rider ?? 'Unassigned'}
+            {order.rider ?? 'Unassigned'}
           </div>
         </div>
       </div>
@@ -187,22 +90,13 @@ function OrderWhyBody({
       <div className="space-y-3">
         <h3 className="text-sm font-semibold text-ink">Decision timeline</h3>
 
-        {loading ? (
-          <Skeleton lines={4} />
-        ) : error ? (
-          <div className="space-y-3 rounded-panel border border-line bg-mist/60 p-4">
-            <p className="text-sm text-slate">{error}</p>
-            <Button variant="secondary" size="sm" onClick={onRetry} className="min-h-[40px] lg:min-h-0">
-              Retry
-            </Button>
-          </div>
-        ) : decision && decision.reasons.length > 0 ? (
+        {order.reasons?.length ? (
           <ol className="relative space-y-4 pl-7">
             <span
               className="absolute bottom-2 left-[11px] top-2 w-px bg-line"
               aria-hidden="true"
             />
-            {decision.reasons.map((reason, idx) => (
+            {order.reasons.map((reason, idx) => (
               <li key={idx} className="relative">
                 <span
                   className="tnum absolute -left-7 top-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-teal/30 bg-teal-soft text-xs font-semibold text-teal"
@@ -226,13 +120,9 @@ function OrderWhyBody({
 
 function RiderWhyBody({
   rider,
-  summary,
-  loadingSummary,
   tSeconds,
 }: {
   rider: LiveRider
-  summary: RiderSummary | null
-  loadingSummary: boolean
   tSeconds: number
 }) {
   const fatiguePct = Math.round(Math.min(1, Math.max(0, rider.fatigue)) * 100)
@@ -285,36 +175,24 @@ function RiderWhyBody({
               {rider.lat.toFixed(4)}, {rider.lon.toFixed(4)}
             </dd>
           </div>
-          {summary ? (
-            <>
-              <div>
-                <dt className="text-xs text-slate">Shift deliveries</dt>
-                <dd className="tnum mt-0.5 font-medium text-ink">
-                  {summary.orders_done}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-slate">Distance</dt>
-                <dd className="tnum mt-0.5 font-medium text-ink">
-                  {summary.km.toFixed(1)} km
-                </dd>
-              </div>
-            </>
-          ) : null}
+          {[
+            ['Shift deliveries', rider.orders_done],
+            ['Distance', (rider.km ?? 0).toFixed(1) + ' km'],
+            ['Breaks started', rider.breaks],
+            ['Peak road speed', (rider.max_speed ?? 0) + ' km/h'],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs text-slate">{label}</dt>
+              <dd className="tnum mt-0.5 font-medium text-ink">{value}</dd>
+            </div>
+          ))}
         </dl>
 
         <div className="rounded-panel border border-line bg-mist/40 p-4">
           <div className="mb-1 text-xs font-medium text-slate">
             Last dispatch note
           </div>
-          {loadingSummary ? (
-            <Skeleton lines={2} />
-          ) : (
-            <p className="text-sm leading-relaxed text-ink">
-              {summary?.last_decision ??
-                `Currently ${statusLabel(rider.status).toLowerCase()} in Bengaluru South.`}
-            </p>
-          )}
+          <p className="text-sm leading-relaxed text-ink">{rider.last_decision}</p>
         </div>
       </div>
     </div>

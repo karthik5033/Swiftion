@@ -1,8 +1,12 @@
-import type { LiveTick } from './types'
+import type { LiveTick, Playback } from './types'
 
-type ChaosRecord = { kind: string; t: number }
+export interface LiveSetup {
+  from_t: number
+  playback?: Playback
+  chaos: { kind: string; t: number }[]
+}
 
-const SPAN_MIN = 6 // sim minutes per HTTP chunk
+const SPAN_MIN = 3 // sim minutes per HTTP chunk
 const STEP_MIN = 0.25 // sim minutes per tick (matches the engine's DT)
 
 /**
@@ -26,7 +30,7 @@ export class LiveConnection {
   private queue: LiveTick[] = []
   private cursor = 0 // sim minute up to which frames are fetched
   private shownT = 0 // sim minute of the last frame handed to the page
-  private chaos: ChaosRecord[] = []
+  private setup: LiveSetup
   private done = false
   private fetching = false
   private generation = 0
@@ -36,7 +40,9 @@ export class LiveConnection {
   private seed: number
   private speed: number
 
-  constructor(scenario: string, seed: number, speed: number) {
+  constructor(scenario: string, seed: number, speed: number, setup: LiveSetup) {
+    this.setup = setup
+    this.shownT = this.cursor = setup.from_t
     this.scenario = scenario
     this.seed = seed
     this.speed = speed
@@ -56,7 +62,7 @@ export class LiveConnection {
       const msg = JSON.parse(data) as { chaos?: string }
       if (!msg.chaos) return
       // replay from what the viewer currently sees, with the chaos applied at that minute
-      this.chaos.push({ kind: msg.chaos, t: this.shownT })
+      this.setup.chaos.push({ kind: msg.chaos, t: this.shownT })
       this.queue = []
       this.cursor = this.shownT
       this.done = false
@@ -84,6 +90,7 @@ export class LiveConnection {
       scenario: this.scenario,
       seed: String(this.seed),
       speed: String(this.speed),
+      setup: JSON.stringify(this.setup),
     })
     const ws = new WebSocket(`${proto}://${window.location.host}/ws/live?${qs}`)
     this.ws = ws
@@ -148,7 +155,8 @@ export class LiveConnection {
           seed: this.seed,
           from_t: this.cursor,
           span: SPAN_MIN,
-          chaos: this.chaos,
+          chaos: this.setup.chaos,
+          playback: this.setup.playback,
         }),
       })
       if (!res.ok) throw new Error(`live chunk ${res.status}`)

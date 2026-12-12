@@ -61,9 +61,8 @@ export function CheckoutPhone({
   const gateMeetDiscount = gateMeet ? 10 : 0
   const totalPayable = subtotal + deliveryFee - gateMeetDiscount
 
-  const slotOffset = greenSlot ? 4 : 0
-  const etaLo = quote ? Math.round(quote.eta_lo) + slotOffset : null
-  const etaHi = quote ? Math.round(quote.eta_hi) + slotOffset : null
+  const etaLo = quote ? Math.round(quote.eta_lo) : null
+  const etaHi = quote ? Math.round(quote.eta_hi) : null
 
   return (
     <div className="mx-auto w-full max-w-[360px] rounded-[44px] border-[3px] border-ink bg-ink p-2 shadow-soft">
@@ -138,7 +137,7 @@ export function CheckoutPhone({
                   </div>
                   <p className="tnum flex items-center gap-1.5 text-xs text-slate">
                     <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-teal" aria-hidden="true" />
-                    <span>{quote.coverage}% of orders arrive in this window</span>
+                    <span>Target coverage · {quote.coverage}%</span>
                   </p>
                 </div>
               ) : (
@@ -187,6 +186,7 @@ export function CheckoutPhone({
                         </span>
                         <button
                           type="button"
+                          disabled={totalCount >= 50}
                           onClick={() => onAdjustQty(item.id, 1)}
                           aria-label={`Increase quantity of ${item.name}`}
                           className="inline-flex h-10 w-8 items-center justify-center rounded-control text-ink transition-colors hover:bg-paper lg:h-7 lg:w-7"
@@ -257,10 +257,10 @@ export function CheckoutPhone({
                   />
                   <div>
                     <p className="text-xs font-semibold text-ink">
-                      Green slot: +4 min, free delivery
+                      Green slot · Free delivery
                     </p>
                     <p className="text-[11px] text-slate">
-                      Batches with nearby HSR Sector 2 orders
+                      Start dispatch four minutes later
                     </p>
                   </div>
                 </div>
@@ -295,7 +295,7 @@ export function CheckoutPhone({
                 variant="primary"
                 size="lg"
                 className="w-full justify-between"
-                disabled={!quote || Boolean(error)}
+                disabled={loading || !quote || Boolean(error)}
                 onClick={onPlaceOrder}
               >
                 <span>Place order</span>

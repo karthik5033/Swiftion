@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { Check, Sparkles } from 'lucide-react'
 import { Button, Logo } from '../ui'
-import type { CopilotResponse, KpiMetrics } from '../../lib/types'
+import type { CopilotPlan, CopilotResponse, KpiMetrics } from '../../lib/types'
 
 export interface ChatMessage {
   id: string
@@ -13,7 +13,7 @@ export interface ChatMessage {
 
 interface CopilotMessageProps {
   message: ChatMessage
-  onApplyToLive: () => void
+  onApplyToLive: (plan: CopilotPlan) => void
   onDismissPlan: (id: string) => void
 }
 
@@ -74,7 +74,7 @@ export function CopilotMessage({
   const res = message.response
   const hasPlan = Boolean(res?.plan && res.plan.changes.length > 0 && !message.planDismissed)
   const baseline = res?.result?.baseline_kpi
-  const planKpi = res?.result?.plan_kpi
+  const planKpi = res?.plan?.policies?.[0] ?? res?.result?.plan_kpi
 
   return (
     <div className="flex items-start gap-3 bg-paper">
@@ -184,7 +184,7 @@ export function CopilotMessage({
             ) : null}
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <Button variant="primary" size="sm" onClick={onApplyToLive}>
+              <Button variant="primary" size="sm" onClick={() => res.plan && onApplyToLive(res.plan)}>
                 Approve and open live view
               </Button>
               <Button

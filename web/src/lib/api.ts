@@ -1,4 +1,4 @@
-import { LiveConnection } from './live'
+import { LiveConnection, type LiveSetup } from './live'
 import type {
   AblationResult,
   CopilotRequest,
@@ -59,8 +59,8 @@ function query(params: Record<string, string | number>): string {
   return sp.toString()
 }
 
-export function openLive(scenario: string, seed: number, speed = 1): LiveConnection {
-  return new LiveConnection(scenario, seed, speed)
+export function openLive(scenario: string, seed: number, speed: number, setup: LiveSetup): LiveConnection {
+  return new LiveConnection(scenario, seed, speed, setup)
 }
 
 export const api = {

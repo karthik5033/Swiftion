@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 
-const GITHUB_URL = 'https://github.com/karthik5033/RushLess';
+const GITHUB_URL = 'https://github.com/karthik5033/Swiftion';
 
 const NAV_LINKS = [
   { label: 'Product', to: '/#product', hash: 'product' },

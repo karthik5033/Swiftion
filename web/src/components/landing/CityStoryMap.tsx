@@ -5,6 +5,7 @@ import { ColumnLayer, PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/la
 import { H3HexagonLayer, TripsLayer } from '@deck.gl/geo-layers';
 import { PathStyleExtension } from '@deck.gl/extensions';
 import { cellToLatLng, polygonToCells } from 'h3-js';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import Map from 'react-map-gl/maplibre';
 import type { MapRef } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -842,6 +843,7 @@ export default function CityStoryMap({ stage = 0, night = false, className = '' 
       {seen ? (
         <DeckGL viewState={frame.view as MapViewState} controller={false} layers={layers as never} style={{ position: 'absolute', inset: '0' }}>
           <Map
+            workerUrl={workerUrl}
             key={th.style}
             ref={mapRef}
             mapStyle={th.style}

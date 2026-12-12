@@ -17,7 +17,7 @@ const METRICS: MetricRowConfig[] = [
   { label: 'Avg delivery', format: (k) => `${k.avg_min.toFixed(1)} min` },
   { label: 'On-time', format: (k) => `${k.on_time_pct.toFixed(1)}%` },
   { label: 'Cost / order', format: (k) => `₹${k.cost_per_order.toFixed(1)}` },
-  { label: 'Breaches', format: (k) => String(k.breaches) },
+  { label: 'Speed breaches', format: (k) => String(k.breaches) },
   { label: 'Decision ms', format: (k) => `${k.decision_ms.toFixed(2)} ms` },
 ]
 

@@ -1,9 +1,10 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import DeckGL from '@deck.gl/react'
 import { PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
 import { PathStyleExtension } from '@deck.gl/extensions'
 import type { PickingInfo } from '@deck.gl/core'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import Map from 'react-map-gl/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { FloodSpot, LiveOrder, LiveRider } from '../../lib/types'
@@ -65,6 +66,7 @@ export function LiveMap({
   showBaseline,
   onSelectEntity,
 }: LiveMapProps) {
+  const [mapError, setMapError] = useState(false)
   const reducedMotion = useReducedMotion()
   const riderTransitions = useMemo(
     () => (reducedMotion ? undefined : { getPosition: 300 }),
@@ -332,8 +334,14 @@ export function LiveMap({
         getTooltip={getTooltip}
         getCursor={({ isHovering }) => (isHovering ? 'pointer' : 'grab')}
       >
-        <Map reuseMaps mapStyle={MAP_STYLE} />
+        <Map workerUrl={workerUrl} reuseMaps mapStyle={MAP_STYLE}
+          onError={() => setMapError(true)} onLoad={() => setMapError(false)} />
       </DeckGL>
+      {mapError && (
+        <p role="status" className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-panel bg-paper px-3 py-2 text-center text-xs text-slate shadow-soft">
+          Some map tiles are unavailable. Dispatch data is still live.
+        </p>
+      )}
     </div>
   )
 }

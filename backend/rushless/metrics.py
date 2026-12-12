@@ -39,7 +39,9 @@ def kpi(sim):
         "p90_min": round(_pct(times, 0.9), 2),
         "on_time_pct": round(100 * sum(1 for x in times if x <= engine.SLA) / max(1, n + _cancelled(sim)), 1),
         "cost_per_order": round(cost / n, 1) if n else 0.0,
-        "breaches": 0,  # speed is capped and breaks are enforced in both fleets by construction
+        "breaches": sum(r.speed_breaches for r in sim.riders),
+        "breaks": sum(r.breaks for r in sim.riders),
+        "max_speed": round(max((r.max_speed for r in sim.riders), default=0), 1),
         "orders": len(sim.orders),
         "delivered": n,
         "cancelled": _cancelled(sim),

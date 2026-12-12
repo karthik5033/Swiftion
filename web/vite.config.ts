@@ -1,14 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const THREE_PKGS = new Set([
-  'three',
-  '@react-three/fiber',
-  '@react-three/drei',
-  'three-stdlib',
-  'postprocessing',
-])
-
 const REACT_PKGS = new Set([
   'react',
   'react-dom',
@@ -40,21 +32,6 @@ export default defineConfig({
         manualChunks(id: string) {
           const pkg = getPackageName(id)
           if (!pkg) return undefined
-          if (THREE_PKGS.has(pkg)) return 'three'
-          if (
-            pkg === 'maplibre-gl' ||
-            pkg === 'react-map-gl' ||
-            pkg === 'deck.gl' ||
-            pkg.startsWith('@deck.gl/') ||
-            pkg.startsWith('@luma.gl/') ||
-            pkg.startsWith('@loaders.gl/') ||
-            pkg.startsWith('@math.gl/')
-          ) {
-            return 'map'
-          }
-          if (pkg === 'recharts' || pkg === 'victory-vendor' || pkg.startsWith('d3-')) {
-            return 'charts'
-          }
           if (pkg === 'framer-motion' || pkg === 'gsap') return 'motion'
           if (REACT_PKGS.has(pkg)) return 'react'
           return undefined

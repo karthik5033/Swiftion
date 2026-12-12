@@ -6,7 +6,7 @@ from collections import OrderedDict
 import hashlib
 import statistics
 import threading
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -38,7 +38,7 @@ def _load_local_env():
 
 _load_local_env()
 
-from rushless import copilot, decision_log, engine, geo, metrics, scenarios, vrp  # noqa: E402
+from rushless import copilot, decision_log, engine, geo, metrics, scenarios, tools, vrp  # noqa: E402
 
 @asynccontextmanager
 async def _lifespan(_app):
@@ -113,6 +113,7 @@ class SimCompareRequest(BaseModel):
 
 
 class SimJudgeRequest(BaseModel):
+    fresh: bool = False
     scenario: str
     seeds: int = Field(default=5, ge=1, le=20)  # bounded so one request fits a serverless time limit
 
@@ -120,8 +121,10 @@ class SimJudgeRequest(BaseModel):
 class EtaQuoteRequest(BaseModel):
     lat: float
     lon: float
-    items: int = Field(default=4, ge=1)
+    seed: int = Field(7, ge=0, le=1_000_000)
+    items: int = Field(default=4, ge=1, le=50)
     gate_meet: bool = False
+    green_slot: bool = False
     scenario: str = "normal_weekday"
 
 
@@ -251,39 +254,30 @@ def _warm_default():
 def sim_judge(req: SimJudgeRequest):
     if req.scenario not in scenarios.SCENARIOS:
         raise KeyError(f"Unknown scenario '{req.scenario}'")
-    pre = (_json_file("results.json") or {}).get("scenarios", {}).get(req.scenario)
-    if pre and req.seeds <= len(pre["per_seed"]):
-        # precomputed by `python -m rushless.evaluate` (same engine, same seeds): instant and identical
-        rows = pre["per_seed"][: req.seeds]
-        stat_keys = ("baseline_avg", "rushless_avg", "baseline_on_time", "rushless_on_time")
-        mean = {k: round(statistics.fmean(r[k] for r in rows), 2) for k in stat_keys}
-        std = {k: round(statistics.pstdev(r[k] for r in rows), 2) for k in stat_keys}
-        digest = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()[:12]
-        return {"rows": rows, "mean": mean, "std": std, "seed_hash": digest, "source": "precomputed"}
-    rows = []
-    for seed in range(1, req.seeds + 1):
-        bk = metrics.kpi(_get_sim(req.scenario, seed, "baseline", None))
-        sk = metrics.kpi(_get_sim(req.scenario, seed, "rushless", None))
-        rows.append(
-            {
-                "seed": seed,
-                "baseline_avg": bk["avg_min"],
-                "rushless_avg": sk["avg_min"],
-                "baseline_on_time": bk["on_time_pct"],
-                "rushless_on_time": sk["on_time_pct"],
-            }
-        )
+    pre = None if req.fresh else (_json_file("results.json") or {}).get("scenarios", {}).get(req.scenario)
+    saved = pre and req.seeds <= len(pre["per_seed"])
+    rows = pre["per_seed"][:req.seeds] if saved else []
+    if not saved:
+        for seed in range(1, req.seeds + 1):
+            # A fresh benchmark must also bypass the in-process simulation cache.
+            bk, sk = (metrics.kpi(engine.Sim(req.scenario, seed, fleet).run())
+                      for fleet in ("baseline", "rushless"))
+            rows.append({
+                "seed": seed, "baseline_avg": bk["avg_min"], "rushless_avg": sk["avg_min"],
+                "baseline_on_time": bk["on_time_pct"], "rushless_on_time": sk["on_time_pct"],
+            })
     stat_keys = ("baseline_avg", "rushless_avg", "baseline_on_time", "rushless_on_time")
     mean = {k: round(statistics.fmean(r[k] for r in rows), 2) for k in stat_keys}
     std = {k: round(statistics.pstdev(r[k] for r in rows), 2) for k in stat_keys}
     seed_hash = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()[:12]
-    return {"rows": rows, "mean": mean, "std": std, "seed_hash": seed_hash, "source": "live"}
+    return {"rows": rows, "mean": mean, "std": std, "seed_hash": seed_hash, "source": "precomputed" if saved else "live"}
 
 
 @app.post("/api/eta/quote")
 def eta_quote(req: EtaQuoteRequest):
-    sim = engine.Sim(req.scenario, seed=7, fleet="rushless")
-    while sim.t < 60:
+    sim = engine.Sim(req.scenario, seed=req.seed, fleet="rushless")
+    offset = 4 if req.green_slot else 0
+    while sim.t < 60 + offset:
         sim.step()
     order = engine.Order(
         sim.next_id,
@@ -299,12 +293,41 @@ def eta_quote(req: EtaQuoteRequest):
     )
     sim.next_id += 1
     sim.place(order)
+    explanation = " ".join(order.reasons)
+    # Replay the customer's actual simulated order, including early assignments and cancellations.
+    steps = []
+    rider = None
+    packed = False
+    departed = False
+    while sim.t < order.t + 90:
+        sim.step()
+        elapsed = sim.t - order.t + offset
+        if order.rider and not rider:
+            rider = order.rider
+            steps.append({"label": "Rider assigned", "minute": elapsed, "detail": rider})
+        if order.t_ready is not None and not packed:
+            steps.append({"label": "Packed", "minute": elapsed, "detail": sim.stores[order.store].name})
+            packed = True
+        if order.t_out is not None and not departed:
+            steps.append({"label": "On the way", "minute": elapsed, "detail": "Rider left the store"})
+            departed = True
+        if order.status in ("delivered", "cancelled"):
+            delivered = order.status == "delivered"
+            steps.append({"label": "Delivered" if delivered else "Cancelled", "minute": elapsed,
+                          "detail": ("At the gate" if order.gate_meet else "At your door") if delivered
+                          else "No available rider"})
+            break
+    else:
+        steps.append({"label": "Still in progress", "minute": 90 + offset, "detail": "End of replay"})
     return {
+        "steps": steps,
+        "seed": req.seed,
+        "scenario": req.scenario,
         "store": sim.stores[order.store].name,
-        "eta_lo": order.eta_lo,
-        "eta_hi": order.eta_hi,
+        "eta_lo": order.eta_lo + offset,
+        "eta_hi": order.eta_hi + offset,
         "coverage": 90,
-        "explanation": " ".join(order.reasons),
+        "explanation": explanation,
     }
 
 
@@ -320,6 +343,8 @@ def get_riders(scenario: str = "normal_weekday", seed: int = Query(7, ge=0, le=1
             "orders_done": r.orders_done,
             "km": round(r.km, 2),
             "hours": round(r.busy / 60, 2),
+            "breaks": r.breaks,
+            "max_speed": round(r.max_speed, 1),
             "fairness": round(max(0.0, min(1.0, 1.0 - abs(r.orders_done - mean_done) / max(mean_done, 1.0))), 2),
             "last_decision": r.last_decision,
         }
@@ -367,62 +392,114 @@ class LiveChaos(BaseModel):
     t: float = Field(ge=0)  # sim minute the chaos fires at
 
 
+Minute = Annotated[int, Field(ge=0, le=240)]
+Factor = Annotated[float, Field(ge=0.5, le=1)]
+
+
+class Stockout(BaseModel):
+    store: Literal["S1", "S2", "S3", "S4"]
+    skus: list[Annotated[int, Field(ge=0, le=99)]] = Field(max_length=20)
+    start: Minute = Field(alias="from")
+
+
+class LiveOverrides(BaseModel, extra="forbid"):
+    rain: tuple[Minute, Minute] | None = None
+    rain_speed: Factor | None = None
+    traffic: tuple[Minute, Minute, Factor] | None = None
+    surge: tuple[Minute, Minute, Annotated[float, Field(ge=1, le=2)]] | None = None
+    riders_off_at: tuple[Minute, Annotated[int, Field(ge=0, le=54)]] | None = None
+    riders_absent: float | None = Field(None, ge=0, le=0.95)
+    gated_share: float | None = Field(None, ge=0, le=1)
+    stockout: Stockout | None = None
+
+
+class Playback(BaseModel, extra="forbid"):
+    overrides: LiveOverrides = Field(default_factory=LiveOverrides)
+    policy: Literal["adaptive", "batch", "gate"] = "adaptive"
+
+
 class LiveChunkRequest(BaseModel):
+    playback: Playback = Field(default_factory=Playback)
     scenario: str
     seed: int = Field(7, ge=0, le=1_000_000)
-    from_t: float = Field(0.0, ge=0)  # return frames after this sim minute
+    from_t: float = Field(0.0, ge=0, le=225)  # return frames after this sim minute
     span: float = Field(6.0, gt=0, le=30)  # sim minutes of frames to return
     chaos: list[LiveChaos] = Field(default_factory=list, max_length=20)
 
 
+def _live_pair(req):
+    """Both transports replay identical demand, approved policy and timestamped disruptions."""
+    overrides = req.playback.overrides.model_dump(exclude_none=True, by_alias=True)
+    _, extra, policy = tools.POLICIES[req.playback.policy]
+    base = engine.Sim(req.scenario, req.seed, "baseline", overrides=overrides)
+    sw = engine.Sim(req.scenario, req.seed, "rushless", overrides={**overrides, **extra}, policy=policy)
+    saved_pct = copilot.token_stats(sw)["saved_pct"]
+    pending = sorted(req.chaos, key=lambda c: c.t)[::-1]
+    while sw.t < req.from_t:
+        _live_step(base, sw, pending)
+    # Prime dispatch change detection without replaying stale feed entries at chunk boundaries.
+    for sim in (base, sw):
+        sim._new_decisions()
+    return base, sw, pending, saved_pct
+
+
+def _live_step(base, sw, pending):
+    while pending and pending[-1].t <= sw.t:
+        kind = pending.pop().kind
+        base.chaos(kind)
+        sw.chaos(kind)
+    for sim in (base, sw):
+        # Keep the clocks aligned after one fleet finishes without charging extra idle pay.
+        if sim.t >= sim.minutes and not sim.pending and not sim.active():
+            sim.t += engine.DT
+        else:
+            sim.step()
+
+
 @app.post("/api/live/chunk")
 def live_chunk(req: LiveChunkRequest):
-    """Stateless HTTP version of /ws/live for hosts without WebSockets (e.g. Vercel functions).
-
-    Replays both fleets from the start, applying chaos at the recorded minutes, and returns the
-    frames in (from_t, from_t + span]. Deterministic, so consecutive chunks stitch seamlessly.
-    """
     if req.scenario not in scenarios.SCENARIOS:
         raise HTTPException(status_code=404, detail=f"Unknown scenario '{req.scenario}'")
-    base = engine.Sim(req.scenario, seed=req.seed, fleet="baseline")
-    sw = engine.Sim(req.scenario, seed=req.seed, fleet="rushless")
-    saved_pct = copilot.token_stats(sw)["saved_pct"]
-    pending = sorted(req.chaos, key=lambda c: c.t)
-    end_t, frames = req.from_t + req.span, []
-    while sw.t < end_t and sw.t <= sw.minutes + 30:
-        while pending and pending[0].t <= sw.t:
-            kind = pending.pop(0).kind
-            base.chaos(kind)
-            sw.chaos(kind)
-        base.step()
-        sw.step()
-        if sw.t > req.from_t:
-            for sim in (base, sw):
-                frame = sim.frame()
-                frame["kpi"]["tokens_saved_pct"] = saved_pct
-                frames.append(frame)
-    return {"frames": frames, "t": sw.t, "done": sw.t > sw.minutes + 30}
+    base, sw, pending, saved_pct = _live_pair(req)
+    end_t = min(req.from_t + req.span, sw.minutes + 45)
+    frames = []
+    while sw.t < end_t:
+        _live_step(base, sw, pending)
+        for sim in (base, sw):
+            frame = sim.frame()
+            frame["kpi"]["tokens_saved_pct"] = saved_pct
+            frames.append(frame)
+    return {"frames": frames, "t": sw.t, "done": sw.t >= sw.minutes + 45}
+
 
 @app.websocket("/ws/live")
-async def ws_live(ws: WebSocket, scenario: str = "normal_weekday", seed: int = Query(7, ge=0, le=1_000_000), speed: float = 4.0):
+async def ws_live(ws: WebSocket, scenario: str = "normal_weekday",
+                  seed: int = Query(7, ge=0, le=1_000_000), speed: float = 4.0,
+                  setup: str = Query("{}", max_length=4096)):
     await ws.accept()
-    if scenario not in scenarios.SCENARIOS:
-        await ws.send_json({"detail": f"Unknown scenario '{scenario}'"})
+    try:
+        req = LiveChunkRequest(scenario=scenario, seed=seed, **json.loads(setup))
+        if scenario not in scenarios.SCENARIOS:
+            raise ValueError
+    except (TypeError, ValueError):
+        await ws.send_json({"detail": "Invalid live simulation setup"})
         await ws.close(code=1008)
         return
 
     tick_sleep = 0.25 / max(0.25, min(float(speed), 60.0))
-    base = engine.Sim(scenario, seed=seed, fleet="baseline")
-    sw = engine.Sim(scenario, seed=seed, fleet="rushless")
-    saved_pct = copilot.token_stats(sw)["saved_pct"]
+    base, sw, pending, saved_pct = await asyncio.to_thread(_live_pair, req)
     stop = asyncio.Event()
+    applied = []
 
     async def recv_chaos():
         try:
             while not stop.is_set():
                 msg = await ws.receive_json()
                 kind = msg.get("chaos") if isinstance(msg, dict) else None
-                if kind in ("monsoon", "riders_off", "stockout", "match"):
+                if kind in ("monsoon", "riders_off", "stockout", "match") and len(req.chaos) < 20:
+                    # The operator may be seeing an older frame. Report the actual injection tick.
+                    applied.append({"index": len(req.chaos), "t": sw.t})
+                    req.chaos.append(LiveChaos(kind=kind, t=sw.t))
                     base.chaos(kind)
                     sw.chaos(kind)
         except WebSocketDisconnect:
@@ -432,18 +509,22 @@ async def ws_live(ws: WebSocket, scenario: str = "normal_weekday", seed: int = Q
 
     recv_task = asyncio.create_task(recv_chaos())
     try:
-        while not stop.is_set() and sw.t <= sw.minutes + 30:
-            base.step()
-            sw.step()
+        while not stop.is_set() and sw.t < sw.minutes + 45:
+            _live_step(base, sw, pending)
             for sim in (base, sw):
                 frame = sim.frame()
                 frame["kpi"]["tokens_saved_pct"] = saved_pct
+                if sim is sw and applied:
+                    frame["applied"] = applied[:]
+                    applied.clear()
                 await ws.send_json(frame)
             try:
                 await asyncio.wait_for(stop.wait(), timeout=tick_sleep)
                 break
             except asyncio.TimeoutError:
                 pass
+        if not stop.is_set():
+            await ws.close()
     except WebSocketDisconnect:
         pass
     finally:

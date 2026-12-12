@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { AlertCircle, FlaskConical } from 'lucide-react'
 import clsx from 'clsx'
 import {
@@ -6,6 +7,7 @@ import {
   Button,
   Card,
   EmptyState,
+  Select,
   Skeleton,
 } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
@@ -152,10 +154,78 @@ export function Scenarios() {
         )}
       </section>
 
+      <CustomScenario key={scenario} />
+
       <JudgeModePanel
+        key={scenario}
         scenarioId={scenario}
         scenarioName={activeScenario?.name ?? scenario}
       />
     </div>
+  )
+}
+
+
+function CustomScenario() {
+  const { scenario, seed, setPlan } = useSim()
+  const navigate = useNavigate()
+  const [rain, setRain] = useState('base')
+  const [absent, setAbsent] = useState(0)
+  const [surge, setSurge] = useState(0)
+  const [store, setStore] = useState('')
+  const stores = [
+    { value: '', label: 'Keep scenario stock' },
+    { value: 'S1', label: 'HSR' },
+    { value: 'S2', label: 'Koramangala' },
+    { value: 'S3', label: 'BTM' },
+    { value: 'S4', label: 'Bommanahalli' },
+  ]
+
+  const launch = () => {
+    const overrides: Record<string, unknown> = {}
+    const changes: string[] = []
+    if (rain !== 'base') {
+      overrides.rain = [30, 150]
+      overrides.rain_speed = Number(rain)
+      changes.push('Rain from 18:00 to 20:00 · ' + Math.round(Number(rain) * 100) + '% road speed')
+    }
+    if (absent) {
+      overrides.riders_off_at = [30, absent]
+      changes.push(absent + ' riders log off at 18:00')
+    }
+    if (surge) {
+      overrides.surge = [90, 180, 1 + surge / 100]
+      changes.push('Demand rises ' + surge + '% from 19:00')
+    }
+    if (store) {
+      overrides.stockout = { store, skus: [0, 1, 2], from: 30 }
+      changes.push(stores.find((s) => s.value === store)?.label + ' stock-out at 18:00')
+    }
+    setPlan({
+      scenario, seed, changes, recommended: 'Custom scenario',
+      playback: { policy: 'adaptive', overrides },
+    })
+    navigate('/app/live')
+  }
+
+  return (
+    <Card className="space-y-4">
+      <div className="space-y-1">
+        <h3 className="text-lg tracking-[-0.02em] text-ink">Custom scenario</h3>
+        <p className="text-sm text-slate">Adjust the selected scenario for both fleets in the live room. Saved benchmarks stay unchanged.</p>
+      </div>
+      <div className="grid gap-4 text-sm text-ink sm:grid-cols-2 lg:grid-cols-4">
+        <Select label="Rain at 18:00" value={rain} onChange={(e) => setRain(e.target.value)}
+          options={[{ value: 'base', label: 'Keep scenario weather' }, { value: '0.85', label: 'Moderate' }, { value: '0.7', label: 'Heavy' }]} />
+        <Select label="Stock-out at 18:00" value={store} options={stores} onChange={(e) => setStore(e.target.value)} />
+        <label>Log off at 18:00 · {absent} riders
+          <input className="mt-3 block w-full accent-teal" type="range" min={0} max={20} value={absent} onChange={(e) => setAbsent(Number(e.target.value))} />
+        </label>
+        <label>Surge at 19:00 · {surge ? '+' + surge + '%' : 'Unchanged'}
+          <input className="mt-3 block w-full accent-teal" type="range" min={0} max={75} step={5} value={surge} onChange={(e) => setSurge(Number(e.target.value))} />
+        </label>
+      </div>
+      <Button onClick={launch} disabled={rain === 'base' && !absent && !surge && !store}>Open custom live run</Button>
+    </Card>
   )
 }

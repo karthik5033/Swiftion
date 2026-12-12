@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { CloudRain, PackageX, Trophy, UserMinus, type LucideIcon } from 'lucide-react'
 import type { ChaosKind } from '../../lib/types'
 import { Button, Card } from '../ui'
-import type { ChaosEvent } from './live-utils'
+import { formatSimClock, type ChaosEvent } from './live-utils'
 
 interface ChaosAction {
   kind: ChaosKind
@@ -62,7 +62,7 @@ export function ChaosPanel({
       <div className="border-t border-line pt-2.5">
         <div className="mb-1.5 flex items-center justify-between text-xs text-slate">
           <span>Event log</span>
-          <span className="tnum text-faint">{events.length}/6</span>
+          <span className="tnum text-faint">{events.length}/20</span>
         </div>
 
         {events.length === 0 ? (
@@ -70,7 +70,7 @@ export function ChaosPanel({
             Trigger an event to test fleet resilience.
           </p>
         ) : (
-          <ul className="space-y-1.5" aria-live="polite">
+          <ul className="max-h-24 space-y-1.5 overflow-y-auto" aria-live="polite">
             {events.map((ev) => (
               <li
                 key={ev.id}
@@ -80,7 +80,7 @@ export function ChaosPanel({
                   className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber"
                   aria-hidden="true"
                 />
-                <span className="truncate">{ev.message}</span>
+                <span className="truncate">{ev.message} · {formatSimClock(ev.minute * 60).clock}</span>
               </li>
             ))}
           </ul>

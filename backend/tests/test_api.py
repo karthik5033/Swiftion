@@ -47,7 +47,18 @@ def test_copilot():
     assert res.status_code == 200
     body = res.json()
     assert isinstance(body["reply"], str) and len(body["reply"].strip()) > 0
-    assert len(body["plan"]["changes"]) >= 2
+    plan = body["plan"]
+    assert len(plan["changes"]) >= 2
+    assert plan["playback"]["overrides"]["riders_off_at"] == [90, 8]
+    assert plan["playback"]["overrides"]["rain"] == [90, 150]
+    assert plan["playback"]["policy"] == plan["policies"][0]["id"]
+    from app import LiveChunkRequest, _live_pair
+    from rushless.metrics import kpi
+    req = LiveChunkRequest(scenario=plan["scenario"], seed=plan["seed"], playback=plan["playback"])
+    _, approved, _, _ = _live_pair(req)
+    actual = kpi(approved.run())
+    for metric in ("avg_min", "cost_per_order", "on_time_pct", "cancelled"):
+        assert actual[metric] == plan["policies"][0][metric]
     assert body["tokens"]["saved_pct"] > 0
 
 
@@ -58,6 +69,8 @@ def test_eta_quote():
             "lat": 12.912,
             "lon": 77.642,
             "items": 4,
+            "seed": 11,
+            "green_slot": True,
             "gate_meet": True,
             "scenario": "normal_weekday",
         },
@@ -68,6 +81,10 @@ def test_eta_quote():
     assert body["coverage"] == 90
     assert body["store"]
     assert body["explanation"]
+    assert body["seed"] == 11
+    assert body["steps"][-1]["label"] == "Delivered"
+    times = [step["minute"] for step in body["steps"]]
+    assert times == sorted(times) and min(times) >= 4
 
 
 def test_eta_coverage_holds_under_overload():
@@ -90,3 +107,82 @@ def test_live_chunk_stitches_and_applies_chaos():
     assert second["frames"][0]["t"] > first["frames"][-1]["t"]
     out = client.post("/api/live/chunk", json={"scenario": "normal_weekday", "from_t": 4, "span": 1, "chaos": [{"kind": "stockout", "t": 1}]}).json()
     assert any(s["stock_alerts"] for s in out["frames"][-1]["stores"])
+
+
+def test_live_resume_and_socket_match_with_approved_policy():
+    import json
+    from urllib.parse import urlencode
+
+    setup = {
+        "playback": {"overrides": {"riders_off_at": [1, 8], "rain": [0, 60]}, "policy": "batch"},
+        "chaos": [{"kind": "stockout", "t": 2}],
+    }
+    payload = {"scenario": "normal_weekday", **setup}
+    full = client.post("/api/live/chunk", json={**payload, "span": 4}).json()["frames"][-1]
+    resumed = client.post("/api/live/chunk", json={**payload, "from_t": 3.75, "span": 0.25}).json()["frames"][-1]
+    query = urlencode({"setup": json.dumps({**setup, "from_t": 3.75})})
+    with client.websocket_connect("/ws/live?" + query) as ws:
+        assert ws.receive_json()["fleet"] == "baseline"
+        socket_frame = ws.receive_json()
+    for frame in (resumed, socket_frame):
+        assert frame["t"] == full["t"] == 240
+        assert frame["orders"] == full["orders"]
+        assert frame["events"] == full["events"]
+        assert frame["stores"] == full["stores"]
+        assert any(store["stock_alerts"] for store in frame["stores"])
+        assert any(r["status"] == "offline" for r in frame["riders"])
+        assert all("last_decision" in r for r in frame["riders"])
+        assert frame["orders"] and all(o["reasons"] for o in frame["orders"])
+
+
+def test_invalid_playback_is_rejected():
+    for overrides in ({"riders": 500}, {"surge": [10, 180, 100]}, {"traffic": [0, 90, 0]}):
+        result = client.post("/api/live/chunk", json={
+            "scenario": "normal_weekday", "playback": {"overrides": overrides},
+        })
+        assert result.status_code == 422
+
+
+def test_judge_saved_and_fresh_match(monkeypatch):
+    import app as api
+
+    payload = {"scenario": "normal_weekday", "seeds": 1}
+    saved = client.post("/api/sim/judge", json=payload).json()
+    assert saved["source"] == "precomputed"
+    def reject_cache(*args):
+        raise AssertionError("fresh benchmark used cached simulation")
+
+    monkeypatch.setattr(api, "_get_sim", reject_cache)
+    fresh = client.post("/api/sim/judge", json={**payload, "fresh": True}).json()
+    assert fresh["source"] == "live"
+    assert fresh["rows"] == saved["rows"]
+    assert fresh["seed_hash"] == saved["seed_hash"]
+
+
+def test_socket_reports_injection_tick_and_replay_honours_it():
+    with client.websocket_connect("/ws/live?speed=2") as ws:
+        ws.receive_json()
+        ws.receive_json()
+        ws.send_json({"chaos": "stockout"})
+        for _ in range(12):
+            frame = ws.receive_json()
+            if frame.get("applied"):
+                break
+        event = frame["applied"][0]
+        assert event == {"index": 0, "t": frame["t"] / 60 - 0.25}
+    replay = client.post("/api/live/chunk", json={
+        "scenario": "normal_weekday", "from_t": event["t"], "span": 0.25,
+        "chaos": [{"kind": "stockout", "t": event["t"]}],
+    }).json()["frames"][-1]
+    assert replay["stores"] == frame["stores"]
+    assert any(store["stock_alerts"] for store in replay["stores"])
+
+
+def test_approved_final_cost_matches_after_fleets_finish():
+    from app import LiveChunkRequest, _live_pair
+    from rushless import metrics, tools
+
+    req = LiveChunkRequest(scenario="normal_weekday", from_t=225, playback={"policy": "gate"})
+    _, sw, _, _ = _live_pair(req)
+    forecast = tools.run_with(req.scenario, {"gate_meet_uptake": 0.6}, req.seed)
+    assert metrics.kpi(sw)["cost_per_order"] == metrics.kpi(forecast)["cost_per_order"]

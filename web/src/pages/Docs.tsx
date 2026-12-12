@@ -229,7 +229,7 @@ export function Docs() {
                   <p className="text-sm leading-relaxed text-haze">
                     Every published metric in <code className="text-fg">docs/RESULTS.md</code> and{' '}
                     <code className="text-fg">backend/rushless/data/results.json</code> is generated
-                    from seed hash <code className="text-fg">f82c12577c31</code>.
+                    from seed hash <code className="text-fg">141638c6af95</code>.
                   </p>
                   <CodeBlock
                     title="Rebuild offline artifacts & run evaluation (~10 min total)"

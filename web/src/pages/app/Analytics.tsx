@@ -181,6 +181,20 @@ export function Analytics() {
     [scenarios, scenario],
   )
 
+  const exportMetrics = () => {
+    if (!compare) return
+    const lines = ['scenario,seed,metric,baseline,rushless']
+    for (const key of Object.keys(compare.baseline.kpi) as (keyof KpiMetrics)[]) {
+      lines.push([scenario, seed, key, compare.baseline.kpi[key], compare.rushless.kpi[key]].join(','))
+    }
+    const file = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(file)
+    link.download = 'rushless-' + scenario + '-' + seed + '.csv'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  }
+
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -193,6 +207,9 @@ export function Analytics() {
           </p>
         </div>
 
+        <Button variant="secondary" onClick={exportMetrics} disabled={loading || !!error || !compare}>
+          Export CSV
+        </Button>
         <Button variant="secondary" onClick={handleRetry} disabled={loading} className="min-h-[40px] self-start lg:min-h-0">
           <RefreshCw className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden="true" />
           <span>Refresh</span>
@@ -210,6 +227,16 @@ export function Analytics() {
         />
       ) : ablation && compare ? (
         <>
+          <Card className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-medium text-ink">Projected cost difference per 1,000 deliveries</h3>
+              <p className="text-xs text-slate">Based on simulated cost per delivered order for {activeScenarioName}, seed {seed}.</p>
+            </div>
+            <strong className="tnum text-xl text-ink">
+              ₹{Math.round(Math.abs(compare.baseline.kpi.cost_per_order - compare.rushless.kpi.cost_per_order) * 1000).toLocaleString('en-IN')}
+              {compare.baseline.kpi.cost_per_order >= compare.rushless.kpi.cost_per_order ? ' saved' : ' extra'}
+            </strong>
+          </Card>
           <Card className="min-w-0 p-4 sm:p-6">
             <div className="mb-4 space-y-1">
               <h3 className="text-base font-medium tracking-[-0.01em] text-ink">

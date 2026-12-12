@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 
+import type { CopilotPlan } from './types'
+
 const PREFS_KEY = 'rushless:prefs'
 const SCENARIO_KEY = 'rushless.scenario'
 const SEED_KEY = 'rushless.seed'
@@ -12,6 +14,8 @@ interface StoredPrefs {
 }
 
 interface SimContextValue {
+  plan: CopilotPlan | null
+  setPlan: (plan: CopilotPlan | null) => void
   scenario: string
   seed: number
   setScenario: (scenario: string) => void
@@ -51,15 +55,17 @@ function readStoredSeed(): number {
     // storage unavailable: fall through to defaults
   }
   const parsed = Number.parseInt(String(raw ?? readPrefs()?.seed ?? ''), 10)
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_SEED
+  return Number.isFinite(parsed) && parsed > 0 && parsed <= 1_000_000 ? parsed : DEFAULT_SEED
 }
 
 export function SimProvider({ children }: { children: ReactNode }) {
+  const [plan, setPlan] = useState<CopilotPlan | null>(null)
   const [scenario, setScenarioState] = useState<string>(readStoredScenario)
   const [seed, setSeedState] = useState<number>(readStoredSeed)
 
   const setScenario = useCallback((next: string) => {
     const value = next || DEFAULT_SCENARIO
+    setPlan(null)
     setScenarioState(value)
     try {
       window.localStorage.setItem(SCENARIO_KEY, value)
@@ -69,7 +75,8 @@ export function SimProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setSeed = useCallback((next: number) => {
-    const normalized = Number.isFinite(next) && next > 0 ? Math.floor(next) : DEFAULT_SEED
+    const normalized = Number.isFinite(next) && next > 0 ? Math.min(1_000_000, Math.floor(next)) : DEFAULT_SEED
+    setPlan(null)
     setSeedState(normalized)
     try {
       window.localStorage.setItem(SEED_KEY, String(normalized))
@@ -79,7 +86,7 @@ export function SimProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <SimContext.Provider value={{ scenario, seed, setScenario, setSeed }}>
+    <SimContext.Provider value={{ scenario, seed, setScenario, setSeed, plan, setPlan }}>
       {children}
     </SimContext.Provider>
   )

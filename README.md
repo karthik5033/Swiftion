@@ -80,17 +80,29 @@ python -m rushless.evaluate         # 10-seed sweep, ablation, full day, stress 
 ## Demo script (5 minutes)
 
 1. **Overview**: the monsoon evening runs side by side (baseline vs RushLess) on identical orders, with KPIs and "what made the difference".
-2. **Live control room**: watch the map, then press *Monsoon* or *Riders log off* and see both fleets react. Flood spots are routed around.
-3. **Scenarios**: seven stress cards with their 10-seed results. Run *Judge mode* for per-seed numbers and the seed hash.
-4. **Copilot**: ask "What if it pours in Koramangala at 7 pm and 8 riders log off?". It forks the evening, tests three policies and recommends one, and nothing changes until you approve.
-5. **Checkout**: an honest 90% ETA window. Toggle Gate-Meet to see the window shrink.
-6. **Settings → Under the hood**: the live system card (road matrix, solver, models and their accuracy).
+2. **Live control room** — inject a stock-out, pause, change the speed, and resume. Use **Jump to time** to replay the same run with its timestamped events. Restart clears manually injected events. Late jumps can take a few seconds while the server reconstructs the run.
+3. **Scenarios** — select a stress card. In **Judge mode**, compare saved results against a fresh run with the same number of seeds. Fresh runs in the UI offer one or three seeds to reduce timeout risk. Saved runs also offer five and ten. The hash here covers just the selected rows. For a custom run, adjust rain, riders, demand or inventory, then open the live room.
+4. **Copilot** — ask “What if it pours in Koramangala at 7 pm and 8 riders log off?” Review the three policies and approve one recommendation. The live room starts a simulation with the proposed events and policy. Jump to 19:00 to see their impact. Use **Return to base scenario** to clear the plan. Manual events change the outcome from the original projection.
+5. **Checkout** — toggle Gate-Meet or the green slot and confirm a simulated order. The order retains its original quote, scenario and seed during replay. Edit the basket to request a new quote.
+6. **Analytics** — export the selected scenario and seed as CSV, including both fleets’ costs and delivery performance. The per-1,000 estimate extrapolates the simulated cost difference.
+7. **Settings → Under the hood** — inspect the road matrix, solver, models and their accuracy.
+
+Live overrides apply to the live room only. Switching the workspace scenario or seed clears the active plan. Playback history lasts for the current visit to the live room. Copilot approval affects this local simulation only.
 
 ## Tests
 
 ```sh
+python -m pip install pytest httpx
 cd backend && python -m pytest -q
 ```
+
+Check the production frontend in a separate terminal with the API running on port 8000.
+
+```sh
+cd web && npm ci && npm run lint && npm run build && npm run preview
+```
+
+Verify the demo steps above in the preview. The browser should load a bundled MapLibre worker successfully. To exercise HTTP playback locally, set `VITE_LIVE_TRANSPORT=http` before building. The default tries WebSocket first.
 
 ## Project structure
 

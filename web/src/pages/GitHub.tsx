@@ -5,7 +5,7 @@ import { Nav } from '../components/landing/Nav';
 import { FooterCta } from '../components/landing/FooterCta';
 import { Reveal, SectionEyebrow, SpotlightCard } from '../components/landing/SpotlightCard';
 
-const REPO_URL = 'https://github.com/karthik5033/RushLess';
+const REPO_URL = 'https://github.com/karthik5033/Swiftion';
 
 const TREE_ITEMS = [
   { path: 'backend/app.py', desc: 'FastAPI REST + WebSocket server' },
@@ -19,7 +19,7 @@ const TREE_ITEMS = [
   { path: 'backend/rushless/decision_log.py', desc: 'Parquet + DuckDB decision log' },
   { path: 'backend/rushless/evaluate.py', desc: '10-seed sweep, ablation, full-day & stress test' },
   { path: 'web/', desc: 'React 19 + TypeScript + Vite + deck.gl + Three.js' },
-  { path: 'docs/RESULTS.md', desc: 'Full 10-seed evaluation tables (seed hash f82c12577c31)' },
+  { path: 'docs/RESULTS.md', desc: 'Full 10-seed evaluation tables (seed hash 141638c6af95)' },
 ];
 
 export function GitHub() {
@@ -114,7 +114,7 @@ export function GitHub() {
                   <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-haze">
                     Seed hash
                   </div>
-                  <div className="mt-1 font-mono text-fg">f82c12577c31</div>
+                  <div className="mt-1 font-mono text-fg">141638c6af95</div>
                 </div>
                 <div className="rounded-xl border border-edge bg-night/50 p-3">
                   <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-haze">

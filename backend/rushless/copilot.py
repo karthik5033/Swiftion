@@ -1,13 +1,11 @@
-"""Rule-based operations copilot with temporary scenario patching and TOON encoding."""
+"""Rule-based operations copilot with isolated scenario forks and TOON encoding."""
 import json
 import re
-import threading
 
 from . import engine, geo, metrics, scenarios
 
 SIM_START_MIN = 17 * 60 + 30  # 17:30 evening peak start
 _FLEET = scenarios.BASE["riders"]
-_PATCH_LOCK = threading.Lock()
 _TIME_RE = re.compile(r"\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b|\b(1[7-9]|20):([0-5]\d)\b", re.IGNORECASE)
 
 _STORE_ALIASES = {
@@ -97,14 +95,14 @@ def parse(message: str) -> dict:
     rider_any = rider_m or re.search(rider_out, lower)
     if rider_any and times:
         # a time was given: riders drop out at that moment instead of missing the whole shift
-        count = int(rider_m.group(1)) if rider_m else 10
+        count = min(_FLEET, int(rider_m.group(1))) if rider_m else 10
         start = _nearest_time(times, rider_any.start(), 90)
         overrides["riders_off_at"] = (start, count)
         changes.append(f"Take {count} of {_FLEET} riders offline at {_clock(start)}")
         _add_lever(levers, "demand-aware repositioning")
         _add_lever(levers, "surge batching")
     elif rider_m:
-        count = int(rider_m.group(1))
+        count = min(int(_FLEET * 0.95), int(rider_m.group(1)))
         frac = min(0.95, max(0.0, count / _FLEET))
         overrides["riders_absent"] = frac
         changes.append(f"Set riders absent to {count}/{_FLEET} ({round(frac * 100)}%)")
@@ -393,7 +391,9 @@ def ask(message: str, scenario_id: str = "normal_weekday", seed: int = 7, histor
     return {
         "reply": reply or template,
         "engine": engine_name,
-        "plan": {"changes": parsed["changes"], "policies": policies, "recommended": best["policy"]},
+        "plan": {"scenario": scenario_id, "seed": seed,
+                 "playback": {"overrides": parsed["overrides"], "policy": best["id"]},
+                 "changes": parsed["changes"], "policies": policies, "recommended": best["policy"]},
         "result": {"baseline_kpi": b_kpi, "plan_kpi": p_kpi},
         "tokens": tok,
         "toon_context": context,

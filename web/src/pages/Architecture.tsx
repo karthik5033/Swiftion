@@ -144,7 +144,7 @@ const STACK_GROUPS = [
     items: [
       'Parquet decision & promise log',
       'DuckDB analytical SQL queries',
-      'Deterministic seeded evaluation (f82c12577c31)',
+      'Deterministic seeded evaluation (141638c6af95)',
       '10-seed sweep + ablation + stress suite',
     ],
   },

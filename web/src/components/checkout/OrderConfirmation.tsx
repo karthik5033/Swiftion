@@ -3,13 +3,6 @@ import { Check, RotateCcw } from 'lucide-react'
 import { Badge, Button } from '../ui'
 import type { EtaQuoteResponse } from '../../lib/types'
 
-export const ORDER_TIMELINE_STEPS = [
-  { label: 'Packed', detail: 'Picked and sealed at the dark store' },
-  { label: 'Rider assigned', detail: 'Just-in-time handoff matched to prep finish' },
-  { label: 'On the way', detail: 'Riding optimized Bengaluru South route' },
-  { label: 'At your gate', detail: 'Arrived at HSR Layout, Sector 2' },
-] as const
-
 interface OrderConfirmationProps {
   etaLo: number | null
   etaHi: number | null
@@ -53,12 +46,12 @@ export function OrderConfirmation({
       </div>
 
       <div className="space-y-3">
-        <h3 className="text-xs font-semibold text-slate">Live order progress</h3>
+        <h3 className="text-xs font-semibold text-slate">Simulated order replay</h3>
         <ol className="space-y-0">
-          {ORDER_TIMELINE_STEPS.map((step, index) => {
+          {quote?.steps.map((step, index) => {
             const done = index < timelineStep
             const current = index === timelineStep
-            const isLast = index === ORDER_TIMELINE_STEPS.length - 1
+            const isLast = index === quote.steps.length - 1
             return (
               <li key={step.label} className="relative flex gap-3 pb-5 last:pb-0">
                 {!isLast ? (
@@ -91,7 +84,7 @@ export function OrderConfirmation({
                   >
                     {step.label}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate">{step.detail}</p>
+                  <p className="mt-0.5 text-xs text-slate">{step.detail} · +{step.minute} min</p>
                 </div>
               </li>
             )
@@ -104,7 +97,7 @@ export function OrderConfirmation({
           <span>{totalCount} items</span>
           <span className="tnum font-semibold text-ink">₹{totalPayable}</span>
         </div>
-        {quote ? <p className="mt-1 text-faint">Dispatched from {quote.store}</p> : null}
+        {quote ? <p className="mt-1 text-faint">Store · {quote.store} · Seed {quote.seed} · {quote.scenario.replace(/_/g, ' ')}</p> : null}
       </div>
 
       <Button variant="secondary" className="min-h-[40px] w-full" onClick={onResetOrder}>

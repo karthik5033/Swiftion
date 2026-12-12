@@ -9,6 +9,7 @@ import { WhyDrawer } from '../../components/map/WhyDrawer'
 import { DispatchFeed, type FeedItem } from '../../components/map/DispatchFeed'
 import {
   buildRiderTrails,
+  SCENARIO_WINDOW_SECONDS,
   formatSimClock,
   mergeStores,
   remainingRoutes,
@@ -21,7 +22,7 @@ import {
 } from '../../components/map/live-utils'
 import { Button, EmptyState, Tabs, useToast } from '../../components/ui'
 import { api, openLive } from '../../lib/api'
-import type { LiveConnection } from '../../lib/live'
+import type { LiveConnection, LiveSetup } from '../../lib/live'
 import { useSim } from '../../lib/sim-context'
 import type {
   ChaosKind,
@@ -50,7 +51,10 @@ function readStoredSpeed(): number {
 }
 
 export function Live() {
-  const { scenario, seed } = useSim()
+  const { scenario, seed, plan, setPlan } = useSim()
+  const cursor = useRef(0)
+  const disruptions = useRef<LiveSetup['chaos']>([])
+  const [restart, setRestart] = useState(0)
   const { toast } = useToast()
 
   const [meta, setMeta] = useState<MetaResponse | null>(null)
@@ -93,6 +97,8 @@ export function Live() {
   }, [retryCount])
 
   useEffect(() => {
+    cursor.current = 0
+    disruptions.current = []
     setRushLessFrame(null)
     setBaselineFrame(null)
     setRushLessHistory({})
@@ -104,7 +110,7 @@ export function Live() {
     setSelected(null)
     setSocketError(false)
     setPlaying(true)
-  }, [scenario, seed])
+  }, [scenario, seed, restart, plan])
 
   useEffect(() => {
     if (!playing) {
@@ -116,13 +122,16 @@ export function Live() {
     let receivedFrame = false
     let errored = false
 
-    const ws = openLive(scenario, seed, speed)
+    const ws = openLive(scenario, seed, speed, {
+      from_t: cursor.current,
+      chaos: [...disruptions.current],
+      playback: plan?.playback,
+    })
     socketRef.current = ws
     setSocketError(false)
 
     ws.onopen = () => {
       if (closedByClient) return
-      setConnected(true)
       setSocketError(false)
     }
 
@@ -137,8 +146,17 @@ export function Live() {
           setSocketError(true)
           return
         }
+        if (!receivedFrame) setConnected(true)
         receivedFrame = true
         if (frame.fleet === 'rushless') {
+          cursor.current = frame.t / 60
+          for (const { index, t } of frame.applied ?? []) {
+            if (!disruptions.current[index]) continue
+            disruptions.current[index] = { ...disruptions.current[index], t }
+            setChaosEvents((events) => events.map((event) =>
+              event.index === index ? { ...event, minute: t } : event,
+            ))
+          }
           updateRouteCache(rushlessRoutesRef.current, frame.riders)
           setRushLessFrame(frame)
           setRushLessHistory((prev) => updatePositionHistory(prev, frame.riders))
@@ -174,7 +192,7 @@ export function Live() {
       }
       setConnected(false)
       if (closedByClient) return
-      if (!receivedFrame || errored) {
+      if (!receivedFrame || errored || cursor.current * 60 < SCENARIO_WINDOW_SECONDS) {
         setSocketError(true)
       } else {
         setPlaying(false)
@@ -193,14 +211,32 @@ export function Live() {
         ws.close()
       }
     }
-  }, [scenario, seed, speed, playing, retryCount])
+  }, [scenario, seed, speed, playing, retryCount, restart, plan])
 
   const tSeconds = rushlessFrame?.t ?? baselineFrame?.t ?? 0
 
+  const handleSeek = useCallback((minute: number) => {
+    cursor.current = minute
+    setSelected(null)
+    setFeed([])
+    setRushLessHistory({})
+    setBaselineHistory({})
+    setBaselineFrame(null)
+    setRushLessFrame(null)
+    setPlaying(true)
+    setRetryCount((n) => n + 1)
+  }, [])
+
+  const handleRestart = useCallback(() => setRestart((n) => n + 1), [])
+
   const handleTogglePlay = useCallback(() => {
+    if (cursor.current * 60 >= SCENARIO_WINDOW_SECONDS) {
+      handleSeek(0)
+      return
+    }
     setSocketError(false)
     setPlaying((prev) => !prev)
-  }, [])
+  }, [handleSeek])
 
   const handleRetry = useCallback(() => {
     setSocketError(false)
@@ -212,14 +248,18 @@ export function Live() {
     (kind: ChaosKind, label: string) => {
       const ws = socketRef.current
       if (!ws || ws.readyState !== WebSocket.OPEN) return
+      if (disruptions.current.length >= 20) return
+      disruptions.current.push({ kind, t: cursor.current })
       ws.send(JSON.stringify({ chaos: kind }))
       const { clock } = formatSimClock(tSeconds)
       const entry: ChaosEvent = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         kind,
-        message: `${label} started at ${clock}`,
+        index: disruptions.current.length - 1,
+        minute: cursor.current,
+        message: label,
       }
-      setChaosEvents((prev) => [entry, ...prev].slice(0, 6))
+      setChaosEvents((prev) => [entry, ...prev])
       toast({
         title: `${label} event sent`,
         description: `Live shock active at ${clock}`,
@@ -282,7 +322,7 @@ export function Live() {
       />
 
       <div className="pointer-events-none absolute inset-x-4 top-4 z-10 hidden gap-3 md:flex md:items-start md:justify-between">
-        <div className="pointer-events-auto w-[272px]">
+        <div className="pointer-events-auto max-h-[calc(100dvh-290px)] w-[272px] overflow-y-auto">
           <LiveControlsPanel
             tSeconds={tSeconds}
             playing={playing}
@@ -290,6 +330,10 @@ export function Live() {
             speed={speed}
             showRushLess={showRushLess}
             showBaseline={showBaseline}
+            onSeek={handleSeek}
+            onRestart={handleRestart}
+            plan={plan}
+            onClearPlan={() => setPlan(null)}
             onTogglePlay={handleTogglePlay}
             onSpeedChange={setSpeed}
             onToggleRushLess={() => setShowRushLess((v) => !v)}
@@ -297,9 +341,9 @@ export function Live() {
           />
         </div>
 
-        <div className="pointer-events-auto flex w-[320px] flex-col gap-3">
+        <div className="pointer-events-auto flex max-h-[calc(100dvh-290px)] w-[320px] flex-col gap-3 overflow-y-auto">
           <ChaosPanel
-            disabled={!connected || !playing}
+            disabled={!connected || !playing || chaosEvents.length >= 20}
             events={chaosEvents}
             onTriggerChaos={handleTriggerChaos}
           />
@@ -376,6 +420,10 @@ export function Live() {
                   speed={speed}
                   showRushLess={showRushLess}
                   showBaseline={showBaseline}
+                  onSeek={handleSeek}
+                  onRestart={handleRestart}
+                  plan={plan}
+                  onClearPlan={() => setPlan(null)}
                   onTogglePlay={handleTogglePlay}
                   onSpeedChange={setSpeed}
                   onToggleRushLess={() => setShowRushLess((v) => !v)}
@@ -388,7 +436,7 @@ export function Live() {
               </>
             ) : mobileTab === 'chaos' ? (
               <ChaosPanel
-                disabled={!connected || !playing}
+                disabled={!connected || !playing || chaosEvents.length >= 20}
                 events={chaosEvents}
                 onTriggerChaos={handleTriggerChaos}
                 className="border-0 bg-transparent p-0 shadow-none backdrop-blur-none"
@@ -414,7 +462,7 @@ export function Live() {
           <EmptyState
             icon={<WifiOff className="h-5 w-5" aria-hidden="true" />}
             title="Live stream disconnected"
-            description="Start the backend with: uvicorn app:app --port 8000"
+            description="Check your connection and retry to resume from the last displayed minute."
             action={
               <Button onClick={handleRetry} className="min-h-[40px] lg:min-h-0">
                 Retry
@@ -429,8 +477,6 @@ export function Live() {
         selected={selected}
         latestRider={latestSelectedRider}
         latestOrder={latestSelectedOrder}
-        scenario={scenario}
-        seed={seed}
         tSeconds={tSeconds}
         onClose={() => setSelected(null)}
       />

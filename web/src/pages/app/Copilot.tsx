@@ -4,6 +4,7 @@ import { AlertCircle, RotateCcw, Send, Sparkles } from 'lucide-react'
 import { CopilotMessage, type ChatMessage } from '../../components/copilot/CopilotMessage'
 import { Badge, Button, Card, EmptyState, Logo, Skeleton, useToast } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
+import type { CopilotPlan } from '../../lib/types'
 import { useSim } from '../../lib/sim-context'
 
 const SUGGESTED_PROMPTS = [
@@ -22,7 +23,7 @@ function formatScenarioName(id: string): string {
 }
 
 export function Copilot() {
-  const { scenario, seed } = useSim()
+  const { scenario, seed, setPlan } = useSim()
   const { toast } = useToast()
   const navigate = useNavigate()
 
@@ -89,14 +90,14 @@ export function Copilot() {
     )
   }, [])
 
-  const handleApplyToLive = useCallback(() => {
-    toast({
-      title: 'Copilot plan applied',
-      description: 'Opening live control room on the active scenario.',
-      tone: 'teal',
-    })
+  const handleApplyToLive = useCallback((plan: CopilotPlan) => {
+    if (plan.scenario !== scenario || plan.seed !== seed) {
+      toast({ title: 'Scenario or seed changed', description: 'Run this what-if again before approval.', tone: 'amber' })
+      return
+    }
+    setPlan(plan)
     navigate('/app/live')
-  }, [navigate, toast])
+  }, [navigate, scenario, seed, setPlan, toast])
 
   const isEmpty = messages.length === 0 && !sending && !error
 

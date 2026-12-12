@@ -94,6 +94,14 @@ export function RiderDrawer({ rider, onClose }: RiderDrawerProps) {
               <div className="tnum mt-1 font-semibold text-ink">{rider.km.toFixed(2)} km</div>
             </div>
             <div>
+              <div className="text-xs text-slate">Peak road speed</div>
+              <div className="tnum mt-1 font-semibold text-ink">{rider.max_speed} km/h</div>
+            </div>
+            <div>
+              <div className="text-xs text-slate">Breaks started</div>
+              <div className="tnum mt-1 font-semibold text-ink">{rider.breaks}</div>
+            </div>
+            <div>
               <div className="text-xs text-slate">Active hours</div>
               <div className="tnum mt-1 font-semibold text-ink">
                 {rider.hours.toFixed(2)} hrs

@@ -7,7 +7,6 @@ import threading
 
 from . import decision_log, engine, metrics, scenarios
 
-_PATCH_LOCK = threading.Lock()
 _RUNS = {}  # run_id -> kpi dict, so compare_kpis can refer to earlier forks
 _LOCK = threading.Lock()
 
@@ -40,15 +39,8 @@ def run_with(base_scenario_id, overrides, seed=7, fleet="rushless", levers=None,
     """Run a forked copy of a scenario with overrides (same order stream as the base scenario)."""
     if base_scenario_id not in scenarios.SCENARIOS:
         raise KeyError(f"Unknown scenario '{base_scenario_id}'")
-    base = scenarios.SCENARIOS[base_scenario_id]
-    with _PATCH_LOCK:
-        scenarios.SCENARIOS["_copilot"] = {**base, **overrides, "demand_id": base_scenario_id,
-                                           "name": f"{base['name']} (fork)", "tags": [*base.get("tags", []), "fork"]}
-        try:
-            sim = engine.Sim("_copilot", seed=seed, fleet=fleet, levers=levers)
-        finally:
-            scenarios.SCENARIOS.pop("_copilot", None)
-    sim.policy = dict(policy or {})
+    sim = engine.Sim(base_scenario_id, seed=seed, fleet=fleet, levers=levers,
+                     overrides=overrides, policy=policy)
     return sim.run()
 
 
@@ -107,18 +99,21 @@ def compare_kpis(run_a, run_b):
             for k in ("avg_min", "p90_min", "on_time_pct", "cost_per_order", "cancelled")]
 
 
+POLICIES = {
+    "adaptive": ("Full RushLess (adaptive)", {}, {}),
+    "batch": ("Bigger batches now", {}, {"batch": "big"}),
+    "gate": ("Push Gate-Meet to 60% uptake", {"gate_meet_uptake": 0.6}, {}),
+}
+
+
 def test_policies(scenario="normal_weekday", seed=7, events=None, overrides=None, full_kpi=None):
-    """Try operator policies on the forked scenario and rank them (on-time first, then cost)."""
+    """Rank the same policies offered in live playback by on-time rate, then cost."""
     ov = {**event_overrides(events), **(overrides or {})}
-    options = [
-        ("Full RushLess (adaptive)", {}, None, {}),
-        ("Bigger batches now", {}, None, {"batch": "big"}),
-        ("Push Gate-Meet to 60% uptake", {"gate_meet_uptake": 0.6}, None, {}),
-    ]
     rows = []
-    for name, extra, levers, pol in options:
-        k = full_kpi if (full_kpi is not None and not extra and levers is None and not pol) else metrics.kpi(run_with(scenario, {**ov, **extra}, seed, "rushless", levers=levers, policy=pol))
-        rows.append({"policy": name, "on_time_pct": k["on_time_pct"], "avg_min": k["avg_min"],
+    for key, (name, extra, pol) in POLICIES.items():
+        k = full_kpi if full_kpi is not None and key == "adaptive" else metrics.kpi(
+            run_with(scenario, {**ov, **extra}, seed, "rushless", policy=pol))
+        rows.append({"id": key, "policy": name, "on_time_pct": k["on_time_pct"], "avg_min": k["avg_min"],
                      "cost_per_order": k["cost_per_order"], "cancelled": k["cancelled"]})
     rows.sort(key=lambda r: (-r["on_time_pct"], r["cost_per_order"]))
     return rows

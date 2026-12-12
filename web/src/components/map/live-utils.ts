@@ -38,6 +38,8 @@ export type SelectedEntity =
   | { kind: 'order'; order: LiveOrder }
 
 export interface ChaosEvent {
+  index: number
+  minute: number
   id: string
   kind: ChaosKind
   message: string

@@ -148,6 +148,9 @@ class Rider:
         self.km = self.busy = self.wait = self.work_streak = 0.0
         self.online_min = 0.0     # minutes logged in (or finishing stops after logging off)
         self.orders_done = 0
+        self.breaks = 0
+        self.max_speed = 0.0
+        self.speed_breaches = 0
         self.offline = False
         self.last_decision = "Waiting for the first order."
 
@@ -157,8 +160,8 @@ class Rider:
 
 
 class Sim:
-    def __init__(self, scenario_id, seed=7, fleet="rushless", levers=None, minutes=None):
-        self.sc = scenarios.get(scenario_id)
+    def __init__(self, scenario_id, seed=7, fleet="rushless", levers=None, minutes=None, *, overrides=None, policy=None):
+        self.sc = {**scenarios.get(scenario_id), **(overrides or {})}
         minutes = minutes or self.sc.get("minutes", 180)
         self.seed, self.fleet, self.minutes = seed, fleet, minutes
         self.levers = set(levers if levers is not None else (scenarios.ALL_LEVERS if fleet == "rushless" else []))
@@ -198,7 +201,7 @@ class Sim:
         self._vrp_memo = {}
         self.vrp_ms = []
         self.recent_done, self.batch_sizes, self.aci = [], [], 0.0
-        self.policy = {}
+        self.policy = dict(policy or {})
         self.collect_eta, self.eta_log = False, []
         from .forecast import LiveForecaster  # local import: forecast imports this module
         self.fc = LiveForecaster(self.sc, seed)
@@ -670,6 +673,7 @@ class Sim:
             if r.work_streak >= BREAK_AFTER:
                 r.stops = [{"kind": "break", "until": t + 10, "pos": r.pos}]
                 r.work_streak = 0.0
+                r.breaks += 1
             else:
                 self.idle_minutes += DT
                 r.status = "idle"
@@ -688,6 +692,11 @@ class Sim:
             dur = self.travel(r.pos, s["pos"])
             r.km += geo.km(r.pos, s["pos"]) * geo.road_factor(r.pos, s["pos"], self.raining() and "monsoon" in self.levers)[0]
             r.leg = (r.pos, s["pos"], t, t + max(dur, DT))
+            # Road speed before fixed delays, using the same cap as travel_min.
+            if dur > 0 and r.pos != s["pos"]:
+                speed = geo.road_speed(self._speed)
+                r.max_speed = max(r.max_speed, speed)
+                r.speed_breaches += int(speed > geo.MAX_KMH)
         a, b, t0, t1 = r.leg
         if t < t1:
             f = (t - t0) / (t1 - t0)
@@ -775,6 +784,9 @@ class Sim:
     def _rider_frame(self, r):
         out = {"id": r.id, "lat": r.pos[0], "lon": r.pos[1], "status": r.status,
                "fatigue": round(min(1.0, r.work_streak / BREAK_AFTER), 2), "task": None, "orders": [], "leg": None}
+        if self.fleet == "rushless":
+            out.update(orders_done=r.orders_done, km=round(r.km, 2), last_decision=r.last_decision,
+                       breaks=r.breaks, max_speed=round(r.max_speed, 1))
         if r.stops:
             s0 = r.stops[0]
             out["task"] = s0["kind"]
@@ -819,7 +831,8 @@ class Sim:
             "t": round(self.t * 60), "fleet": self.fleet,
             "riders": [self._rider_frame(r) for r in self.riders],
             "orders": [{"id": o.id, "lat": o.pos[0], "lon": o.pos[1], "status": o.status, "store": o.store,
-                        "rider": getattr(o, "rider", None), "eta_lo": o.eta_lo, "eta_hi": o.eta_hi} for o in live],
+                        "rider": getattr(o, "rider", None), "eta_lo": o.eta_lo, "eta_hi": o.eta_hi,
+                        **({"reasons": list(o.reasons)} if self.fleet == "rushless" else {})} for o in live],
             "events": self._new_decisions(),
             "stores": [{"id": s.id, "lat": s.pos[0], "lon": s.pos[1], "queue": len(s.queue) + len(s.picking),
                         "riders_waiting": sum(1 for r in self.riders if r.status == "at_store" and geo.km(r.pos, s.pos) < 0.05),

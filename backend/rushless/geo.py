@@ -135,11 +135,15 @@ def matrix_info():
             "road_edges": m["edges"]} if m else {"source": "straight-line x 1.35 fallback"}
 
 
+def road_speed(speed_mult):
+    return min(BASE_KMH * speed_mult, MAX_KMH)
+
+
 def travel_min(a, b, speed_mult=1.0, raining=False, flood_aware=False):
     """Minutes for a rider to ride a->b over the road network. Speed is capped at MAX_KMH.
     While raining, a path through a flood spot loses 3 min wading; flood-aware routing takes the
     flood-avoiding road path instead (longer in km, but no wading delay)."""
-    speed = min(BASE_KMH * speed_mult, MAX_KMH)
+    speed = road_speed(speed_mult)
     d = km(a, b)
     if not raining:
         f, _ = road_factor(a, b)

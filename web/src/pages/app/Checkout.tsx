@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react'
 import { CheckoutPhone, type BasketItem } from '../../components/checkout/CheckoutPhone'
-import { ORDER_TIMELINE_STEPS } from '../../components/checkout/OrderConfirmation'
 import { Badge, Button, Card, EmptyState, Skeleton, useToast } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
 import { useSim } from '../../lib/sim-context'
@@ -25,7 +24,7 @@ function splitExplanation(text: string): string[] {
 }
 
 export function Checkout() {
-  const { scenario } = useSim()
+  const { scenario, seed } = useSim()
   const { toast } = useToast()
 
   const [items, setItems] = useState<BasketItem[]>(INITIAL_BASKET)
@@ -46,6 +45,7 @@ export function Checkout() {
   )
 
   useEffect(() => {
+    if (placed) return
     let active = true
     setLoading(true)
     setError(null)
@@ -56,6 +56,8 @@ export function Checkout() {
         lon: HSR_LON,
         items: totalCount,
         gate_meet: gateMeet,
+        green_slot: greenSlot,
+        seed,
         scenario,
       })
       .then((res) => {
@@ -76,22 +78,18 @@ export function Checkout() {
     return () => {
       active = false
     }
-  }, [totalCount, gateMeet, scenario, retryNonce])
+  }, [totalCount, gateMeet, greenSlot, scenario, seed, retryNonce, placed])
 
   useEffect(() => {
     if (!placed) {
       setTimelineStep(0)
       return
     }
-    const timer = window.setInterval(() => {
-      setTimelineStep((prev) =>
-        prev < ORDER_TIMELINE_STEPS.length - 1 ? prev + 1 : prev,
-      )
-    }, 1800)
-    return () => {
-      window.clearInterval(timer)
-    }
-  }, [placed])
+    if (!quote || timelineStep >= quote.steps.length - 1) return
+    const delay = quote.steps[timelineStep + 1].minute - quote.steps[timelineStep].minute
+    const timer = window.setTimeout(() => setTimelineStep(timelineStep + 1), Math.max(600, delay * 300))
+    return () => window.clearTimeout(timer)
+  }, [placed, timelineStep, quote])
 
   const handleAdjustQty = useCallback((id: string, delta: number) => {
     setItems((prev) => {
@@ -111,7 +109,6 @@ export function Checkout() {
     return splitExplanation(quote.explanation)
   }, [quote])
 
-  const slotOffset = greenSlot ? 4 : 0
 
   return (
     <div className="space-y-6">
@@ -144,12 +141,12 @@ export function Checkout() {
               toast({
                 title: 'Order placed',
                 description: quote
-                  ? `Promise ${Math.round(quote.eta_lo) + slotOffset}–${Math.round(quote.eta_hi) + slotOffset} min from ${quote.store}`
+                  ? `Promise ${Math.round(quote.eta_lo)}–${Math.round(quote.eta_hi)} min from ${quote.store}`
                   : 'Order confirmed in Bengaluru South.',
                 tone: 'teal',
               })
             }}
-            onResetOrder={() => setPlaced(false)}
+            onResetOrder={() => { setQuote(null); setLoading(true); setPlaced(false) }}
           />
         </div>
 
@@ -191,8 +188,8 @@ export function Checkout() {
                   <div>
                     <dt className="text-slate">Promise window</dt>
                     <dd className="tnum mt-0.5 font-semibold text-teal">
-                      {Math.round(quote.eta_lo) + slotOffset}–
-                      {Math.round(quote.eta_hi) + slotOffset} min
+                      {Math.round(quote.eta_lo)}–
+                      {Math.round(quote.eta_hi)} min
                     </dd>
                   </div>
                   <div>
@@ -231,8 +228,8 @@ export function Checkout() {
                   )}
                   <p className="text-xs text-slate">
                     {gateMeet
-                      ? 'Gate-Meet trims apartment tower dwell from 4 min to 1 min, shifting and tightening the quoted window.'
-                      : 'Toggle Gate-Meet inside the phone to avoid tower lobby wait and watch the ETA window shrink.'}
+                      ? 'Gate-Meet reduces modeled tower handover time from four minutes to one.'
+                      : 'Toggle Gate-Meet to compare delivery estimates for the same basket.'}
                   </p>
                 </div>
               </div>

@@ -16,7 +16,7 @@ const TREE_ITEMS = [
   { path: 'backend/rushless/eta.py', desc: 'LightGBM quantile ETA + CQR conformal calibration' },
   { path: 'backend/rushless/forecast.py', desc: 'LightGBM demand forecaster + Chronos-2 benchmark' },
   { path: 'backend/rushless/copilot.py', desc: 'What-if copilot, TOON encoder & policy testing' },
-  { path: 'backend/rushless/decision_log.py', desc: 'Polars Parquet + DuckDB decision log' },
+  { path: 'backend/rushless/decision_log.py', desc: 'Parquet + DuckDB decision log' },
   { path: 'backend/rushless/evaluate.py', desc: '10-seed sweep, ablation, full-day & stress test' },
   { path: 'web/', desc: 'React 19 + TypeScript + Vite + deck.gl + Three.js' },
   { path: 'docs/RESULTS.md', desc: 'Full 10-seed evaluation tables (seed hash f82c12577c31)' },
@@ -24,7 +24,7 @@ const TREE_ITEMS = [
 
 export function GitHub() {
   const [copied, setCopied] = useState(false);
-  const cloneCmd = `git clone ${REPO_URL}.git && cd Swiftion`;
+  const cloneCmd = `git clone ${REPO_URL}.git rushless && cd rushless`;
 
   const copyClone = () => {
     navigator.clipboard?.writeText(cloneCmd).catch(() => null);
@@ -44,8 +44,8 @@ export function GitHub() {
             <Reveal>
               <SectionEyebrow>Open source repository</SectionEyebrow>
               <h1 className="mt-4 max-w-[780px] text-[36px] sm:text-[52px] lg:text-[62px] font-normal tracking-[-0.045em] leading-[1.03]">
-                karthik5033 /{' '}
-                <span className="text-gradient-glow">Swiftion</span>
+                RushLess ·{' '}
+                <span className="text-gradient-glow">Open Source</span>
               </h1>
               <p className="mt-5 max-w-[600px] text-[15px] sm:text-[16px] leading-[1.65] text-fg/75">
                 Full source code for RushLess—built for CodeRED'26 (MyStartupWave, PS 02 HyperSpeed

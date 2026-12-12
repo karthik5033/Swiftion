@@ -37,8 +37,8 @@ Baseline = nearest store + first free rider + a fixed 10-minute promise, which i
 | Repositioning | Idle riders wait where forecast orders per free rider is highest. The forecast is a learned LightGBM model. |
 | ETA promise | LightGBM point and 5%/95% quantile models (18 live features) with split-conformal calibration (CQR) and a live adaptive-conformal correction. |
 | Last 100 m | Gate and lift dwell, one gate entry for same-society drops, and Gate-Meet (₹10 off, counted in cost), offered when busy or raining. |
-| Copilot | Tools `inject_event`, `fork_sim`, `compare_kpis`, `test_policies` and `explain_order`, served over **MCP** (`backend/mcp_server.py`). Context is sent as **TOON**, about 60% fewer tokens than JSON. Narration comes from Ollama when installed, otherwise from a template. The numbers always come from the simulator. |
-| Decision log | Every assignment and promise goes to Parquet (Polars), queried with **DuckDB** (`/api/decisions/summary`). |
+| Copilot | Tools `inject_event`, `fork_sim`, `compare_kpis`, `test_policies` and `explain_order`, served over **MCP** (`backend/mcp_server.py`). Context is sent as **TOON**, about 60% fewer tokens than JSON. Narration comes from Gemini (`GEMINI_API_KEY`) or Ollama when configured, otherwise from a deterministic template. The numbers always come from the simulator. |
+| Decision log | Every assignment and promise goes to Parquet, queried with **DuckDB** (`/api/decisions/summary`). |
 
 ### Simplifications we are open about
 
@@ -109,7 +109,9 @@ backend/
     evaluate.py          reproducible evaluation -> data/results.json, docs/RESULTS.md
     data/                road matrices, trained models, results
   tests/test_api.py
-web/                     React 19 + Vite + TypeScript + Tailwind, deck.gl/MapLibre, Recharts
+web/                     React 19 + Vite + TypeScript + Tailwind, deck.gl/MapLibre, Three.js, Recharts
+  /, /architecture, /simulation, /docs, /github   Public landing, architecture, simulation & docs
+  /login, /app/*         Operator control room (Overview, Live, Scenarios, Analytics, Riders, Stores, Copilot, Checkout, Settings)
 docs/RESULTS.md          full evaluation tables
 ```
 

@@ -112,7 +112,7 @@ const PIPELINE_STAGES = [
     details: [
       'Five MCP tools: inject_event, fork_sim, compare_kpis, test_policies, and explain_order.',
       'Context is serialized in TOON format, cutting prompt token usage by ~60% compared to JSON.',
-      'Every dispatch decision and ETA promise writes to Parquet (Polars) and is queried via DuckDB (/api/decisions/summary).',
+      'Every dispatch decision and ETA promise writes to Parquet and is queried via DuckDB (/api/decisions/summary).',
     ],
   },
 ] as const;
@@ -135,14 +135,14 @@ const STACK_GROUPS = [
       'LightGBM (point + 5%/95% quantile ETA)',
       'Split-Conformal & Adaptive Calibration (CQR)',
       'LightGBM + Chronos-2 demand forecasting',
-      'MCP Server + TOON encoding + Ollama',
+      'MCP Server + TOON encoding + Gemini / Ollama',
     ],
   },
   {
     title: 'Data & Decision Telemetry',
     icon: Database,
     items: [
-      'Polars Parquet decision & promise log',
+      'Parquet decision & promise log',
       'DuckDB analytical SQL queries',
       'Deterministic seeded evaluation (f82c12577c31)',
       '10-seed sweep + ablation + stress suite',

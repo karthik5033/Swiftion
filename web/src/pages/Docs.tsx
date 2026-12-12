@@ -53,7 +53,7 @@ const ENDPOINTS = [
   { method: 'POST', path: '/api/sim/judge', desc: 'Multi-seed judge sweep returning per-seed deltas and seed hash.' },
   { method: 'POST', path: '/api/eta/quote', desc: 'Checkout store selection and 90% CQR ETA window (with Gate-Meet toggle).' },
   { method: 'POST', path: '/api/copilot', desc: 'What-if policy evaluation over a forked simulation.' },
-  { method: 'GET', path: '/api/decisions/summary', desc: 'DuckDB analytical summary over Polars Parquet decision logs.' },
+  { method: 'GET', path: '/api/decisions/summary', desc: 'DuckDB analytical summary over Parquet decision logs.' },
   { method: 'WS', path: '/ws/live', desc: 'Real-time 15s tick stream (falls back to POST /api/live/chunk on serverless).' },
 ];
 
@@ -193,7 +193,8 @@ export function Docs() {
                     The AI Ops Copilot is exposed as a standalone MCP server in{' '}
                     <code className="text-fg">backend/mcp_server.py</code>. State context is
                     serialized in <strong>TOON</strong> (~60% fewer tokens than JSON), and narration
-                    uses Ollama when installed or a deterministic template fallback.
+                    uses Gemini (<code className="text-fg">GEMINI_API_KEY</code>) or Ollama when
+                    configured, with a deterministic template fallback.
                   </p>
                   <CodeBlock
                     title="Launch MCP server (Claude Desktop / MCP clients)"

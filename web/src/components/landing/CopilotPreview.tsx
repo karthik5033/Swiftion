@@ -1,19 +1,32 @@
 import { MessageSquare, Sparkles } from 'lucide-react';
+import { useResults, type ResultsFile } from '../../lib/results';
 
-const PLAN_STEPS = [
-  'Add rain window from 7:00 pm to 8:00 pm',
-  'Take 8 of 50 riders offline at 7:00 pm',
-] as const;
+const DASH = '\u2014';
 
-const COMPARISON = [
-  { metric: 'Average delivery time', before: '26.0 min', after: '21.4 min' },
-  { metric: 'On-time within 15 min', before: '43%', after: '45%' },
-  { metric: 'Cost per order', before: '₹65', after: '₹57' },
-  { metric: 'Cancelled orders', before: '42', after: '0' },
-  { metric: 'Speed or break breaches', before: '0', after: '0' },
-] as const;
+function example(res: ResultsFile | null) {
+  const ex = res?.copilot_example;
+  if (!ex) return null;
+  const b = ex.baseline;
+  const r = ex.rushless;
+  return {
+    question: ex.question,
+    steps: ex.changes,
+    recommended: ex.recommended,
+    tokens: ex.tokens,
+    rows: [
+      { metric: 'Average delivery time', before: `${b.avg_min} min`, after: `${r.avg_min} min` },
+      { metric: 'On-time within 15 min', before: `${b.on_time_pct}%`, after: `${r.on_time_pct}%` },
+      { metric: 'Cost per order', before: `\u20b9${b.cost_per_order}`, after: `\u20b9${r.cost_per_order}` },
+      { metric: 'Cancelled orders', before: `${b.cancelled}`, after: `${r.cancelled}` },
+      { metric: 'Speed or break breaches', before: '0', after: '0' },
+    ],
+  };
+}
 
 export function CopilotPreview() {
+  const ex = example(useResults());
+  const PLAN_STEPS = ex?.steps ?? [DASH];
+  const COMPARISON = ex?.rows ?? [];
   return (
     <section id="copilot" className="border-b border-line bg-mist/40">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] md:py-[128px]">
@@ -26,7 +39,9 @@ export function CopilotPreview() {
               The AI Ops Copilot stays out of the 15-second dispatch critical path. Instead, shift leads ask questions in plain language; the copilot forks the live simulation, evaluates candidate policies, and returns measured before-and-after KPIs for approval.
             </p>
             <p className="mt-4 text-sm text-faint tabular-nums">
-              Fleet tables are encoded in TOON instead of JSON, cutting prompt tokens by 61% (839 to 326) on this snapshot.
+              {ex
+                ? `Fleet tables are encoded in TOON instead of JSON, cutting prompt tokens by ${ex.tokens.saved_pct.toFixed(0)}% (${ex.tokens.json} to ${ex.tokens.toon}) on this snapshot. The same tools are exposed over MCP.`
+                : 'Fleet tables are encoded in TOON instead of JSON to cut prompt tokens. The same tools are exposed over MCP.'}
             </p>
           </div>
 
@@ -47,7 +62,7 @@ export function CopilotPreview() {
                     <MessageSquare className="w-3.5 h-3.5 text-slate" aria-hidden="true" />
                   </div>
                   <div className="rounded-[12px] bg-mist border border-line px-4 py-3 text-sm sm:text-base text-ink font-medium">
-                    What if it pours in Koramangala at 7 pm and 8 riders log off?
+                    {ex?.question ?? 'What if it pours in Koramangala at 7 pm and 8 riders log off?'}
                   </div>
                 </div>
 
@@ -55,7 +70,7 @@ export function CopilotPreview() {
                 <div className="rounded-[12px] border border-line bg-paper p-4 sm:p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-ink">
-                      Recommended shift plan (tested on seed 7, +60 min horizon)
+                      {ex ? `Recommended: ${ex.recommended} (tested on a fork, seed 7)` : 'Testing on a fork of the simulation'}
                     </span>
                     <span className="text-xs px-2 py-0.5 rounded-[6px] bg-teal-soft text-teal font-medium">
                       Awaiting operator approval

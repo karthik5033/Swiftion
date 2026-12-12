@@ -7,6 +7,59 @@ import { useAuth } from '../../lib/auth'
 import { useSim } from '../../lib/sim-context'
 import type { ScenarioItem } from '../../lib/types'
 
+interface SystemInfo {
+  roads?: { source: string; cells: number; road_nodes?: number; road_edges?: number }
+  solver?: { batching: string; matching: string; budget_ms: number }
+  eta?: { test_mae_min: number; test_coverage_pct: number; test_mean_width_min: number; train: number } | null
+  forecast?: { winner: string; models: Record<string, { mae: number }>; chronos2_ms_per_series?: number } | null
+  copilot?: { llm: string | null; mcp_tools: string[] }
+}
+
+function SystemCard() {
+  const [info, setInfo] = useState<SystemInfo | null>(null)
+  useEffect(() => {
+    let alive = true
+    fetch('/api/system')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: SystemInfo | null) => alive && setInfo(d))
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [])
+  const fc = info?.forecast?.models
+  const rows: [string, string][] = info
+    ? [
+        ['Road travel times', info.roads ? `${info.roads.source} (${info.roads.cells} cells${info.roads.road_edges ? `, ${info.roads.road_edges.toLocaleString()} road edges` : ''})` : 'straight-line fallback'],
+        ['Batching', info.solver?.batching ?? '—'],
+        ['Rider matching', info.solver?.matching ?? '—'],
+        ['ETA promise', info.eta ? `LightGBM quantiles + conformal: MAE ${info.eta.test_mae_min} min, ${info.eta.test_coverage_pct}% inside window (held-out seeds)` : 'heuristic fallback'],
+        ['Demand forecast', fc ? `${info.forecast?.winner === 'lightgbm' ? 'LightGBM' : info.forecast?.winner} (MAE ${fc.lightgbm?.mae.toFixed(2)} vs Chronos-2 ${fc.chronos2?.mae.toFixed(2)}, naive ${fc.naive?.mae.toFixed(2)})` : '—'],
+        ['Copilot', `${info.copilot?.mcp_tools.length ?? 0} MCP tools, narration ${info.copilot?.llm ? `Ollama ${info.copilot.llm}` : 'rule-based (no local LLM found)'}`],
+      ]
+    : []
+  return (
+    <Card className="max-w-3xl">
+      <div className="space-y-1">
+        <h3 className="text-base font-semibold text-ink">Under the hood</h3>
+        <p className="text-sm text-slate">What this workspace is running, read live from the backend.</p>
+      </div>
+      <dl className="mt-4 divide-y divide-line text-sm">
+        {rows.length === 0 ? (
+          <div className="py-2 text-slate">Loading…</div>
+        ) : (
+          rows.map(([k, v]) => (
+            <div key={k} className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[160px_1fr]">
+              <dt className="text-slate">{k}</dt>
+              <dd className="text-ink">{v}</dd>
+            </div>
+          ))
+        )}
+      </dl>
+    </Card>
+  )
+}
+
 const PREFS_KEY = 'rushless:prefs'
 const DEFAULT_SCENARIO = 'monsoon_evening'
 const DEFAULT_SEED = 7
@@ -344,6 +397,8 @@ export function Settings() {
           </div>
         </form>
       </Card>
+
+      <SystemCard />
     </div>
   )
 }

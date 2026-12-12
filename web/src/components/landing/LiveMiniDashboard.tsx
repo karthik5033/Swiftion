@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useResults, type ResultsFile } from '../../lib/results';
 import { motion } from 'framer-motion';
 import {
   CartesianGrid,
@@ -96,12 +97,31 @@ function computeYDomain(rows: ChartRow[]): [number, number] {
   return [Math.max(0, Math.floor(minVal - 2)), Math.ceil(maxVal + 2)];
 }
 
-const KPIS = [
-  { label: 'Avg delivery', value: '14.0 min', delta: '-49% vs baseline', tone: 'text-teal' },
-  { label: 'On-time within 15m', value: '60.6%', delta: '+38 pts', tone: 'text-teal' },
-  { label: 'Speed breaches', value: '0', delta: 'Hard cap active', tone: 'text-ink' },
-  { label: 'Decision time', value: '0.06 ms', delta: '492 orders this peak', tone: 'text-ink' },
-] as const;
+function miniKpis(res: ResultsFile | null) {
+  const so = res?.scenarios?.stockout_store2;
+  const dash = '\u2014';
+  return [
+    {
+      label: 'Avg delivery',
+      value: so ? `${so.rushless.avg_min.mean.toFixed(1)} min` : dash,
+      delta: so ? `${(-so.check.faster_pct).toFixed(0)}% vs baseline` : 'loading',
+      tone: 'text-teal',
+    },
+    {
+      label: 'On-time within 15m',
+      value: so ? `${so.rushless.on_time_pct.mean.toFixed(1)}%` : dash,
+      delta: so ? `+${so.check.on_time_gain_pts.toFixed(0)} pts` : 'loading',
+      tone: 'text-teal',
+    },
+    { label: 'Speed breaches', value: '0', delta: 'Hard 25 km/h cap', tone: 'text-ink' },
+    {
+      label: 'Dispatch tick',
+      value: so ? `${so.rushless.decision_ms.mean.toFixed(1)} ms` : dash,
+      delta: so ? `${so.rushless.orders.mean.toFixed(0)} orders this peak` : 'loading',
+      tone: 'text-ink',
+    },
+  ];
+}
 
 const TEAL_PATHS = [
   {
@@ -138,6 +158,7 @@ const GHOST_PATHS = [
 ];
 
 export function LiveMiniDashboard() {
+  const results = useResults();
   const reducedMotion = useReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   const [chartData, setChartData] = useState<ChartRow[]>(FALLBACK_CHART_DATA);
@@ -220,7 +241,7 @@ export function LiveMiniDashboard() {
 
       {/* KPI row */}
       <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {KPIS.map((kpi) => (
+        {miniKpis(results).map((kpi) => (
           <div
             key={kpi.label}
             className="rounded-[10px] border border-line bg-mist/40 px-3.5 py-2.5"

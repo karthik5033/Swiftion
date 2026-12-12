@@ -1,23 +1,26 @@
 import type { ReactNode } from 'react';
 import { LeverStoreAnimation } from './LeverStoreAnimation';
+import { leverSaving, useResults, type ResultsFile } from '../../lib/results';
 
-const FEATURED_STATS = [
-  {
-    value: '-8.0 min',
-    label: 'average delivery, store stock-out scenario',
-    accent: true,
-  },
-  {
-    value: '27.2 → 13.2 min',
-    label: 'stock-out average after batching is added',
-    accent: false,
-  },
-  {
-    value: '0 min',
-    label: 'rider wait at the bag when the handoff is timed',
-    accent: true,
-  },
-] as const;
+type Stat = { value: string; label: string; accent: boolean };
+
+function featuredStats(res: ResultsFile | null): Stat[] {
+  const so = res?.scenarios?.stockout_store2;
+  const save = leverSaving(res, 'stockout_store2', 'smart_store');
+  return [
+    { value: save == null ? '—' : `-${save.toFixed(1)} min`, label: 'from smart store choice alone, stock-out evening', accent: true },
+    {
+      value: so ? `${so.baseline.avg_min.mean.toFixed(1)} → ${so.rushless.avg_min.mean.toFixed(1)} min` : '—',
+      label: 'stock-out average, baseline vs all six levers',
+      accent: false,
+    },
+    {
+      value: so ? `${so.baseline.on_time_pct.mean.toFixed(0)}% → ${so.rushless.on_time_pct.mean.toFixed(0)}%` : '—',
+      label: 'orders within 15 min, same evening',
+      accent: true,
+    },
+  ];
+}
 
 function DiagramStoreChoice() {
   return (
@@ -107,6 +110,7 @@ function LeverTile({
   className = '',
   featured = false,
 }: LeverCardProps) {
+  const results = useResults();
   return (
     <article
       className={`rounded-[12px] border border-line p-5 sm:p-7 flex flex-col justify-between gap-5 ${
@@ -134,7 +138,7 @@ function LeverTile({
 
           <div className="pt-4 border-t border-line/80 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {FEATURED_STATS.map((stat) => (
+              {featuredStats(results).map((stat) => (
                 <div
                   key={stat.label}
                   className="rounded-[8px] border border-line bg-paper px-3.5 py-3"
@@ -156,7 +160,7 @@ function LeverTile({
                 Picker priority follows incoming rider arrival time instead of raw checkout timestamp.
               </span>
               <span className="text-faint tabular-nums shrink-0">
-                Seed-7 simulator runs, levers added one at a time.
+                Mean of seeds 1-5, levers added one at a time.
               </span>
             </div>
           </div>
@@ -175,7 +179,16 @@ function LeverTile({
   );
 }
 
+function saved(res: ResultsFile | null, scenario: string, lever: string, label: string) {
+  const v = leverSaving(res, scenario, lever);
+  return v == null ? null : `${v >= 0 ? '-' : '+'}${Math.abs(v).toFixed(1)} min ${label}`;
+}
+
 export function Levers() {
+  const res = useResults();
+  const batching = [saved(res, 'match_night', 'batching', 'on match night'), saved(res, 'rider_shortage', 'batching', 'in a rider shortage')]
+    .filter(Boolean)
+    .join(', ');
   return (
     <section id="product" className="border-b border-line bg-paper">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] md:py-[128px]">
@@ -211,40 +224,40 @@ export function Levers() {
           <LeverTile
             number="03"
             title="Rolling-horizon batching and routing"
-            description="Every 15 seconds, a time-budgeted solver groups nearby orders into 2–3 drop loops with hard detour, break, and urban speed constraints."
+            description="Every 15 seconds, a time-budgeted solver solves a PyVRP batch per store (2 to 4 drops, soft SLA deadlines, release at pack time) and assigns riders with Hungarian matching, under hard detour, break and speed limits."
             metric="15 s tick solver"
             diagram={<DiagramBatching />}
-            statLine="-3.7 min in monsoon, -6.8 min in stock-out"
+            statLine={batching || undefined}
             className="lg:col-span-5"
           />
 
           <LeverTile
             number="04"
             title="Predictive rider repositioning"
-            description="Forecasts store demand 30–60 minutes ahead and nudges idle riders only to dark stores with rest areas before queues build."
-            metric="30–60 min horizon"
+            description="A LightGBM demand forecast (benchmarked against Chronos-2 and won) predicts each zone 20 minutes ahead; idle riders wait at the dark store or e-cart with the most orders per free rider."
+            metric="20 min forecast"
             diagram={<DiagramReposition />}
-            statLine="Held back when most of the fleet is idle"
+            statLine={saved(res, 'normal_weekday', 'reposition', 'on a normal weekday') ?? undefined}
             className="lg:col-span-4"
           />
 
           <LeverTile
             number="05"
             title="Mobile Zipf micro-depots"
-            description="Pre-loaded e-carts carrying the top 15–20 high-velocity SKUs stage near predicted hex peaks so picking time drops to zero."
+            description="Two e-carts preloaded with the top-20 Zipf SKUs park at forecast hotspots; a basket fully covered by the cart skips picking. Carts are staffed only when the forecast says they pay for themselves."
             metric="0 min pick time"
             diagram={<DiagramMicroDepot />}
-            statLine="Serves orders within 1.5 km from top-20 SKUs"
+            statLine="Serves customers within 1.8 km; cart hours are in cost per order"
             className="lg:col-span-4"
           />
 
           <LeverTile
             number="06"
             title="Last-100m gate and society batching"
-            description="Models apartment gate check-in and lift dwell, awards a batching bonus for same-society orders, and supports Gate-Meet checkout."
+            description="Models apartment gate and lift dwell (3 to 5 min), lets same-society drops share one gate entry, and offers Gate-Meet (Rs 10 off) at checkout when it is busy or raining."
             metric="Shared gate dwell"
             diagram={<DiagramSocietyGate />}
-            statLine="-5.4 min in monsoon (33.6 → 28.2)"
+            statLine={saved(res, 'gated_peak', 'society', 'in the gated high-rise peak') ?? undefined}
             className="lg:col-span-4"
           />
         </div>

@@ -148,9 +148,44 @@ export function CopilotMessage({
               </div>
             ) : null}
 
+            {res.plan.policies && res.plan.policies.length > 0 ? (
+              <div className="space-y-1.5">
+                <h4 className="text-xs font-semibold text-ink">Policies tested on the fork</h4>
+                <div className="overflow-x-auto rounded-control border border-line">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-line bg-mist text-slate">
+                        <th scope="col" className="px-3 py-2 font-medium">Policy</th>
+                        <th scope="col" className="px-3 py-2 text-right font-medium">On time</th>
+                        <th scope="col" className="px-3 py-2 text-right font-medium">Avg</th>
+                        <th scope="col" className="px-3 py-2 text-right font-medium">Cost</th>
+                      </tr>
+                    </thead>
+                    <tbody className="tnum divide-y divide-line bg-paper">
+                      {res.plan.policies.map((p) => (
+                        <tr key={p.policy}>
+                          <td className="px-3 py-2 font-medium text-ink">
+                            {p.policy}
+                            {p.policy === res.plan?.recommended ? (
+                              <span className="ml-2 rounded-full bg-teal-soft px-2 py-0.5 text-[10px] font-medium text-teal">
+                                recommended
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="px-3 py-2 text-right text-ink">{p.on_time_pct.toFixed(1)}%</td>
+                          <td className="px-3 py-2 text-right text-slate">{p.avg_min.toFixed(1)} min</td>
+                          <td className="px-3 py-2 text-right text-slate">₹{p.cost_per_order.toFixed(1)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : null}
+
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <Button variant="primary" size="sm" onClick={onApplyToLive}>
-                Apply to live view
+                Approve and open live view
               </Button>
               <Button
                 variant="secondary"
@@ -167,9 +202,16 @@ export function CopilotMessage({
           <p className="text-xs text-faint">Plan dismissed.</p>
         ) : null}
 
+        {res?.trace && res.trace.length > 0 ? (
+          <p className="text-xs text-slate">
+            Tools called: {res.trace.map((t) => t.tool).join(' → ')}
+            {res.engine ? <span className="text-faint"> · narration: {res.engine}</span> : null}
+          </p>
+        ) : null}
+
         {res?.tokens ? (
           <p className="tnum text-xs text-slate">
-            Context sent as TOON: {res.tokens.toon} tokens instead of {res.tokens.json} (saved{' '}
+            Fleet state sent as TOON: {res.tokens.toon} tokens instead of {res.tokens.json} as JSON (saved{' '}
             {res.tokens.saved_pct}%)
           </p>
         ) : null}

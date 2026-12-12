@@ -28,7 +28,18 @@ SCENARIOS = {
 }
 
 
+# Not a dashboard card: a whole operating day (08:00-24:00) used to show scale (thousands of orders/day).
+# Riders work two overlapping 9-hour shifts, so nobody rides all day.
+DAY_SCENARIOS = {
+    "full_day": {"name": "Full operating day", "description": "08:00 to midnight with breakfast, lunch and evening peaks.",
+                 "tags": ["scale"], "curve": "day", "minutes": 960, "orders_per_hour": 300, "riders": 140,
+                 "shifts": [(0, 540), (420, 960)], "rain": (600, 690), "riders_off_in_rain": 0.0},
+}
+
+
 def get(scenario_id):
+    if scenario_id in DAY_SCENARIOS:
+        return {**BASE, **DAY_SCENARIOS[scenario_id], "id": scenario_id}
     if scenario_id not in SCENARIOS:
         raise KeyError(f"Unknown scenario '{scenario_id}'")
     return {**BASE, **SCENARIOS[scenario_id], "id": scenario_id}
@@ -39,12 +50,12 @@ def listing():
 
 
 LEVERS = [
-    {"id": "smart_store", "name": "Smart store choice", "description": "Send each order to the store that can finish it soonest, skipping stores that are out of stock."},
-    {"id": "jit", "name": "Zero-wait handoff", "description": "Dispatch riders so they arrive as the bag is packed, not before."},
-    {"id": "batching", "name": "Batching and routing", "description": "Combine nearby orders into one trip when every promise still holds."},
-    {"id": "reposition", "name": "Demand-aware repositioning", "description": "Move idle riders toward stores where the forecast says orders are coming."},
-    {"id": "micro_depot", "name": "Micro-depot e-cart", "description": "A roaming e-cart with the 20 most-ordered items parks at the forecast hotspot."},
-    {"id": "society", "name": "Society batching and Gate-Meet", "description": "One gate entry for orders in the same apartment society; customers can meet at the gate."},
+    {"id": "smart_store", "name": "Smart store choice", "description": "Send each order to the store that can deliver it soonest (queue, pick, rider and road time); offer a substitute on stock-outs."},
+    {"id": "jit", "name": "Zero-wait handoff", "description": "Riders arrive as the bag is packed, and pickers serve orders whose rider is on the way first."},
+    {"id": "batching", "name": "Batching and routing", "description": "PyVRP re-plans batches every 15 s and Hungarian matching assigns riders, only when every promise still holds."},
+    {"id": "reposition", "name": "Demand-aware repositioning", "description": "A learned demand forecast sends idle riders to the store or e-cart with the most orders per free rider."},
+    {"id": "micro_depot", "name": "Zipf micro-depots", "description": "Two e-carts with the 20 most-ordered items park at forecast hotspots; baskets they cover skip picking."},
+    {"id": "society", "name": "Society batching and Gate-Meet", "description": "One gate entry for orders in the same apartment society; Gate-Meet offered at checkout when busy."},
     {"id": "monsoon", "name": "Monsoon routing", "description": "Route around waterlogged spots when it rains."},
 ]
 ALL_LEVERS = [l["id"] for l in LEVERS]

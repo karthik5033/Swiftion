@@ -43,8 +43,12 @@ _ZIPF_CUM = _cum(_ZIPF)
 
 
 def demand_mult(sc, t):
-    """Evening shape: ramps to a peak around 19:00 (t=90)."""
-    m = 0.8 + 0.4 * math.exp(-((t - 90) / 50) ** 2)
+    """Evening shape: ramps to a peak around 19:00 (t=90). Full-day cards use a three-peak day curve."""
+    if sc.get("curve") == "day":  # t=0 is 08:00; breakfast, lunch and evening peaks
+        m = (0.35 + 0.45 * math.exp(-((t - 90) / 70) ** 2) + 0.40 * math.exp(-((t - 300) / 80) ** 2)
+             + 0.75 * math.exp(-((t - 690) / 110) ** 2))
+    else:
+        m = 0.8 + 0.4 * math.exp(-((t - 90) / 50) ** 2)
     if sc["rain"] and sc["rain"][0] <= t < sc["rain"][1]:
         m *= sc["rain_demand"]
     if sc["surge"] and sc["surge"][0] <= t < sc["surge"][1]:
@@ -152,8 +156,9 @@ class Rider:
 
 
 class Sim:
-    def __init__(self, scenario_id, seed=7, fleet="rushless", levers=None, minutes=180):
+    def __init__(self, scenario_id, seed=7, fleet="rushless", levers=None, minutes=None):
         self.sc = scenarios.get(scenario_id)
+        minutes = minutes or self.sc.get("minutes", 180)
         self.seed, self.fleet, self.minutes = seed, fleet, minutes
         self.levers = set(levers if levers is not None else (scenarios.ALL_LEVERS if fleet == "rushless" else []))
         self.rng = random.Random(f"ops-{self.sc.get('demand_id', scenario_id)}-{seed}")
@@ -162,14 +167,18 @@ class Sim:
         if "micro_depot" in self.levers:
             # two e-carts preloaded with the top-20 Zipf SKUs, parked at the two biggest hotspots
             for k, h in enumerate(geo.HOTSPOTS[:N_CARTS]):
-                cart = Store({"id": f"CART{k + 1}", "name": f"Micro-depot e-cart {k + 1}", "lat": h[1], "lon": h[2], "pickers": 99})
+                cart = Store({"id": f"CART{k + 1}", "name": f"E-cart {k + 1}", "lat": h[1], "lon": h[2], "pickers": 99})
                 cart.mobile = True
-                cart.active = True
+                cart.active = False  # staffed once the forecast justifies it (first check at 10 min)
                 cart.stock = {sku: CART_UNITS_TOP // (sku + 1) + 2 for sku in range(HEAD)}  # Zipf-shaped load
                 self.stores[cart.id] = cart
         homes = [s for s in self.stores.values() if not s.mobile]
         n = round(self.sc["riders"] * (1 - self.sc["riders_absent"]))
         self.riders = [Rider(i, homes[i % len(homes)]) for i in range(n)]
+        self.shifts = self.sc.get("shifts")  # optional [(start, end), ...]: riders alternate between shifts
+        if self.shifts:
+            for i, r in enumerate(self.riders):
+                r.shift = self.shifts[i % len(self.shifts)]
         self.pending = [Order(i, d) for i, d in enumerate(generate_orders(self.sc, seed, minutes))]
         self.next_id = len(self.pending)
         self.orders = []
@@ -262,6 +271,14 @@ class Sim:
             for r in online[len(online) - min(off[1], len(online)):]:
                 r.offline = True
             self.off_at_done = True
+        if self.shifts:
+            for r in self.riders:
+                on = r.shift[0] <= t < r.shift[1]
+                if not on and not r.offline:
+                    r.offline = True  # shift over: finishes current stops, takes no new work
+                elif on and r.offline and not r.stops:
+                    r.offline = False
+                    r.pos = r.home.pos
         while self.pending and self.pending[0].t <= t:
             o = self.pending.pop(0)
             self.fc.observe(o)
@@ -394,7 +411,7 @@ class Sim:
             nxt.status = "picking"
             s.picking.append((nxt, t + s.pick_minutes(nxt)))
         s.queue = [o for o in s.queue if o.status != "cancelled"]
-        if s.mobile and abs(t % 30) < 1e-9 and t < self.minutes:
+        if s.mobile and (abs(t % 30) < 1e-9 or abs(t - 10) < 1e-9) and t < self.minutes:
             # carts re-park every 30 min: cart k takes the k-th busiest forecast hotspot
             carts = [c for c in self.stores.values() if c.mobile]
             if s is carts[0]:
@@ -562,8 +579,15 @@ class Sim:
                 continue  # zero-wait handoff: too early, keep the rider free and re-plan next tick
             if len(g) > 1:
                 self.route(st.pos, g)
-            note = (f"Arrives at {st.name} {max(0.0, rdy - arrive):.1f} min before the bag is ready" if jit
-                    else f"Closest free rider to {st.name}")
+            gap = rdy - arrive
+            if not jit:
+                note = f"Closest free rider to {st.name}"
+            elif gap >= 0.1:
+                note = f"Arrives at {st.name} {gap:.1f} min before the bag is ready"
+            elif gap > -0.1:
+                note = f"Arrives at {st.name} just as the bag is ready"
+            else:
+                note = f"Bag at {st.name} is already packed; nearest free rider, {-gap:.1f} min away"
             if len(g) > 1:
                 same = len({o.society for o in g}) < len(g)
                 note += f"; carries {len(g)} orders on one PyVRP route" + (" (same society, one gate entry)" if same else "")

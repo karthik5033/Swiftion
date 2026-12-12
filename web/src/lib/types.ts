@@ -200,10 +200,21 @@ export interface DecisionDetail {
 export interface CopilotRequest {
   message: string
   scenario: string
+  seed?: number
+}
+
+export interface CopilotPolicy {
+  policy: string
+  on_time_pct: number
+  avg_min: number
+  cost_per_order: number
+  cancelled: number
 }
 
 export interface CopilotPlan {
   changes: string[]
+  policies?: CopilotPolicy[]
+  recommended?: string
 }
 
 export interface CopilotTokens {
@@ -220,6 +231,8 @@ export interface CopilotResponse {
     plan_kpi: KpiMetrics
   }
   tokens: CopilotTokens
+  engine?: string
+  trace?: { tool: string; args: unknown }[]
 }
 
 export interface LiveRider {

@@ -19,8 +19,8 @@ const STAGES: StoryStage[] = [
   {
     stage: 1,
     title: 'Forecast',
-    summary: 'Demand columns rise by H3 hex 30 minutes before the rush.',
-    detail: 'Zero-shot time-series forecasts with rain and match covariates surface hotspots in HSR, Koramangala, and BTM before queues form.',
+    summary: 'Demand columns rise by zone 20 minutes before the rush.',
+    detail: 'A LightGBM forecast with rain and match covariates (it beat Chronos-2 on our held-out seeds) surfaces hotspots in HSR, Koramangala and BTM before queues form.',
   },
   {
     stage: 2,

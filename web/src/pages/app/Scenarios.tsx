@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertCircle, FlaskConical } from 'lucide-react'
 import clsx from 'clsx'
 import {
@@ -13,21 +13,7 @@ import { api, ApiError } from '../../lib/api'
 import { useSim } from '../../lib/sim-context'
 import type { ScenarioItem } from '../../lib/types'
 import { JudgeModePanel } from './JudgeModePanel'
-
-type ScenarioPreview =
-  | {
-      status: 'ready'
-      baselineAvg: number
-      rushlessAvg: number
-      avgPct: number
-    }
-  | {
-      status: 'error'
-    }
-
-function previewCacheKey(scenarioId: string, seed: number): string {
-  return `${scenarioId}:${seed}`
-}
+import { useResults } from '../../lib/results'
 
 function formatPctDelta(pct: number): string {
   const rounded = Math.round(pct)
@@ -43,13 +29,12 @@ function tagTone(tag: string): BadgeTone {
 }
 
 export function Scenarios() {
-  const { scenario, seed, setScenario } = useSim()
+  const { scenario, setScenario } = useSim()
 
   const [scenarios, setScenarios] = useState<ScenarioItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [previews, setPreviews] = useState<Record<string, ScenarioPreview>>({})
-  const previewsRef = useRef<Record<string, ScenarioPreview>>({})
+  const results = useResults()
 
   const loadScenarios = useCallback(() => {
     setLoading(true)
@@ -73,64 +58,6 @@ export function Scenarios() {
   useEffect(() => {
     loadScenarios()
   }, [loadScenarios])
-
-  useEffect(() => {
-    if (scenarios.length === 0) return
-
-    let cancelled = false
-
-    const fetchPreviewsSequentially = async () => {
-      for (const item of scenarios) {
-        if (cancelled) return
-        const key = previewCacheKey(item.id, seed)
-        if (previewsRef.current[key]) continue
-
-        try {
-          const res = await api.simCompare({ scenario: item.id, seed })
-          if (cancelled) return
-          const baselineAvg = res.baseline?.kpi?.avg_min
-          const rushlessAvg = res.rushless?.kpi?.avg_min
-          const avgPct = res.delta?.avg_pct
-          const entry: ScenarioPreview =
-            Number.isFinite(baselineAvg) &&
-            Number.isFinite(rushlessAvg) &&
-            Number.isFinite(avgPct)
-              ? {
-                  status: 'ready',
-                  baselineAvg,
-                  rushlessAvg,
-                  avgPct,
-                }
-              : { status: 'error' }
-
-          setPreviews((prev) => {
-            const next = { ...prev, [key]: entry }
-            previewsRef.current = next
-            return next
-          })
-        } catch {
-          if (cancelled) return
-          const entry: ScenarioPreview = { status: 'error' }
-          setPreviews((prev) => {
-            const next = { ...prev, [key]: entry }
-            previewsRef.current = next
-            return next
-          })
-        }
-      }
-    }
-
-    const rafId = window.requestAnimationFrame(() => {
-      if (!cancelled) {
-        void fetchPreviewsSequentially()
-      }
-    })
-
-    return () => {
-      cancelled = true
-      window.cancelAnimationFrame(rafId)
-    }
-  }, [scenarios, seed])
 
   const activeScenario = useMemo(
     () => scenarios.find((item) => item.id === scenario),
@@ -185,7 +112,7 @@ export function Scenarios() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {scenarios.map((item) => {
               const isActive = item.id === scenario
-              const preview = previews[previewCacheKey(item.id, seed)]
+              const r = results?.scenarios?.[item.id]
               return (
                 <button
                   key={item.id}
@@ -205,26 +132,26 @@ export function Scenarios() {
                       {isActive ? <Badge tone="teal">Active</Badge> : null}
                     </div>
                     <p className="text-sm leading-relaxed text-slate">{item.description}</p>
-                    {!preview ? (
+                    {!r ? (
                       <Skeleton className="mt-1 h-4 w-36" />
-                    ) : preview.status === 'ready' ? (
-                      <span className="tnum flex items-center gap-2 pt-0.5 text-xs text-slate">
-                        <span>
-                          {preview.baselineAvg.toFixed(1)} → {preview.rushlessAvg.toFixed(1)} min
-                        </span>
-                        <span
-                          className={clsx(
-                            'font-medium',
-                            preview.avgPct < 0 ? 'text-teal' : 'text-slate',
-                          )}
-                        >
-                          {formatPctDelta(preview.avgPct)}
-                        </span>
-                      </span>
-                    ) : null}
+                    ) : (
+                      <div className="tnum space-y-0.5 pt-1 text-xs text-slate">
+                        <div className="flex items-center gap-2">
+                          <span>
+                            {r.baseline.avg_min.mean.toFixed(1)} → {r.rushless.avg_min.mean.toFixed(1)} min
+                          </span>
+                          <span className="font-medium text-teal">{formatPctDelta(-r.check.faster_pct)}</span>
+                        </div>
+                        <div>
+                          On time {r.baseline.on_time_pct.mean.toFixed(0)}% → {r.rushless.on_time_pct.mean.toFixed(0)}%
+                          <span className="text-faint"> · mean of 10 seeds</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap gap-1.5">
+                    {r?.check.meets_brief ? <Badge tone="teal">meets brief</Badge> : null}
                     {item.tags.map((tag) => (
                       <Badge key={tag} tone={tagTone(tag)}>
                         {tag}

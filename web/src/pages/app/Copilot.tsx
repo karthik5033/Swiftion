@@ -54,7 +54,7 @@ export function Copilot() {
 
       setSending(true)
       try {
-        const res = await api.copilot({ message: trimmed, scenario })
+        const res = await api.copilot({ message: trimmed, scenario, seed })
         const assistantMsg: ChatMessage = {
           id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           role: 'assistant',
@@ -72,7 +72,7 @@ export function Copilot() {
         setSending(false)
       }
     },
-    [scenario, sending],
+    [scenario, seed, sending],
   )
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -257,11 +257,16 @@ export function Copilot() {
           </Card>
 
           <Card padding="sm" className="space-y-2">
-            <h3 className="text-sm font-semibold text-ink">How TOON works</h3>
+            <h3 className="text-sm font-semibold text-ink">How it works</h3>
+            <ol className="list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-slate">
+              <li>Your question becomes simulator events (inject_event).</li>
+              <li>Tonight is forked and replayed for both fleets on the same orders (fork_sim).</li>
+              <li>Candidate policies are tested on the fork and ranked by on-time rate (test_policies).</li>
+              <li>Nothing changes until you approve.</li>
+            </ol>
             <p className="text-xs leading-relaxed text-slate">
-              Store queues and active rider telemetry are serialized in Token-Oriented Object
-              Notation instead of verbose JSON keys, cutting prompt size while preserving exact
-              coordinates and counts.
+              The same tools are served over MCP (<code className="text-ink">python mcp_server.py</code>) for any
+              MCP client. Tables are sent as TOON, not JSON, to cut prompt tokens. Every number comes from the simulator.
             </p>
           </Card>
         </aside>

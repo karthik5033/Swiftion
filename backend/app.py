@@ -152,6 +152,16 @@ def get_system():
     }
 
 
+@app.get("/api/results")
+def get_results():
+    """10-seed evaluation (python -m rushless.evaluate) plus a recorded copilot example."""
+    res = _json_file("results.json")
+    if res is None:
+        raise HTTPException(status_code=404, detail="Run `python -m rushless.evaluate` to generate results")
+    return {**res, "copilot_example": _json_file("copilot_example.json"), "eta": _json_file("eta_conformal.json"),
+            "forecast": _json_file("forecast_benchmark.json")}
+
+
 @app.get("/api/decisions/summary")
 def decisions_summary(scenario: str = "normal_weekday", seed: int = 7):
     """DuckDB over the run's Parquet decision log: per-store accuracy and how often each lever fired."""
@@ -214,6 +224,15 @@ def _warm_default():
 def sim_judge(req: SimJudgeRequest):
     if req.scenario not in scenarios.SCENARIOS:
         raise KeyError(f"Unknown scenario '{req.scenario}'")
+    pre = (_json_file("results.json") or {}).get("scenarios", {}).get(req.scenario)
+    if pre and req.seeds <= len(pre["per_seed"]):
+        # precomputed by `python -m rushless.evaluate` (same engine, same seeds): instant and identical
+        rows = pre["per_seed"][: req.seeds]
+        stat_keys = ("baseline_avg", "rushless_avg", "baseline_on_time", "rushless_on_time")
+        mean = {k: round(statistics.fmean(r[k] for r in rows), 2) for k in stat_keys}
+        std = {k: round(statistics.pstdev(r[k] for r in rows), 2) for k in stat_keys}
+        digest = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()[:12]
+        return {"rows": rows, "mean": mean, "std": std, "seed_hash": digest, "source": "precomputed"}
     rows = []
     for seed in range(1, req.seeds + 1):
         bk = metrics.kpi(_get_sim(req.scenario, seed, "baseline", None))
@@ -230,8 +249,8 @@ def sim_judge(req: SimJudgeRequest):
     stat_keys = ("baseline_avg", "rushless_avg", "baseline_on_time", "rushless_on_time")
     mean = {k: round(statistics.fmean(r[k] for r in rows), 2) for k in stat_keys}
     std = {k: round(statistics.pstdev(r[k] for r in rows), 2) for k in stat_keys}
-    seed_hash = hashlib.sha256(f"{req.scenario}:{req.seeds}".encode("utf-8")).hexdigest()[:12]
-    return {"rows": rows, "mean": mean, "std": std, "seed_hash": seed_hash}
+    seed_hash = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()[:12]
+    return {"rows": rows, "mean": mean, "std": std, "seed_hash": seed_hash, "source": "live"}
 
 
 @app.post("/api/eta/quote")

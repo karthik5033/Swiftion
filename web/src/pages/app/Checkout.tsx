@@ -263,11 +263,11 @@ export function Checkout() {
               </h3>
             </div>
             <p className="text-xs leading-relaxed text-slate">
-              RushLess predicts base prep, rider queue wait, monsoon-adjusted travel, and tower
-              handover time for your basket. Instead of guessing a single minute, it wraps that
-              estimate using online split-conformal prediction: it takes the 5th to 95th
-              percentile error residuals from the last 300 completed deliveries so 90% of real
-              orders arrive inside the quoted range.
+              A LightGBM model trained on simulated deliveries reads 18 live signals (pack time at
+              the chosen store, road time, free riders, queue, rain, gated tower, Gate-Meet) and
+              predicts the 5th and 95th percentile delivery time. Split conformal calibration on
+              held-out days widens that band just enough for 90% coverage, and an adaptive
+              correction keeps it honest as tonight&apos;s deliveries complete.
             </p>
           </Card>
         </aside>

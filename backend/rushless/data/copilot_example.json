@@ -1,0 +1,48 @@
+{
+  "question": "What if it pours in Koramangala at 7 pm and 8 riders log off?",
+  "changes": [
+    "Add rain window from 7:00 pm to 8:00 pm",
+    "Take 8 of 54 riders offline at 7:00 pm"
+  ],
+  "recommended": "Push Gate-Meet to 60% uptake",
+  "baseline": {
+    "avg_min": 24.15,
+    "on_time_pct": 46.7,
+    "cost_per_order": 65.6,
+    "cancelled": 5
+  },
+  "rushless": {
+    "avg_min": 16.83,
+    "on_time_pct": 51.4,
+    "cost_per_order": 61.9,
+    "cancelled": 0
+  },
+  "policies": [
+    {
+      "policy": "Push Gate-Meet to 60% uptake",
+      "on_time_pct": 52.5,
+      "avg_min": 16.5,
+      "cost_per_order": 61.9,
+      "cancelled": 1
+    },
+    {
+      "policy": "Full RushLess (adaptive)",
+      "on_time_pct": 51.4,
+      "avg_min": 16.83,
+      "cost_per_order": 61.9,
+      "cancelled": 0
+    },
+    {
+      "policy": "Bigger batches now",
+      "on_time_pct": 48.8,
+      "avg_min": 16.78,
+      "cost_per_order": 60.9,
+      "cancelled": 2
+    }
+  ],
+  "tokens": {
+    "json": 868,
+    "toon": 340,
+    "saved_pct": 60.8
+  }
+}

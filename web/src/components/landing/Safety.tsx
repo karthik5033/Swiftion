@@ -1,17 +1,17 @@
 import { ShieldCheck, Info } from 'lucide-react';
 
 const SAFETY_POINTS = [
-  'Hard speed caps match Bengaluru urban traffic limits and drop by 30% during monsoon rain.',
-  'Mandatory 15-minute rest breaks every 3 hours cannot be overridden by surge queues.',
-  'Repositioned riders wait inside dark-store rest areas instead of idling on roadsides.',
-  'Fatigue-aware routing penalises consecutive active time when nearby riders have lower load.',
+  'A hard 25 km/h cap applies to both fleets; in rain the road speed drops 15% and flood spots are routed around, never sped through.',
+  'A mandatory 10-minute break after every 2 hours of riding cannot be overridden by surge queues.',
+  'Repositioned riders wait at dark stores or a staffed e-cart, not on the roadside.',
+  'Rider matching adds a fatigue penalty, so riders who have worked less this shift get the next order.',
 ] as const;
 
 const ORDER_REASONS = [
-  'You are 400 m from HSR Store 2, the closest available rider to the loading bay.',
-  'The basket finishes packing in 75 seconds, matching your arrival time with zero wait.',
-  'It pairs with a second drop in Tower B of Sobha Classic so one gate check serves both orders.',
-  'Your shift fatigue score (0.28) is lower than two riders who completed back-to-back monsoon loops.',
+  'Sent to HSR Sector 2: nearest store with every item and a short queue.',
+  'You arrive at HSR Sector 2 0.9 min before the bag is ready, so nobody waits at the counter.',
+  'You were chosen partly because you have worked less this shift than the other free riders.',
+  'Promised 7-9 min at checkout; delivered in 7.9 min.',
 ] as const;
 
 export function Safety() {
@@ -47,7 +47,7 @@ export function Safety() {
                     </div>
                     <div>
                       <h3 className="text-base font-semibold text-ink">Why did I get this order?</h3>
-                      <p className="text-xs text-slate tabular-nums">Order SW-4819, HSR Store 2</p>
+                      <p className="text-xs text-slate tabular-nums">Order O0042, HSR Sector 2</p>
                     </div>
                   </div>
                   <span className="px-2.5 py-1 rounded-[6px] bg-teal-soft text-teal text-xs font-medium">
@@ -58,7 +58,7 @@ export function Safety() {
                 <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 py-3 px-3.5 rounded-[8px] bg-mist/70 border border-line text-xs">
                   <div>
                     <div className="text-faint">Rider</div>
-                    <div className="mt-0.5 font-medium text-ink">Ramesh K.</div>
+                    <div className="mt-0.5 font-medium text-ink">R52</div>
                   </div>
                   <div>
                     <div className="text-faint">Fatigue index</div>
@@ -66,7 +66,7 @@ export function Safety() {
                   </div>
                   <div>
                     <div className="text-faint">Speed cap</div>
-                    <div className="mt-0.5 font-medium text-ink tabular-nums">24 km/h</div>
+                    <div className="mt-0.5 font-medium text-ink tabular-nums">25 km/h</div>
                   </div>
                 </div>
 

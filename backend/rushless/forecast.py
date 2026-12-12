@@ -190,7 +190,7 @@ class LiveForecaster:
 
     def __init__(self, sc, seed):
         self.sc, self.seed = sc, seed
-        self.today = [[0] * (N_BUCKETS + 12) for _ in range(ZONES)]
+        self.today = [[0] * (int(sc.get("minutes", 180) // BUCKET) + 12) for _ in range(ZONES)]
         self.prev = None
         self._cache = {}
         self.kind = os.environ.get("RUSHLESS_FORECASTER", "lightgbm")
@@ -202,7 +202,7 @@ class LiveForecaster:
             self.today[zone_of(o.pos)][b] += 1
 
     def zone_forecast(self, t):
-        b = min(int(t // BUCKET), N_BUCKETS + 8)
+        b = min(int(t // BUCKET), len(self.today[0]) - 1)
         f = self._cache.get(b)
         if f is not None:
             return f

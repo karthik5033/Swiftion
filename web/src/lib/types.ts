@@ -201,6 +201,8 @@ export interface CopilotRequest {
   message: string
   scenario: string
   seed?: number
+  /** recent turns so the copilot can follow the conversation */
+  history?: { role: 'user' | 'assistant'; text: string }[]
 }
 
 export interface CopilotPolicy {

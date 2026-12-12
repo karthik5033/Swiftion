@@ -54,7 +54,8 @@ export function Copilot() {
 
       setSending(true)
       try {
-        const res = await api.copilot({ message: trimmed, scenario, seed })
+        const history = messages.slice(-6).map((m) => ({ role: m.role, text: m.text }))
+        const res = await api.copilot({ message: trimmed, scenario, seed, history })
         const assistantMsg: ChatMessage = {
           id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           role: 'assistant',
@@ -72,7 +73,7 @@ export function Copilot() {
         setSending(false)
       }
     },
-    [scenario, seed, sending],
+    [scenario, seed, sending, messages],
   )
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {

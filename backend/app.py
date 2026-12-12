@@ -125,10 +125,16 @@ class EtaQuoteRequest(BaseModel):
     scenario: str = "normal_weekday"
 
 
+class CopilotTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str = Field("", max_length=4000)
+
+
 class CopilotRequest(BaseModel):
-    message: str
+    message: str = Field(..., max_length=2000)
     scenario: str = "normal_weekday"
     seed: int = Field(7, ge=0, le=1_000_000)
+    history: list[CopilotTurn] = Field(default_factory=list, max_length=20)
 
 
 @app.post("/api/auth/login")
@@ -352,7 +358,7 @@ def get_decision(order_id: str, scenario: str = "normal_weekday", seed: int = Qu
 
 @app.post("/api/copilot")
 def post_copilot(req: CopilotRequest):
-    return copilot.ask(req.message, req.scenario, req.seed)
+    return copilot.ask(req.message, req.scenario, req.seed, [h.model_dump() for h in req.history])
 
 
 

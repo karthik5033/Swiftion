@@ -281,7 +281,17 @@ def llm_reply(model: str, question: str, context: str):
         return None
 
 
-def gemini_reply(question: str, context: str):
+CHAT_SYSTEM = ("You are the RushLess AI Ops Copilot, talking with a shift lead who runs quick-commerce dark stores in "
+               "Bengaluru South (HSR Layout, Koramangala, BTM, Bommanahalli). RushLess dispatches riders automatically: "
+               "it batches orders, picks the store that can deliver soonest, pre-positions idle riders from a demand "
+               "forecast, routes around flood spots and quotes calibrated ETA windows; riders never ride faster than "
+               "25 km/h. You are advisory only. Be warm, plain and brief (at most 4 sentences). Answer the question "
+               "that was asked. Use only numbers from the context tables; never invent figures. When it helps, suggest "
+               "one concrete what-if they can ask you to simulate, e.g. heavy rain at 7 pm with 8 riders logging off, "
+               "a stock-out of milk at Koramangala at 6 pm, or a match-night surge to gated high-rises.")
+
+
+def gemini_reply(question: str, context: str, system: str = SYSTEM, history=None):
     """Narrative from Google Gemini when GEMINI_API_KEY is set; None on any failure (caller falls back)."""
     import os
     import urllib.request
@@ -290,8 +300,10 @@ def gemini_reply(question: str, context: str):
         return None, None
     model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
     body = json.dumps({
-        "system_instruction": {"parts": [{"text": SYSTEM}]},
-        "contents": [{"role": "user", "parts": [{"text": f"Operator question: {question}\n\n{context}"}]}],
+        "system_instruction": {"parts": [{"text": system}]},
+        "contents": [*({"role": "model" if h.get("role") == "assistant" else "user", "parts": [{"text": str(h.get("text", ""))[:2000]}]}
+                       for h in (history or [])[-6:]),
+                     {"role": "user", "parts": [{"text": f"Operator question: {question}\n\n{context}"}]}],
         # thinking off: this is a short summary of numbers we already computed, so keep it fast
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 400, "thinkingConfig": {"thinkingBudget": 0}},
     }).encode()
@@ -309,7 +321,7 @@ def gemini_reply(question: str, context: str):
         return None, model
 
 
-def ask(message: str, scenario_id: str = "normal_weekday", seed: int = 7) -> dict:
+def ask(message: str, scenario_id: str = "normal_weekday", seed: int = 7, history=None) -> dict:
     """Copilot turn: parse the question into events, fork the simulation, test policies, recommend.
 
     Tool calls (same tools the MCP server exposes): inject_event -> fork_sim -> test_policies.
@@ -323,6 +335,16 @@ def ask(message: str, scenario_id: str = "normal_weekday", seed: int = 7) -> dic
     parsed = parse(message)
     if not parsed["overrides"]:
         sim = engine.Sim(scenario_id, seed=seed, fleet="rushless").run()
+        # not a what-if: talk normally, grounded in tonight's actual results for both fleets
+        base = engine.Sim(scenario_id, seed=seed, fleet="baseline").run()
+        keep = ("avg_min", "p90_min", "on_time_pct", "cost_per_order", "cancelled")
+        sc = scenarios.SCENARIOS[scenario_id]
+        ctx = toon({"scenario": [{"name": sc.get("name", scenario_id), "seed": seed,
+                                  "about": sc.get("description", "")}],
+                    "tonight": [{"fleet": f, **{k: metrics.kpi(s)[k] for k in keep}} for f, s in (("baseline", base), ("rushless", sim))]})
+        chat, gem = gemini_reply(message, ctx, CHAT_SYSTEM, history)
+        if chat:
+            return {"reply": chat, "tokens": token_stats(sim), "engine": f"gemini:{gem}"}
         return {
             "reply": (
                 "I could not find a disruption in that question. Try: "

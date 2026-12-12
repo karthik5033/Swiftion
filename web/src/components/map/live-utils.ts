@@ -184,7 +184,7 @@ export function mergeStores(
   }
   return liveStores.map((s) => ({
     ...s,
-    name: names.get(s.id) ?? (s.id === 'CART' ? 'Micro-depot e-cart' : s.id),
+    name: names.get(s.id) ?? (s.id.startsWith('CART') ? 'Micro-depot e-cart' : s.id),
   }))
 }
 

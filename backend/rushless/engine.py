@@ -10,13 +10,18 @@ import math
 import random
 import time
 
-from . import geo, scenarios
+from . import geo, scenarios, vrp
 
 DT = 0.25            # minutes per tick (15 s)
 SLA = 15.0           # on-time threshold, minutes
 CANCEL_AFTER = 35.0  # unpicked orders older than this are cancelled
 N_SKUS = 300
-HEAD = 20            # top SKUs carried by the micro-depot
+HEAD = 20            # top SKUs carried by each micro-depot e-cart
+N_CARTS = 2          # micro-depot e-carts on shift
+CART_UNITS_TOP = 120  # units of the #1 SKU loaded per cart (Zipf-shaped load for the rest)
+CART_RADIUS_KM = 1.8  # carts only serve customers this close
+SUB_ACCEPT = 0.6      # assumption: share of customers who accept a same-category substitute at checkout
+CART_SHARE = 0.12     # rough share of nearby orders whose whole basket is in a cart's top-20 stock
 RESTOCK_WAIT = 25.0  # baseline waits this long for stock that ran out
 BREAK_AFTER = 120.0  # minutes of continuous work before a mandatory 10-min break
 SLOW_GATE = (3.0, 5.0)
@@ -88,7 +93,7 @@ def _pick(rng, cum):
 
 class Order:
     __slots__ = ("id", "t", "pos", "items", "gated", "dwell", "gate_meet", "store", "rider", "status", "t_avail",
-                 "t_ready", "t_out", "t_done", "est", "eta_lo", "eta_hi", "reasons", "society", "load")
+                 "t_ready", "t_out", "t_done", "est", "eta_lo", "eta_hi", "reasons", "society", "load", "substituted")
 
     def __init__(self, i, d):
         self.id, self.t, self.pos, self.items = f"O{i:04d}", d["t"], (d["lat"], d["lon"]), d["items"]
@@ -99,6 +104,7 @@ class Order:
         self.t_ready = self.t_out = self.t_done = None
         self.est = self.eta_lo = self.eta_hi = None
         self.load = 0
+        self.substituted = False
         self.reasons = []
         self.society = geo.society_of(self.pos)
 
@@ -150,9 +156,12 @@ class Sim:
         self.t = 0.0
         self.stores = {s["id"]: Store(s) for s in geo.STORES}
         if "micro_depot" in self.levers:
-            cart = Store({"id": "CART", "name": "Micro-depot e-cart", "lat": geo.HOTSPOTS[0][1], "lon": geo.HOTSPOTS[0][2], "pickers": 99})
-            cart.mobile = True
-            self.stores["CART"] = cart
+            # two e-carts preloaded with the top-20 Zipf SKUs, parked at the two biggest hotspots
+            for k, h in enumerate(geo.HOTSPOTS[:N_CARTS]):
+                cart = Store({"id": f"CART{k + 1}", "name": f"Micro-depot e-cart {k + 1}", "lat": h[1], "lon": h[2], "pickers": 99})
+                cart.mobile = True
+                cart.stock = {sku: CART_UNITS_TOP // (sku + 1) + 2 for sku in range(HEAD)}  # Zipf-shaped load
+                self.stores[cart.id] = cart
         homes = [s for s in self.stores.values() if not s.mobile]
         n = round(self.sc["riders"] * (1 - self.sc["riders_absent"]))
         self.riders = [Rider(i, homes[i % len(homes)]) for i in range(n)]
@@ -168,6 +177,12 @@ class Sim:
         self.stockout = self.sc["stockout"]
         self.rain_off_done = False
         self.off_at_done = False
+        self._ready = {}
+        self._tmemo = {}
+        self._speed, self._rain, self._flood_aware = 1.0, False, "monsoon" in self.levers
+        self._vrp_memo = {}
+        self.vrp_ms = []
+        self.mode = "calm"
 
     # ---------- environment ----------
     def raining(self):
@@ -179,7 +194,13 @@ class Sim:
         return (self.sc["rain_speed"] if self.raining() else 1.0) * jam
 
     def travel(self, a, b):
-        return geo.travel_min(a, b, self.speed(), self.raining(), "monsoon" in self.levers)
+        k = (a, b, self._speed, self._rain)
+        v = self._tmemo.get(k)
+        if v is None:
+            if len(self._tmemo) > 400_000:
+                self._tmemo.clear()
+            v = self._tmemo[k] = geo.travel_min(a, b, self._speed, self._rain, self._flood_aware)
+        return v
 
     def forecast(self, pos, horizon=20):
         """Expected orders near `pos` over the horizon (demand-model forecast with 10% noise)."""
@@ -220,6 +241,8 @@ class Sim:
     def step(self):
         self.t += DT
         t = self.t
+        # travel conditions are fixed within a tick; travel times are memoised per (from, to, conditions)
+        self._speed, self._rain = self.speed(), self.raining()
         if self.stockout and t >= self.stockout["from"]:
             self.stores[self.stockout["store"]].out_of_stock = set(self.stockout["skus"])
         if self.rain and self.raining() and not self.rain_off_done and self.sc["riders_off_in_rain"]:
@@ -245,6 +268,7 @@ class Sim:
             s.peak_q, s.q_sum, s.q_n = max(s.peak_q, q), s.q_sum + q, s.q_n + 1
             s.peak_wait = max(s.peak_wait, at_store.get(s.id, 0))
             s.stock_seen |= s.out_of_stock
+        self._ready = {}
         t0 = time.perf_counter()
         self.dispatch()
         self.decision_ms.append((time.perf_counter() - t0) * 1000)
@@ -259,39 +283,56 @@ class Sim:
 
     # ---------- orders & stores ----------
     def place(self, o):
-        sw = self.fleet == "rushless"
-        stores = list(self.stores.values())
-        cart = self.stores.get("CART")
-        if cart and set(o.items) <= set(range(HEAD)) and geo.km(o.pos, cart.pos) <= 1.5:
-            store = cart
-            o.reasons.append("Served from the micro-depot e-cart: every item is in its top-20 stock and it is parked nearby.")
-        elif sw and "smart_store" in self.levers:
-            fixed = [s for s in stores if not s.mobile]
+        rl = self.fleet == "rushless"
+        fixed = [s for s in self.stores.values() if not s.mobile]
+        carts = [c for c in self.stores.values() if c.mobile and set(o.items) <= set(range(HEAD))
+                 and all(c.stock.get(x, 0) > 0 for x in o.items) and geo.km(o.pos, c.pos) <= CART_RADIUS_KM]
+        if rl and "smart_store" in self.levers:
             ok = [s for s in fixed if not (s.out_of_stock & set(o.items))] or fixed
-            store = min(ok, key=lambda s: s.queue_wait() + s.pick_minutes(o) + self.travel(s.pos, o.pos))
             nearest = min(fixed, key=lambda s: geo.km(s.pos, o.pos))
-            if store is not nearest:
-                why = "it is out of stock of an item" if nearest.out_of_stock & set(o.items) else "its picking queue is longer"
+            if nearest.out_of_stock & set(o.items) and self.accepts_substitute(o):
+                # stock-out recovery: checkout offers a same-category substitute; this customer accepts
+                o.substituted = True
+                ok = ok + [nearest]
+            free = [r for r in self.riders if r.free]
+            # deck formula: picker queue + pick time, rider-to-store ETA, store-to-customer ETA, stock-out cost
+            rider_eta = lambda s: min((self.travel(r.pos, s.pos) for r in free), default=8.0)
+            score = lambda s: max(self.store_ready(s, o), self.t + rider_eta(s)) - self.t + self.travel(s.pos, o.pos)
+            store = min(ok + carts, key=score)
+            if store.mobile:
+                o.reasons.append(f"Served from {store.name}: every item is in its top-20 stock, no picking needed, and it is parked {geo.km(o.pos, store.pos):.1f} km away.")
+            elif store is nearest and o.substituted:
+                o.reasons.append(f"{store.name} is out of an item; the customer accepted a substitute at checkout, so the order stays at the nearest store with no restock wait.")
+            elif store is not nearest:
+                why = ("it is out of stock of an item" if nearest.out_of_stock & set(o.items)
+                       else "it can pack and deliver sooner (shorter picking queue or a quicker road)")
                 o.reasons.append(f"Sent to {store.name} instead of the nearest store, {nearest.name}, because {why}.")
             else:
                 o.reasons.append(f"Sent to {store.name}: nearest store with every item and a short queue.")
+        elif carts:
+            store = min(carts, key=lambda c: geo.km(o.pos, c.pos))
+            o.reasons.append(f"Served from {store.name}: every item is in its top-20 stock and it is parked nearby.")
         else:
-            store = min((s for s in stores if not s.mobile), key=lambda s: geo.km(s.pos, o.pos))
+            store = min(fixed, key=lambda s: geo.km(s.pos, o.pos))
             o.reasons.append(f"Sent to the nearest store, {store.name}.")
+        if store.mobile:
+            for x in o.items:
+                store.stock[x] -= 1
         o.store = store.id
-        if store.out_of_stock & set(o.items):
+        if store.out_of_stock & set(o.items) and not o.substituted:
             o.t_avail = o.t + RESTOCK_WAIT
             o.reasons.append(f"Waiting about {RESTOCK_WAIT:.0f} minutes for out-of-stock items to be restocked.")
         store.queue.append(o)
+        self._ready.pop(store.id, None)
         # ETA quote
-        wait = (o.t_avail - o.t) + store.queue_wait() + store.pick_minutes(o)
-        last = o.dwell if not (sw and "society" in self.levers and o.gate_meet) else 1.0
+        wait = self.ready_eta(o) - o.t
+        last = o.dwell if not (rl and "society" in self.levers and o.gate_meet) else 1.0
         online = max(1, sum(1 for r in self.riders if not r.offline))
         backlog = sum(1 for x in self.orders if x.rider is None and x.status != "cancelled") - sum(1 for r in self.riders if r.free)
         ratio = max(0, backlog) / online
         o.est = wait + 2.0 + self.travel(store.pos, o.pos) + last + ratio * 22.0
         o.load = 0 if ratio <= 0 else 1 if ratio <= 0.5 else 2
-        if sw:
+        if rl:
             lo, hi = self.conformal(o.load)
             o.eta_lo, o.eta_hi = max(4.0, math.floor(o.est * lo)), math.ceil(o.est * hi)
         else:
@@ -316,24 +357,74 @@ class Sim:
                 if o.status != "cancelled":
                     o.status, o.t_ready = "ready", t
         while len(s.picking) < s.pickers:
-            nxt = next((o for o in s.queue if o.t_avail <= t and o.status != "cancelled"), None)
+            nxt = next((o for o in self.picker_order(s) if o.t_avail <= t), None)
             if not nxt:
                 break
             s.queue.remove(nxt)
             nxt.status = "picking"
             s.picking.append((nxt, t + s.pick_minutes(nxt)))
         s.queue = [o for o in s.queue if o.status != "cancelled"]
-        if s.mobile and abs(t % 30) < 1e-9:  # cart re-parks at the forecast hotspot every 30 min
-            best = max(geo.HOTSPOTS, key=lambda h: self.forecast((h[1], h[2]), 30))
-            s.pos = (best[1], best[2])
+        if s.mobile and abs(t % 30) < 1e-9 and t < self.minutes:
+            # carts re-park every 30 min: cart k takes the k-th busiest forecast hotspot
+            carts = [c for c in self.stores.values() if c.mobile]
+            if s is carts[0]:
+                ranked = sorted(geo.HOTSPOTS, key=lambda h: -self.forecast((h[1], h[2]), 30))
+                for c, h in zip(carts, ranked):
+                    if not any(c is r.stops[0].get("store") for r in self.riders if r.stops and r.stops[0]["kind"] == "store"):
+                        c.pos = (h[1], h[2])
+
+    def predicted_ready(self, st):
+        """Exact pack-complete forecast for every order at store `st`: replays the picker schedule
+        (orders being picked finish at known times; queued orders start as pickers free up)."""
+        cache = self._ready.get(st.id)
+        if cache is not None:
+            return cache
+        out = {}
+        free_at = sorted(f for _, f in st.picking)
+        for o, f in st.picking:
+            out[o] = f
+        free_at = [self.t] * max(0, st.pickers - len(free_at)) + free_at
+        free_at.sort()
+        for o in self.picker_order(st):
+            start = max(free_at[0], o.t_avail, self.t)
+            fin = start + st.pick_minutes(o)
+            free_at[0] = fin
+            free_at.sort()
+            out[o] = fin
+        self._ready[st.id] = out
+        return out
 
     def ready_eta(self, o):
-        st = self.stores[o.store]
         if o.status == "ready":
             return self.t
-        if o.status == "picking":
-            return next(f for x, f in st.picking if x is o)
-        return max(self.t, o.t_avail) + st.queue_wait() + st.pick_minutes(o)
+        st = self.stores[o.store]
+        r = self.predicted_ready(st).get(o)
+        return r if r is not None else max(self.t, o.t_avail) + st.queue_wait() + st.pick_minutes(o)
+
+    def picker_order(self, st):
+        """Which queued order a picker takes next. Baseline: first come, first served. RushLess JIT:
+        orders whose rider is already on the way jump ahead, so the bag is ready when they arrive."""
+        q = [o for o in st.queue if o.status != "cancelled"]
+        if self.fleet == "rushless" and "jit" in self.levers:
+            q.sort(key=lambda o: (o.rider is None, o.t))
+        return q
+
+    def accepts_substitute(self, o):
+        """Seeded per order, so the answer is reproducible: SUB_ACCEPT of customers take a substitute."""
+        return random.Random(f"sub-{self.seed}-{o.id}").random() < SUB_ACCEPT
+
+    def store_ready(self, st, o):
+        """When store `st` could finish packing a new order `o` (picker schedule + pick time)."""
+        if st.mobile:
+            return self.t + st.pick_minutes(o)
+        free_at = sorted([f for _, f in st.picking] + [self.t] * max(0, st.pickers - len(st.picking)))
+        rdy = self.predicted_ready(st)
+        for x in st.queue:
+            if x in rdy:
+                free_at[0] = rdy[x]
+                free_at.sort()
+        start = max(free_at[0], self.t + (RESTOCK_WAIT if st.out_of_stock & set(o.items) and not o.substituted else 0))
+        return start + st.pick_minutes(o)
 
     # ---------- dispatch ----------
     def dispatch(self):
@@ -356,50 +447,110 @@ class Sim:
 
     def dispatch_rushless(self, waiting, free):
         jit, batching, society = "jit" in self.levers, "batching" in self.levers, "society" in self.levers
-        # adaptive mode: when orders outnumber free riders, batch harder to raise trip capacity
-        surge = len(waiting) > len(free)
-        cap, radius, extra = (4, 1.8, 8.0) if surge else (3, 1.2, 5.0)
-        # calm mode: plenty of free riders, so only batch drops in the same society (near-free time)
-        calm = len(free) >= 3 * len(waiting)
+        pressure = len(waiting) / max(1, len(free))
+        # adaptive mode: the busier the fleet, the bigger the batches and the more detour we accept
+        if pressure >= 1.0:
+            cap, extra, price, self.mode = 4, 7.0, 6.0, "surge"
+        elif pressure >= 0.35:
+            cap, extra, price, self.mode = 3, 4.0, 2.5, "busy"
+        else:
+            cap, extra, price, self.mode = 3, 1.5, 0.8, "calm"
+        if self.raining() and "monsoon" in self.levers:
+            extra = min(extra, 5.0)  # monsoon mode: keep batches tighter so wet riders are not out too long
+        horizon = 8.0  # minutes ahead an order must be ready to be planned this tick
+        dwell_of = lambda o: self.dwell(o, None)
+        routes = []
         by_store = {}
         for o in waiting:
             by_store.setdefault(o.store, []).append(o)
         for sid, orders in by_store.items():
             st = self.stores[sid]
             orders.sort(key=lambda o: o.t)
-            while orders and free:
-                seed = orders.pop(0)
-                ready = self.ready_eta(seed)
-                group = [seed]
-                if batching:
-                    solo = self.travel(st.pos, seed.pos) + self.dwell(seed, None)
-                    for o in sorted(orders, key=lambda o: (o.society != seed.society, geo.km(o.pos, seed.pos))):
-                        if len(group) >= cap:
-                            break
-                        same_soc = society and o.society == seed.society
-                        if (same_soc or (not calm and geo.km(o.pos, seed.pos) <= radius)) and self.ready_eta(o) <= ready + 3.0:
-                            group.append(o)
-                    if len(group) > 1:
-                        times = self.route(st.pos, group)
-                        # keep the batch only if no order waits more than 5 min longer than riding solo
-                        if any(tt - (self.travel(st.pos, o.pos) + self.dwell(o, None)) > extra for o, tt in zip(group, times)):
-                            group = [seed]
-                    for o in group:
-                        if o is not seed:
-                            orders.remove(o)
-                ready = max(self.ready_eta(o) for o in group)
-                fat = max(r.work_streak for r in free) or 1.0
-                r = min(free, key=lambda r: max(self.t + self.travel(r.pos, st.pos), ready) + 0.3 * r.work_streak / fat)
-                arrive = self.t + self.travel(r.pos, st.pos)
-                if jit and arrive < ready - 1.0:
-                    continue  # too early: leave the rider free; re-plan next tick
-                free.remove(r)
-                note = f"Arrives at {st.name} {max(0.0, ready - arrive):.1f} min before the bag is ready" if jit else f"Closest free rider to {st.name}"
-                if len(group) > 1:
-                    note += f"; carries {len(group)} orders on one route"
-                if r.work_streak < fat * 0.6:
-                    note += "; chosen partly because they have worked less this shift"
-                self.assign(r, st, group, note + ".")
+            ready = {o: self.ready_eta(o) for o in orders}
+            # only plan orders whose bag is ready within reach; the rest are re-planned on later ticks
+            soon = [o for o in orders if ready[o] - self.t <= max(6.0, horizon + 2.0)]
+            if not soon:
+                continue
+            groups = None
+            if batching and len(soon) >= 2:
+                soon = soon[:vrp.MAX_CLIENTS]
+                key = (sid, tuple(o.id for o in soon), self.mode)
+                groups = self._vrp_memo.get(key)
+                if groups is None:
+                    t0 = time.perf_counter()
+                    groups = vrp.solve_store(self.travel, st.pos, soon, ready, dwell_of,
+                                             (lambda o: o.society) if society else (lambda o: id(o)),
+                                             self.t, SLA, cap, price, self.seed)
+                    self.vrp_ms.append((time.perf_counter() - t0) * 1000)
+                    if groups is None:
+                        groups = self.greedy_batches(st, soon, ready, cap)
+                    self._vrp_memo = {key: groups}  if len(self._vrp_memo) > 64 else {**self._vrp_memo, key: groups}
+                groups = [list(g) for g in groups]
+                # hard detour cap: no customer waits more than `extra` min longer than riding solo
+                checked = []
+                for g in groups:
+                    if len(g) > 1:
+                        times = self.route(st.pos, g)
+                        if any(tt - (self.travel(st.pos, o.pos) + self.dwell(o, None)) > extra for o, tt in zip(g, times)):
+                            checked += [[o] for o in g]
+                            continue
+                    checked.append(g)
+                groups = checked
+            else:
+                groups = [[o] for o in soon]
+            for g in groups:
+                routes.append((st, g, max(ready[o] for o in g)))
+        if not routes:
+            return
+        streak_max = max(max(r.work_streak for r in free), 1.0)
+
+        offsets = []
+        best_start = []
+        for st, g, rdy in routes:
+            offsets.append(self.route(st.pos, g) if len(g) > 1 else [self.travel(st.pos, g[0].pos) + self.dwell(g[0], None)])
+            best_start.append(max(rdy, self.t + min(self.travel(r.pos, st.pos) for r in free)))
+
+        def penalty(i, start):
+            return sum((start + off - o.t) + 2.0 * max(0.0, start + off - o.t - SLA) for o, off in zip(routes[i][1], offsets[i]))
+
+        def cost(i, r):
+            # gain of serving route i with rider r now, against serving it ~one rider cycle (8 min) later:
+            # urgent (late or nearly late) routes gain most, so scarce riders go to them first
+            st, g, rdy = routes[i]
+            start = max(self.t + self.travel(r.pos, st.pos), rdy)
+            return penalty(i, start) - penalty(i, best_start[i] + 8.0) + 0.8 * r.work_streak / streak_max
+
+        for i, r in vrp.match(routes, free, cost):
+            st, g, rdy = routes[i]
+            arrive = self.t + self.travel(r.pos, st.pos)
+            if jit and arrive < rdy - 1.0:
+                continue  # zero-wait handoff: too early, keep the rider free and re-plan next tick
+            if len(g) > 1:
+                self.route(st.pos, g)
+            note = (f"Arrives at {st.name} {max(0.0, rdy - arrive):.1f} min before the bag is ready" if jit
+                    else f"Closest free rider to {st.name}")
+            if len(g) > 1:
+                same = len({o.society for o in g}) < len(g)
+                note += f"; carries {len(g)} orders on one PyVRP route" + (" (same society, one gate entry)" if same else "")
+            if r.work_streak < streak_max * 0.6:
+                note += "; chosen partly because they have worked less this shift"
+            self.assign(r, st, g, note + ".")
+
+    def greedy_batches(self, st, orders, ready, cap):
+        """Fallback batcher: nearest-neighbour groups of compatible readiness."""
+        left, out = list(orders), []
+        while left:
+            seed = left.pop(0)
+            g = [seed]
+            for o in sorted(left, key=lambda o: geo.km(o.pos, seed.pos)):
+                if len(g) >= cap:
+                    break
+                if geo.km(o.pos, seed.pos) <= 1.5 and abs(ready[o] - ready[seed]) <= 3.0:
+                    g.append(o)
+            for o in g[1:]:
+                left.remove(o)
+            out.append(g)
+        return out
 
     def route(self, start, group):
         """Drop order minimising total customer wait: exact search over every order for batches of
@@ -518,22 +669,34 @@ class Sim:
     def plan_idle(self, r):
         fixed = [s for s in self.stores.values() if not s.mobile]
         if self.fleet == "rushless" and "reposition" in self.levers:
-            if abs(self.t % 10) > 1e-9:
+            stations = list(self.stores.values())
+            here = min(stations, key=lambda s: geo.km(r.pos, s.pos))
+            at_store = geo.km(r.pos, here.pos) < 0.15
+            rebalance = abs(self.t % 5) < 1e-9
+            if at_store and not rebalance:
                 return
-            online = [x for x in self.riders if not x.offline]
-            if sum(1 for x in online if x.free) > 0.6 * len(online):
-                return  # fleet mostly idle: every store already has riders, moving just burns km
-            near = lambda s: sum(1 for x in self.riders if x.free and geo.km(x.pos, s.pos) < 0.8)
-            score = lambda s: self.forecast(s.pos) / (near(s) + 1)
-            here = min(fixed, key=lambda s: geo.km(r.pos, s.pos))
-            target = max(fixed, key=score)
-            worth = target is not here and score(target) > max(2.0 * score(here), 1.0) and geo.km(r.pos, target.pos) <= 2.5
-            if worth:
-                r.stops = [{"kind": "move", "pos": target.pos}]
-                r.last_decision = f"Repositioned to {target.name}: the forecast shows more orders there than free riders."
-            elif geo.km(r.pos, here.pos) > 1.5:
-                r.stops = [{"kind": "move", "pos": here.pos}]
-                r.last_decision = f"Moving to the nearest store, {here.name}, to wait for the next order."
+            # riders waiting at or heading to each store
+            near = {s.id: 0 for s in stations}
+            for x in self.riders:
+                if x is r or x.offline:
+                    continue
+                tgt = x.stops[0]["pos"] if x.stops and x.stops[0]["kind"] == "move" else (x.pos if x.free else None)
+                if tgt is not None:
+                    s0 = min(stations, key=lambda s: geo.km(tgt, s.pos))
+                    if geo.km(tgt, s0.pos) < 0.3:
+                        near[s0.id] += 1
+            # a cart only gets orders whose whole basket is in its top-20 stock (about 1 in 8)
+            fc = {s.id: self.forecast(s.pos) * (CART_SHARE if s.mobile else 1.0) for s in stations}
+            # forecast orders per waiting rider, discounted by the minutes it takes to get there
+            score = lambda s: fc[s.id] / (near[s.id] + 1) - 0.08 * self.travel(r.pos, s.pos)
+            target = max(stations, key=score)
+            if at_store and (target is here or score(target) < score(here) + 0.6):
+                return  # already well placed: moving would only burn km
+            if target is not here and not at_store and score(here) >= score(target) - 0.3:
+                target = here
+            r.stops = [{"kind": "move", "pos": target.pos}]
+            r.last_decision = (f"Repositioned to {target.name}: the demand forecast shows more orders there than free riders."
+                               if target is not here else f"Heading to the nearest store, {target.name}, to wait for the next order.")
         elif geo.km(r.pos, r.home.pos) > 0.2:
             r.stops = [{"kind": "move", "pos": r.home.pos}]
             r.last_decision = f"Returning to home store {r.home.name}."

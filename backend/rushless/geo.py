@@ -44,14 +44,30 @@ BASE_KMH = 20.0
 _RAD = math.pi / 180.0  # same constant math.radians multiplies by, so results are bit-identical
 
 
+_KX = 6371.0 * _RAD  # km per degree of latitude
+
+
 def km(a, b):
-    """Haversine distance in km between (lat, lon) tuples."""
-    la1, lo1, la2, lo2 = a[0] * _RAD, a[1] * _RAD, b[0] * _RAD, b[1] * _RAD
-    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
-    return 6371 * 2 * math.asin(math.sqrt(h))
+    """Distance in km between (lat, lon) tuples (equirectangular; <0.1% off haversine at zone scale)."""
+    dy = (b[0] - a[0]) * _KX
+    dx = (b[1] - a[1]) * _KX * math.cos((a[0] + b[0]) * 0.5 * _RAD)
+    return math.sqrt(dx * dx + dy * dy)
+
+
+_NF = {}
 
 
 def near_flood(p, scale=1.0):
+    if scale == 1.0:
+        k = (int(p[0] * 1e4), int(p[1] * 1e4))
+        v = _NF.get(k)
+        if v is None:
+            v = _NF[k] = _near_flood(p, 1.0)
+        return v
+    return _near_flood(p, scale)
+
+
+def _near_flood(p, scale=1.0):
     for f in FLOOD_SPOTS:
         # cheap box test first: 1 deg lat >= 110.5 km, 1 deg lon >= 105 km below 18 deg N (Bengaluru ~12.9)
         r_km = f["radius_m"] * scale / 1000
@@ -90,7 +106,7 @@ def _matrix():
 
 
 def _cell(m, p):
-    k = (round(p[0], 4), round(p[1], 4))
+    k = (int(p[0] * 1e4), int(p[1] * 1e4))
     i = m["cache"].get(k)
     if i is None:
         i = m["idx"].get(m["h3"].latlng_to_cell(p[0], p[1], m["res"]), -1)

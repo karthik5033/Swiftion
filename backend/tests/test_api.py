@@ -213,3 +213,8 @@ def test_copilot_stockouts_respect_named_products():
     assert stockout("Milk runs out at HSR Sector 2 at 6 pm") == {"store": "S1", "skus": [0], "from": 30}
     assert stockout("BTM runs out of coffee and tomatoes")["skus"] == [3, 4]
     assert stockout("Stock-out at Koramangala")["skus"] == [0, 1, 2]
+
+
+def test_live_chunk_from_t_past_the_end_is_clamped():
+    out = client.post("/api/live/chunk", json={"scenario": "normal_weekday", "from_t": 1e9, "span": 1})
+    assert out.status_code == 200 and out.json()["done"]

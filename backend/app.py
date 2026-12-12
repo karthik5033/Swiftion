@@ -429,7 +429,7 @@ class LiveChunkRequest(BaseModel):
     playback: Playback = Field(default_factory=Playback)
     scenario: str
     seed: int = Field(7, ge=0, le=1_000_000)
-    from_t: float = Field(0.0, ge=0, le=225)  # return frames after this sim minute
+    from_t: float = Field(0.0, ge=0)  # return frames after this sim minute (clamped to the run length)
     span: float = Field(6.0, gt=0, le=30)  # sim minutes of frames to return
     chaos: list[LiveChaos] = Field(default_factory=list, max_length=20)
 
@@ -442,7 +442,7 @@ def _live_pair(req):
     sw = engine.Sim(req.scenario, req.seed, "rushless", overrides={**overrides, **extra}, policy=policy)
     saved_pct = copilot.token_stats(sw)["saved_pct"]
     pending = sorted(req.chaos, key=lambda c: c.t)[::-1]
-    while sw.t < req.from_t:
+    while sw.t < min(req.from_t, sw.minutes + 45):  # bounded even for a huge from_t
         _live_step(base, sw, pending)
     # Prime dispatch change detection without replaying stale feed entries at chunk boundaries.
     for sim in (base, sw):

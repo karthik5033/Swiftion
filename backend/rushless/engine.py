@@ -146,6 +146,7 @@ class Rider:
         self.dwell_end = None
         self.status = "idle"
         self.km = self.busy = self.wait = self.work_streak = 0.0
+        self.online_min = 0.0     # minutes logged in (or finishing stops after logging off)
         self.orders_done = 0
         self.offline = False
         self.last_decision = "Waiting for the first order."
@@ -254,6 +255,9 @@ class Sim:
         return any(o.status not in ("delivered", "cancelled") for o in self.orders)
 
     def step(self):
+        for r in self.riders:  # pay and utilisation are per minute actually online, not end-of-run headcount
+            if not r.offline or r.stops:
+                r.online_min += DT
         self.t += DT
         t = self.t
         # travel conditions are fixed within a tick; travel times are memoised per (from, to, conditions)
@@ -417,7 +421,10 @@ class Sim:
             if s is carts[0]:
                 ranked = sorted(geo.HOTSPOTS, key=lambda h: -self.forecast((h[1], h[2]), 30))
                 for c, h in zip(carts, ranked):
-                    busy = any(c is r.stops[0].get("store") for r in self.riders if r.stops and r.stops[0]["kind"] == "store")
+                    busy = any(c is r.stops[0].get("store") for r in self.riders if r.stops and r.stops[0]["kind"] == "store") \
+                        or bool(c.queue or c.picking) \
+                        or any(o.store == c.id and o.rider is None and o.status in ("placed", "picking", "ready")
+                               for o in self.orders)
                     if not busy:
                         c.pos = (h[1], h[2])
                     # deployment rule: only staff the cart when the forecast says it will earn its cost
@@ -730,9 +737,9 @@ class Sim:
             r.status = "delivering"
 
     def plan_idle(self, r):
-        fixed = [s for s in self.stores.values() if not s.mobile]
         if self.fleet == "rushless" and "reposition" in self.levers:
-            stations = list(self.stores.values())
+            # wait only at places that can hand over orders: dark stores and carts that are staffed
+            stations = [s for s in self.stores.values() if not s.mobile or s.active]
             here = min(stations, key=lambda s: geo.km(r.pos, s.pos))
             at_store = geo.km(r.pos, here.pos) < 0.15
             rebalance = abs(self.t % 5) < 1e-9

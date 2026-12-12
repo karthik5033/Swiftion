@@ -6,23 +6,23 @@ Built for CodeRED'26 (MyStartupWave, PS 02 HyperSpeed Quick Commerce) by team MO
 
 ## Results (10 seeds, reproducible)
 
-Baseline = nearest store + first free rider + a fixed 10-minute promise, which is how a typical dispatcher works today. Both fleets get identical orders, the same 54 riders, the same 25 km/h cap and the same mandatory breaks. On-time means delivered within 15 minutes, and cancelled orders count as late. Every number below comes from `python -m rushless.evaluate` (seed hash `f82c12577c31`). The full tables are in [docs/RESULTS.md](docs/RESULTS.md).
+Baseline = nearest store + first free rider + a fixed 10-minute promise, which is how a typical dispatcher works today. Both fleets get identical orders, the same 54 riders, the same 25 km/h cap and the same mandatory breaks. On-time means delivered within 15 minutes, and cancelled orders count as late. Every number below comes from `python -m rushless.evaluate` (seed hash `141638c6af95`). The full tables are in [docs/RESULTS.md](docs/RESULTS.md).
 
 | Scenario | Avg minutes (baseline → RushLess) | On-time % | Cost ₹/order | Meets brief* |
 |---|---|---|---|---|
-| Normal weekday | 11.0 → **10.4** (−6%) | 86.1 → **92.6** | 64.0 → 62.5 | no |
-| Monsoon evening | 32.0 → **19.9** (−38%) | 26.1 → **36.2** | 68.6 → 65.3 | yes |
-| Rider shortage | 22.4 → **15.0** (−33%) | 40.5 → **56.5** | 68.1 → 66.3 | yes |
-| Stock-out at Koramangala | 25.8 → **11.1** (−57%) | 25.6 → **85.8** | 69.9 → 65.1 | yes |
-| Match night | 21.3 → **14.6** (−32%) | 43.4 → **59.5** | 66.9 → 65.2 | yes |
-| Gated high-rise peak | 13.4 → **11.5** (−15%) | 69.3 → **86.8** | 67.4 → 64.1 | yes |
-| Combined chaos | 38.3 → **24.4** (−36%) | 16.8 → **24.0** | 69.2 → 63.7 | yes |
+| Normal weekday | 11.0 → **10.3** (−6%) | 86.3 → **92.5** | 63.9 → 62.1 | no |
+| Monsoon evening | 31.9 → **19.7** (−38%) | 26.3 → **36.8** | 68.4 → 65.3 | yes |
+| Rider shortage | 22.7 → **15.0** (−34%) | 39.6 → **57.4** | 68.2 → 66.3 | yes |
+| Stock-out at Koramangala | 25.8 → **11.1** (−57%) | 25.4 → **85.5** | 70.1 → 65.1 | yes |
+| Match night | 21.1 → **14.8** (−30%) | 43.4 → **57.3** | 66.8 → 65.1 | yes |
+| Gated high-rise peak | 13.5 → **11.5** (−15%) | 69.0 → **86.8** | 67.3 → 64.4 | yes |
+| Combined chaos | 38.4 → **24.5** (−36%) | 16.8 → **24.1** | 69.2 → 64.3 | yes |
 
 \*The brief asks for at least 15% faster or 20% more on-time, without a higher cost. **6 of 7 scenarios meet it, and cost per order is lower in all 7.** On a calm weekday the baseline is already 86% on time, so there is little left to win. We report that case as it is.
 
-- **Full operating day** (08:00–24:00, ~2,960 orders, two rider shifts, seeds 1–3): average 21.6 → **14.3 min**, on-time 53.2% → **69.8%**, cost ₹61.2 → **₹53.9**.
-- **Stress test**: a burst of 709 orders pushed 751 orders open at once. While more than 500 orders were open, a full dispatch tick (PyVRP for every store plus Hungarian matching) took **19 ms on average and 95 ms at worst**. A checkout decision (store choice plus ETA window) took **1.7 ms**, against a 2,000 ms limit.
-- **ETA promise**: on held-out seeds the mean absolute error is **2.1 min** and **90.3%** of deliveries land inside the quoted window (90% target). Averaged across the seven scenarios: MAE 2.0 min, coverage 91.2%.
+- **Full operating day** (08:00–24:00, ~2,960 orders, two rider shifts, seeds 1–3): average 21.5 → **14.2 min**, on-time 53.2% → **69.5%**, cost ₹70.9 → **₹63.6**.
+- **Stress test**: a burst of 709 orders pushed 750 orders open at once. While more than 500 orders were open, a full dispatch tick (PyVRP for every store plus Hungarian matching) took **19 ms on average and 110 ms at worst**. A checkout decision (store choice plus ETA window) took **1.4 ms**, against a 2,000 ms limit.
+- **ETA promise**: on held-out seeds the mean absolute error is **2.1 min** and **90.3%** of deliveries land inside the quoted window (90% target). Averaged across the seven scenarios: MAE 2.0 min, coverage 91.4%.
 - **Demand forecast** (orders per zone over the next 20 min, held-out seeds): naive MAE 3.78, Chronos-2 zero-shot 3.32, **LightGBM 2.62**. LightGBM won, so it runs in production. Chronos-2 can be switched on with `RUSHLESS_FORECASTER=chronos2`.
 
 ## What is real

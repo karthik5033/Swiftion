@@ -59,10 +59,12 @@ _NF = {}
 
 def near_flood(p, scale=1.0):
     if scale == 1.0:
-        k = (int(p[0] * 1e4), int(p[1] * 1e4))
+        # memo on an ~11 m grid; computed at the grid point itself so the answer never depends on
+        # which nearby point happened to be asked first (keeps runs order-independent)
+        k = (round(p[0] * 1e4), round(p[1] * 1e4))
         v = _NF.get(k)
         if v is None:
-            v = _NF[k] = _near_flood(p, 1.0)
+            v = _NF[k] = _near_flood((k[0] / 1e4, k[1] / 1e4), 1.0)
         return v
     return _near_flood(p, scale)
 
@@ -106,10 +108,11 @@ def _matrix():
 
 
 def _cell(m, p):
-    k = (int(p[0] * 1e4), int(p[1] * 1e4))
+    k = (round(p[0] * 1e4), round(p[1] * 1e4))
     i = m["cache"].get(k)
     if i is None:
-        i = m["idx"].get(m["h3"].latlng_to_cell(p[0], p[1], m["res"]), -1)
+        # evaluated at the grid point, not at p, so cached and uncached lookups always agree
+        i = m["idx"].get(m["h3"].latlng_to_cell(k[0] / 1e4, k[1] / 1e4, m["res"]), -1)
         if len(m["cache"]) < 200_000:
             m["cache"][k] = i
     return i

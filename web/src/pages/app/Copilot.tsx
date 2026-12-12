@@ -103,7 +103,7 @@ export function Copilot() {
     <div className="space-y-6">
       <header className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink">Copilot</h2>
+          <h2 className="text-[26px] font-normal tracking-[-0.03em] text-ink">Copilot</h2>
           <p className="text-sm text-slate">
             Test operational disruptions, inspect before/after KPIs, and compact dispatch state with TOON.
           </p>

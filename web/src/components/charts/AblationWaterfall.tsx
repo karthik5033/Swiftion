@@ -8,10 +8,10 @@ export interface AblationWaterfallProps {
   className?: string
 }
 
-const COLOR_GHOST = '#A7ADB3'
-const COLOR_TEAL = '#0F6E68'
-const COLOR_ROSE = '#B4402F'
-const COLOR_INK = '#1A1D21'
+const COLOR_GHOST = 'rgb(var(--ghost))'
+const COLOR_TEAL = 'rgb(var(--teal))'
+const COLOR_ROSE = 'rgb(var(--rose))'
+const COLOR_INK = 'rgb(var(--ink))'
 
 function formatLeverFallback(id: string): string {
   return id

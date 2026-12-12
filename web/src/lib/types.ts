@@ -241,6 +241,19 @@ export interface LiveRider {
   lon: number
   status: string
   fatigue: number
+  /** current stop: heading to a store, dropping an order, repositioning, or on a break */
+  task?: 'store' | 'drop' | 'move' | 'break' | null
+  /** orders this rider is carrying or about to pick up */
+  orders?: string[]
+  /** id of the current road leg; `route` is sent once per leg as [lat, lon] points */
+  leg?: number | null
+  route?: [number, number][]
+}
+
+export interface LiveDecision {
+  t: number
+  rider: string
+  text: string
 }
 
 export interface LiveOrder {
@@ -249,6 +262,8 @@ export interface LiveOrder {
   lon: number
   status: string
   store: string
+  /** rider the order is assigned to, if any */
+  rider?: string | null
   eta_lo: number
   eta_hi: number
 }
@@ -279,6 +294,7 @@ export interface LiveTick {
   orders: LiveOrder[]
   stores: LiveStore[]
   kpi: LiveKpi
+  events?: LiveDecision[]
 }
 
 export type ChaosKind = 'monsoon' | 'riders_off' | 'stockout' | 'match'

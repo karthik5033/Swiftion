@@ -128,11 +128,7 @@ export function Riders() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink">Riders</h2>
-            <Badge tone="neutral" className="tnum">Seed {seed}</Badge>
-            {!loading && !error ? (
-              <Badge tone="neutral" className="tnum">{riders.length} riders</Badge>
-            ) : null}
+            <h2 className="text-[26px] font-normal tracking-[-0.03em] text-ink">Riders</h2>
           </div>
           <p className="text-sm text-slate">
             Fleet status, fatigue safety caps, workload fairness, and latest dispatch decisions.
@@ -187,7 +183,7 @@ export function Riders() {
               )}
             >
               <div className="text-xs text-slate">{t.label}</div>
-              <div className="tnum mt-1 text-2xl font-semibold tracking-[-0.02em] text-ink">{t.value}</div>
+              <div className="tnum mt-1 text-[26px] font-normal tracking-[-0.03em] text-ink">{t.value}</div>
               <div className="mt-0.5 text-xs text-faint">{t.sub}</div>
             </button>
           ))}

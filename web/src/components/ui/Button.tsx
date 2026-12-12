@@ -25,7 +25,7 @@ type ButtonAsLink = BaseButtonProps &
 export type ButtonProps = ButtonAsButton | ButtonAsLink
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-ink text-white border border-ink hover:bg-ink/90',
+  primary: 'bg-ink text-paper border border-ink hover:bg-ink/90',
   secondary: 'bg-paper text-ink border border-line hover:bg-mist',
   ghost: 'bg-transparent text-slate border border-transparent hover:bg-mist hover:text-ink',
 }

@@ -39,6 +39,14 @@ export function MapLegend({ className }: MapLegendProps) {
           <span>Store</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
+          <span className="h-[3px] w-4 rounded-full bg-teal" aria-hidden="true" />
+          <span>Carrying orders</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-4 border-t-2 border-dashed border-teal/50" aria-hidden="true" />
+          <span>To store / repositioning</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
           <span
             className="h-2.5 w-2.5 rounded-full border border-amber/60 bg-amber/20"
             aria-hidden="true"

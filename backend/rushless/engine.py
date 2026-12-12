@@ -764,6 +764,45 @@ class Sim:
             r.stops = [{"kind": "move", "pos": r.home.pos}]
             r.last_decision = f"Returning to home store {r.home.name}."
 
+    # ---------- live view: riders drawn on real roads (display only, timing is unchanged) ----------
+    def _rider_frame(self, r):
+        out = {"id": r.id, "lat": r.pos[0], "lon": r.pos[1], "status": r.status,
+               "fatigue": round(min(1.0, r.work_streak / BREAK_AFTER), 2), "task": None, "orders": [], "leg": None}
+        if r.stops:
+            s0 = r.stops[0]
+            out["task"] = s0["kind"]
+            carried = s0["orders"] if s0["kind"] == "store" else [x["order"] for x in r.stops if x["kind"] == "drop"]
+            out["orders"] = [o.id for o in carried if o.status != "cancelled"]
+        if r.leg is None:
+            return out
+        lp = getattr(r, "_lp", None)
+        if lp is None or lp[0] is not r.leg:
+            a, b, _, _ = r.leg
+            self._leg_seq = getattr(self, "_leg_seq", 0) + 1
+            path = geo.road_path(a, b, self._flood_aware and self.raining())
+            lp = r._lp = (r.leg, path, self._leg_seq, False)
+        leg, path, leg_id, sent = lp
+        _, _, t0, t1 = leg
+        p = geo.along(path, (self.t - t0) / max(1e-6, t1 - t0))
+        out["lat"], out["lon"], out["leg"] = p[0], p[1], leg_id
+        if not sent:  # the polyline goes out once per leg; the client keeps it by leg id
+            out["route"] = [[round(x[0], 5), round(x[1], 5)] for x in path]
+            r._lp = (leg, path, leg_id, True)
+        return out
+
+    def _new_decisions(self):
+        """Dispatch notes that changed since the last frame, for the live feed."""
+        seen = getattr(self, "_seen_dec", None)
+        if seen is None:
+            seen = self._seen_dec = {}
+        ev = []
+        for r in self.riders:
+            if seen.get(r.id) != r.last_decision:
+                if r.id in seen or r.last_decision != "Waiting for the first order.":
+                    ev.append({"t": round(self.t * 60), "rider": r.id, "text": r.last_decision})
+                seen[r.id] = r.last_decision
+        return ev
+
     def frame(self):
         """Live-stream payload for the current tick (matches the WS contract in PROMPTS.md)."""
         from .metrics import kpi
@@ -771,10 +810,10 @@ class Sim:
         live = [o for o in self.orders if o.status not in ("delivered", "cancelled") or (o.t_done and self.t - o.t_done < 2)]
         return {
             "t": round(self.t * 60), "fleet": self.fleet,
-            "riders": [{"id": r.id, "lat": r.pos[0], "lon": r.pos[1], "status": r.status,
-                        "fatigue": round(min(1.0, r.work_streak / BREAK_AFTER), 2)} for r in self.riders],
+            "riders": [self._rider_frame(r) for r in self.riders],
             "orders": [{"id": o.id, "lat": o.pos[0], "lon": o.pos[1], "status": o.status, "store": o.store,
-                        "eta_lo": o.eta_lo, "eta_hi": o.eta_hi} for o in live],
+                        "rider": getattr(o, "rider", None), "eta_lo": o.eta_lo, "eta_hi": o.eta_hi} for o in live],
+            "events": self._new_decisions(),
             "stores": [{"id": s.id, "lat": s.pos[0], "lon": s.pos[1], "queue": len(s.queue) + len(s.picking),
                         "riders_waiting": sum(1 for r in self.riders if r.status == "at_store" and geo.km(r.pos, s.pos) < 0.05),
                         "stock_alerts": [f"SKU {x} out of stock" for x in sorted(s.out_of_stock)]} for s in self.stores.values()],

@@ -1,72 +1,104 @@
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import { Reveal, SectionEyebrow } from './SpotlightCard';
+
+const COLUMNS = [
+  {
+    title: 'Product',
+    links: [
+      { label: 'Six levers', to: '/#product' },
+      { label: 'How it works', to: '/#how-it-works' },
+      { label: 'Results', to: '/#results' },
+      { label: 'Rider safety', to: '/#safety' },
+    ],
+  },
+  {
+    title: 'Engineering',
+    links: [
+      { label: 'Architecture', to: '/architecture' },
+      { label: 'Simulation', to: '/simulation' },
+      { label: 'Docs', to: '/docs' },
+      { label: 'GitHub', to: '/github' },
+    ],
+  },
+];
 
 export function FooterCta() {
   return (
-    <>
-      <section className="border-b border-line bg-paper">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] md:py-[112px] flex flex-col md:flex-row md:items-center justify-between gap-8">
-          <div className="max-w-[560px]">
-            <h2 className="text-[32px] sm:text-[36px] lg:text-[48px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
-              Inspect a live Bengaluru shift in the control room
-            </h2>
-            <p className="mt-3 text-base leading-[1.6] text-slate">
-              Compare the baseline ghost fleet against RushLess across all 7 scenarios, trigger monsoon chaos, and verify reproducible seeds.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+    <div className="band">
+      <section className="relative overflow-hidden">
+        {/* dusk-sky backdrop with a dot-matrix haze, standing in for the reference's photo */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgb(var(--night)) 0%, rgb(46 58 52) 55%, rgb(92 116 96) 100%)',
+          }}
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-dots opacity-50 [mask-image:radial-gradient(70%_60%_at_70%_85%,#000,transparent)]"
+          aria-hidden="true"
+        />
+
+        <Reveal className="relative z-10 mx-auto max-w-[1100px] px-4 sm:px-6 py-28 md:py-36">
+          <SectionEyebrow>Control room</SectionEyebrow>
+          <h2 className="mt-4 max-w-[640px] text-[36px] sm:text-[48px] lg:text-[60px] font-normal tracking-[-0.045em] leading-[1.03]">
+            Inspect a live shift.
+            <br /> <span className="text-gradient-glow">Break it on purpose.</span>
+          </h2>
+          <p className="mt-5 max-w-[460px] text-[15px] leading-[1.65] text-fg/75">
+            Run the baseline ghost fleet beside RushLess across all 7 scenarios, trigger monsoon chaos, and check every
+            number against reproducible seeds.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               to="/login"
-              className="inline-flex min-h-[40px] items-center justify-center px-5 py-3 text-sm font-medium bg-ink text-paper hover:bg-ink/90 rounded-[6px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2"
+              className="group inline-flex items-center gap-2 rounded-lg bg-fg px-5 py-2.5 text-sm font-medium text-night hover:bg-fg/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
             >
               Open control room
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/architecture"
+              className="inline-flex items-center rounded-lg border border-white/20 px-5 py-2.5 text-sm text-fg hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
+            >
+              Explore architecture
             </Link>
           </div>
-        </div>
+        </Reveal>
       </section>
 
-      <footer className="bg-paper">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div className="space-y-1">
-            <div className="text-sm font-semibold text-ink">RushLess</div>
-            <div className="text-sm text-faint">Built for Code Red 2026</div>
+      <footer className="relative">
+        <div className="mx-auto grid max-w-[1100px] gap-10 px-4 sm:px-6 py-16 md:grid-cols-[1fr_auto_auto] md:gap-20">
+          <div>
+            <div className="text-lg font-medium tracking-[-0.02em] text-fg">RushLess</div>
+            <p className="mt-2 max-w-[260px] text-sm leading-relaxed text-haze">
+              The ops brain for 15-minute delivery in Bengaluru South.
+            </p>
           </div>
-
-          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate">
-            <a
-              href="#product"
-              className="inline-flex min-h-[40px] items-center hover:text-ink rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
-            >
-              Product
-            </a>
-            <a
-              href="#how-it-works"
-              className="inline-flex min-h-[40px] items-center hover:text-ink rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
-            >
-              How it works
-            </a>
-            <a
-              href="#safety"
-              className="inline-flex min-h-[40px] items-center hover:text-ink rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
-            >
-              Safety
-            </a>
-            <a
-              href="#copilot"
-              className="inline-flex min-h-[40px] items-center hover:text-ink rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
-            >
-              Copilot
-            </a>
-            <Link
-              to="/login"
-              className="inline-flex min-h-[40px] items-center text-teal hover:underline rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
-            >
-              Control room
-            </Link>
-          </nav>
-
-          <div className="text-sm text-faint">© 2026 RushLess</div>
+          {COLUMNS.map((c) => (
+            <nav key={c.title} aria-label={c.title}>
+              <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-haze">{c.title}</div>
+              <ul className="mt-4 space-y-2.5">
+                {c.links.map((l) => (
+                  <li key={l.label}>
+                    <Link to={l.to} className="text-sm text-fg/80 hover:text-fg transition-colors">
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+        <div className="mx-auto flex max-w-[1100px] items-center justify-between border-t border-edge px-4 sm:px-6 py-6 text-[13px] text-haze">
+          <span>© 2026 RushLess · Built for CodeRED'26</span>
+          <Link to="/login" className="text-glow hover:underline">
+            Control room
+          </Link>
         </div>
       </footer>
-    </>
+    </div>
   );
 }

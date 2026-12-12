@@ -17,7 +17,28 @@ from pydantic import BaseModel, Field
 import json
 import pathlib
 
-from rushless import copilot, decision_log, engine, geo, metrics, scenarios, vrp
+
+
+def _load_local_env():
+    """Local dev: read KEY=value lines from the repo's .env.local / .env (git-ignored).
+    Never overrides real environment variables, so production settings (e.g. on Vercel) win."""
+    import os
+    root = pathlib.Path(__file__).resolve().parent.parent
+    for name in (".env.local", ".env"):
+        f = root / name
+        if not f.is_file():
+            continue
+        for line in f.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_local_env()
+
+from rushless import copilot, decision_log, engine, geo, metrics, scenarios, vrp  # noqa: E402
 
 @asynccontextmanager
 async def _lifespan(_app):

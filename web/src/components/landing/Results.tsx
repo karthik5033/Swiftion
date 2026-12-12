@@ -6,6 +6,7 @@ import type { SimCompareResult } from '../../lib/types';
 import { useReducedMotion } from '../three/useReducedMotion';
 import { Skeleton } from '../ui/Skeleton';
 import { ResultsChart } from './ResultsChart';
+import { Reveal, SectionEyebrow, SpotlightCard } from './SpotlightCard';
 
 type ScenarioId = 'monsoon_evening' | 'stockout_store2' | 'match_night';
 
@@ -106,8 +107,8 @@ function AnimatedValue({
   format: (n: number) => string;
   reducedMotion: boolean;
 }) {
-  const motionValue = useMotionValue(value);
-  const [display, setDisplay] = useState(value);
+  const motionValue = useMotionValue(reducedMotion ? value : 0);
+  const [display, setDisplay] = useState(reducedMotion ? value : 0);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -117,7 +118,7 @@ function AnimatedValue({
     }
 
     const controls = animate(motionValue, value, {
-      duration: 0.45,
+      duration: 0.9,
       ease: [0.22, 1, 0.36, 1],
       onUpdate: (latest) => setDisplay(latest),
     });
@@ -131,20 +132,20 @@ function AnimatedValue({
 function ResultsSkeleton() {
   return (
     <div className="mt-10 space-y-8" aria-busy="true" aria-label="Loading simulation results">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {Array.from({ length: 4 }).map((_, idx) => (
-          <div key={idx} className="pt-6 border-t border-line space-y-3">
-            <Skeleton className="h-10 w-32" />
-            <Skeleton className="h-4 w-44" />
+          <div key={idx} className="rounded-2xl p-6 border border-edge bg-night-2 space-y-3">
+            <Skeleton className="h-10 w-32 bg-fg/10" />
+            <Skeleton className="h-4 w-44 bg-fg/10" />
           </div>
         ))}
       </div>
-      <div className="rounded-panel border border-line bg-mist/40 p-5 sm:p-6 space-y-4">
+      <div className="rounded-2xl border border-edge bg-night-2 p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <Skeleton className="h-4 w-48" />
-          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-4 w-48 bg-fg/10" />
+          <Skeleton className="h-4 w-28 bg-fg/10" />
         </div>
-        <Skeleton className="h-[168px] w-full" />
+        <Skeleton className="h-[168px] w-full bg-fg/10" />
       </div>
     </div>
   );
@@ -236,19 +237,20 @@ export function Results() {
   const activeResult = cache[selectedScenario];
 
   return (
-    <section className="border-b border-line bg-paper">
-      <div ref={ref} className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] md:py-[128px]">
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-          <div className="max-w-[580px]">
-            <h2 className="text-[32px] sm:text-[36px] lg:text-[48px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
-              Measured on the same seeded demand for both fleets
-            </h2>
-          </div>
+    <section className="bg-night">
+      <div ref={ref} className="max-w-[1200px] mx-auto px-4 sm:px-6 py-24 md:py-32">
+        <Reveal className="mx-auto max-w-[720px] text-center">
+          <SectionEyebrow>Benchmarks</SectionEyebrow>
+          <h2 className="mt-3 text-[32px] sm:text-[36px] lg:text-[48px] font-normal tracking-[-0.035em] leading-[1.08] text-gradient">
+            Measured on the same seeded demand
+            <br className="hidden sm:block" />{' '}
+            <span className="text-gradient-glow">for both fleets</span>
+          </h2>
 
           <div
             role="tablist"
             aria-label="Simulation scenario"
-            className="inline-flex flex-wrap items-center gap-1 self-start rounded-control border border-line bg-mist p-1"
+            className="mt-8 inline-flex flex-wrap items-center justify-center gap-1 rounded-2xl border border-edge bg-night-2 p-1 shadow-[0_1px_2px_rgb(0_0_0/0.04)]"
           >
             {SCENARIOS.map((item) => {
               const active = item.id === selectedScenario;
@@ -260,10 +262,10 @@ export function Results() {
                   aria-selected={active}
                   onClick={() => setSelectedScenario(item.id)}
                   className={clsx(
-                    'min-h-[36px] rounded-[4px] px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal',
+                    'min-h-[36px] rounded-xl px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow',
                     active
-                      ? 'bg-paper text-ink shadow-soft'
-                      : 'text-slate hover:text-ink',
+                      ? 'bg-night text-fg border border-edge'
+                      : 'text-haze hover:text-fg border border-transparent',
                   )}
                 >
                   {item.label}
@@ -271,81 +273,81 @@ export function Results() {
               );
             })}
           </div>
-        </div>
+        </Reveal>
 
         {activeResult ? (
           <>
-            <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-              <div className="pt-6 border-t border-line">
-                <div className="text-[32px] sm:text-[38px] lg:text-[44px] font-semibold tracking-[-0.03em] leading-[1.05] text-ink tabular-nums">
+            <Reveal delay={0.08} className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <SpotlightCard className="p-6">
+                <div className="text-[32px] sm:text-[38px] lg:text-[44px] font-normal tracking-[-0.03em] leading-[1.05] text-fg tabular-nums">
                   <AnimatedValue
                     value={activeResult.avgPct}
                     format={formatSignedPct}
                     reducedMotion={reducedMotion}
                   />
                 </div>
-                <div className="mt-2.5 text-sm sm:text-base text-slate">
+                <div className="mt-2.5 text-sm sm:text-base text-haze">
                   average delivery time
                 </div>
-              </div>
+              </SpotlightCard>
 
-              <div className="pt-6 border-t border-line">
-                <div className="text-[32px] sm:text-[38px] lg:text-[44px] font-semibold tracking-[-0.03em] leading-[1.05] text-teal tabular-nums">
+              <SpotlightCard className="p-6">
+                <div className="text-[32px] sm:text-[38px] lg:text-[44px] font-normal tracking-[-0.03em] leading-[1.05] text-glow tabular-nums">
                   <AnimatedValue
                     value={activeResult.onTimePts}
                     format={formatSignedPts}
                     reducedMotion={reducedMotion}
                   />
                 </div>
-                <div className="mt-2.5 text-sm sm:text-base text-slate">
+                <div className="mt-2.5 text-sm sm:text-base text-haze">
                   on-time within 15 min
                 </div>
-              </div>
+              </SpotlightCard>
 
-              <div className="pt-6 border-t border-line">
-                <div className="text-[32px] sm:text-[38px] lg:text-[44px] font-semibold tracking-[-0.03em] leading-[1.05] text-ink tabular-nums">
+              <SpotlightCard className="p-6">
+                <div className="text-[32px] sm:text-[38px] lg:text-[44px] font-normal tracking-[-0.03em] leading-[1.05] text-fg tabular-nums">
                   <AnimatedValue
                     value={activeResult.costPct}
                     format={formatSignedPct}
                     reducedMotion={reducedMotion}
                   />
                 </div>
-                <div className="mt-2.5 text-sm sm:text-base text-slate">
+                <div className="mt-2.5 text-sm sm:text-base text-haze">
                   cost per order
                 </div>
-              </div>
+              </SpotlightCard>
 
-              <div className="pt-6 border-t border-line">
-                <div className="text-[28px] sm:text-[32px] xl:text-[36px] font-semibold tracking-[-0.03em] leading-[1.1] tabular-nums whitespace-nowrap">
-                  <span className="text-slate">
+              <SpotlightCard className="p-6">
+                <div className="text-[28px] sm:text-[32px] xl:text-[34px] font-normal tracking-[-0.03em] leading-[1.1] tabular-nums whitespace-nowrap">
+                  <span className="text-haze">
                     <AnimatedValue
                       value={activeResult.baselineAvgMin}
                       format={formatOneDecimal}
                       reducedMotion={reducedMotion}
                     />
                   </span>
-                  <span className="mx-1.5 font-normal text-faint" aria-hidden="true">
+                  <span className="mx-1.5 font-normal text-haze/60" aria-hidden="true">
                     →
                   </span>
-                  <span className="text-teal">
+                  <span className="text-glow">
                     <AnimatedValue
                       value={activeResult.rushlessAvgMin}
                       format={formatOneDecimal}
                       reducedMotion={reducedMotion}
                     />
                   </span>
-                  <span className="ml-1.5 text-sm sm:text-base font-medium text-slate">
+                  <span className="ml-1.5 text-sm sm:text-base font-normal text-haze">
                     min
                   </span>
                 </div>
-                <div className="mt-2.5 text-sm sm:text-base text-slate">
+                <div className="mt-2.5 text-sm sm:text-base text-haze">
                   baseline to RushLess average
                 </div>
-              </div>
-            </div>
+              </SpotlightCard>
+            </Reveal>
 
             <ResultsChart
-              className="mt-8"
+              className="mt-6"
               baselineAvg={activeResult.baselineAvgMin}
               rushlessAvg={activeResult.rushlessAvgMin}
               baselineP90={activeResult.baselineP90Min}
@@ -353,7 +355,7 @@ export function Results() {
               reducedMotion={reducedMotion}
             />
 
-            <p className="mt-6 text-sm text-faint max-w-[660px]">
+            <p className="mt-6 text-sm text-haze/80 max-w-[660px]">
               {activeResult.source === 'live'
                 ? 'Live from the simulator, seed 7, same demand for both fleets.'
                 : 'Sample numbers. Start the backend for live results.'}

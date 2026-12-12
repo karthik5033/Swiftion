@@ -129,7 +129,7 @@ export function CheckoutPhone({
                     </Badge>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="tnum text-2xl font-semibold tracking-tight text-ink">
+                    <span className="tnum text-[26px] font-normal tracking-[-0.03em] text-ink">
                       {etaLo}–{etaHi} min
                     </span>
                     {greenSlot ? (
@@ -269,7 +269,7 @@ export function CheckoutPhone({
                   className={clsx(
                     'flex h-4 w-4 shrink-0 items-center justify-center rounded border',
                     greenSlot
-                      ? 'border-teal bg-teal text-white'
+                      ? 'border-teal bg-teal text-paper'
                       : 'border-faint bg-paper text-transparent',
                   )}
                 >

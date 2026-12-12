@@ -3,10 +3,11 @@ import clsx from 'clsx'
 export interface LogoProps {
   showWordmark?: boolean
   size?: 'sm' | 'md'
+  dark?: boolean
   className?: string
 }
 
-export function Logo({ showWordmark = true, size = 'md', className }: LogoProps) {
+export function Logo({ showWordmark = true, size = 'md', dark = false, className }: LogoProps) {
   const iconSize = size === 'sm' ? 22 : 26
 
   return (
@@ -21,13 +22,15 @@ export function Logo({ showWordmark = true, size = 'md', className }: LogoProps)
       >
         <polygon
           points="11,2.5 18.5,6.8 18.5,15.4 11,19.7 3.5,15.4 3.5,6.8"
-          stroke="#1A1D21"
+          stroke={dark ? undefined : '#1A1D21'}
+          style={dark ? { stroke: 'rgb(var(--fg))' } : undefined}
           strokeWidth="1.75"
           strokeLinejoin="round"
         />
         <polygon
           points="17,8.3 24.5,12.6 24.5,21.2 17,25.5 9.5,21.2 9.5,12.6"
-          stroke="#0F6E68"
+          stroke={dark ? undefined : '#0F6E68'}
+          style={dark ? { stroke: 'rgb(var(--glow))' } : undefined}
           strokeWidth="1.75"
           strokeLinejoin="round"
         />
@@ -35,7 +38,8 @@ export function Logo({ showWordmark = true, size = 'md', className }: LogoProps)
       {showWordmark ? (
         <span
           className={clsx(
-            'font-semibold tracking-tight text-ink',
+            'font-semibold tracking-tight',
+            dark ? 'text-fg' : 'text-ink',
             size === 'sm' ? 'text-base' : 'text-lg',
           )}
         >

@@ -143,26 +143,26 @@ export function FleetHistogram({
             barCategoryGap="18%"
             margin={{ top: 6, right: 12, left: -12, bottom: 2 }}
           >
-            <CartesianGrid stroke="#E3E5E1" strokeDasharray="3 3" vertical={false} />
+            <CartesianGrid stroke="rgb(var(--line))" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fill: '#5B626B', fontSize: 12 }}
-              axisLine={{ stroke: '#E3E5E1' }}
+              tick={{ fill: 'rgb(var(--slate))', fontSize: 12 }}
+              axisLine={{ stroke: 'rgb(var(--line))' }}
               tickLine={false}
               interval="preserveStartEnd"
             />
             <YAxis
-              tick={{ fill: '#5B626B', fontSize: 12 }}
+              tick={{ fill: 'rgb(var(--slate))', fontSize: 12 }}
               axisLine={false}
               tickLine={false}
               width={44}
               allowDecimals={false}
             />
-            <Tooltip content={<HistogramTooltip />} cursor={{ fill: '#F5F6F4' }} />
+            <Tooltip content={<HistogramTooltip />} cursor={{ fill: 'rgb(var(--mist))' }} />
             <Bar
               dataKey="baseline"
               name="Baseline"
-              fill="#A7ADB3"
+              fill="rgb(var(--ghost))"
               fillOpacity={0.45}
               radius={[3, 3, 0, 0]}
               maxBarSize={28}
@@ -170,7 +170,7 @@ export function FleetHistogram({
             <Bar
               dataKey="rushless"
               name="RushLess"
-              fill="#0F6E68"
+              fill="rgb(var(--teal))"
               fillOpacity={0.78}
               radius={[3, 3, 0, 0]}
               maxBarSize={28}

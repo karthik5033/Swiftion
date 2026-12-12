@@ -41,7 +41,7 @@ function SystemCard() {
   return (
     <Card className="max-w-3xl">
       <div className="space-y-1">
-        <h3 className="text-base font-semibold text-ink">Under the hood</h3>
+        <h3 className="text-base font-medium tracking-[-0.01em] text-ink">Under the hood</h3>
         <p className="text-sm text-slate">What this workspace is running, read live from the backend.</p>
       </div>
       <dl className="mt-4 divide-y divide-line text-sm">
@@ -292,7 +292,7 @@ export function Settings() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink">Settings</h2>
+        <h2 className="text-[26px] font-normal tracking-[-0.03em] text-ink">Settings</h2>
         <p className="text-sm text-slate">
           Manage your active operator session and workspace preferences.
         </p>
@@ -302,7 +302,7 @@ export function Settings() {
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
-              <h3 className="text-base font-semibold text-ink">
+              <h3 className="text-base font-medium tracking-[-0.01em] text-ink">
                 {user?.name ?? 'Demo operator'}
               </h3>
               {user?.role ? <Badge tone="teal">{user.role}</Badge> : null}
@@ -322,7 +322,7 @@ export function Settings() {
       <Card className="max-w-xl">
         <form onSubmit={handleSavePreferences} className="space-y-5" noValidate>
           <div className="space-y-1">
-            <h3 className="text-base font-semibold text-ink">Workspace preferences</h3>
+            <h3 className="text-base font-medium tracking-[-0.01em] text-ink">Workspace preferences</h3>
             <p className="text-sm text-slate">
               Default scenario, seed, and playback speed persist locally across sessions.
             </p>

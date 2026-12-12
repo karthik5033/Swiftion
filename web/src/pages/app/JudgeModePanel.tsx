@@ -95,7 +95,7 @@ export function JudgeModePanel({ scenarioId, scenarioName }: JudgeModePanelProps
     <Card className="space-y-5">
       <div className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h3 className="text-lg font-semibold text-ink">Judge mode</h3>
+          <h3 className="text-lg font-normal tracking-[-0.02em] text-ink">Judge mode</h3>
           <p className="text-sm text-slate">
             Benchmark <span className="font-medium text-ink">{scenarioName}</span> across
             identical baseline and RushLess order streams.

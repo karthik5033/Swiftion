@@ -116,7 +116,7 @@ export function Checkout() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink">
+        <h2 className="text-[26px] font-normal tracking-[-0.03em] text-ink">
           Checkout demo
         </h2>
         <p className="text-sm text-slate">
@@ -156,7 +156,7 @@ export function Checkout() {
         <aside className="space-y-4">
           <Card className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-ink">Quote explanation</h3>
+              <h3 className="text-base font-medium tracking-[-0.01em] text-ink">Quote explanation</h3>
               <Badge tone={gateMeet ? 'teal' : 'neutral'}>
                 {gateMeet ? 'Gate-Meet on' : 'Gate-Meet off'}
               </Badge>

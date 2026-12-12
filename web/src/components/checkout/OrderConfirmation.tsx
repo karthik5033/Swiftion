@@ -74,7 +74,7 @@ export function OrderConfirmation({
                   className={clsx(
                     'relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
                     done
-                      ? 'border-teal bg-teal text-white'
+                      ? 'border-teal bg-teal text-paper'
                       : current
                         ? 'border-teal bg-teal-soft text-teal'
                         : 'border-line bg-paper text-faint',

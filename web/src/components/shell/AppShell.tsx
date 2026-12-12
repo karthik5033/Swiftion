@@ -21,6 +21,7 @@ import { useAuth } from '../../lib/auth'
 import { useSim } from '../../lib/sim-context'
 import type { ScenarioItem } from '../../lib/types'
 import { Input, Logo, Select, useToast } from '../ui'
+import { ThemeToggle } from '../landing/ThemeToggle'
 
 interface NavItem {
   to: string
@@ -348,7 +349,7 @@ export function AppShell() {
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Primary navigation">
         {NAV_GROUPS.map((group) => (
           <div key={group.label} className="space-y-1">
-            <p className="px-3 pb-0.5 text-xs font-medium text-faint">{group.label}</p>
+            <p className="px-3 pb-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-faint">{group.label}</p>
             <div className="space-y-1">{group.items.map(renderNavLink)}</div>
           </div>
         ))}
@@ -416,16 +417,6 @@ export function AppShell() {
             >
               <Logo size="sm" />
             </NavLink>
-            <span
-              title={`Scenario: ${activeScenarioName}, seed ${seed}`}
-              className="tnum inline-flex min-w-0 max-w-full items-center gap-1.5 truncate rounded-full border border-line bg-mist px-2.5 py-1 text-xs font-medium leading-none text-slate"
-            >
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-teal" aria-hidden="true" />
-              <span className="truncate">
-                <span className="hidden sm:inline">Scenario: </span>
-                {activeScenarioName}, seed {seed}
-              </span>
-            </span>
           </div>
 
           <div className="order-3 flex w-full items-center gap-2.5 sm:order-2 sm:w-auto sm:gap-3">
@@ -462,7 +453,8 @@ export function AppShell() {
             </div>
           </div>
 
-          <div className="relative order-2 shrink-0 sm:order-3" ref={menuRef}>
+          <div className="relative order-2 flex shrink-0 items-center gap-2 sm:order-3" ref={menuRef}>
+            <ThemeToggle className="shrink-0" />
             <button
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
@@ -477,7 +469,7 @@ export function AppShell() {
             {menuOpen ? (
               <div
                 role="menu"
-                className="absolute right-0 mt-2 w-48 rounded-panel border border-line bg-paper p-1.5 shadow-soft"
+                className="absolute right-0 top-full z-30 mt-2 w-48 rounded-panel border border-line bg-paper p-1.5 shadow-soft"
               >
                 {user ? (
                   <div className="border-b border-line px-2.5 py-2">

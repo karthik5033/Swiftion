@@ -8,3 +8,8 @@ prompts/logs/
 scratch_agy_test.txt
 .env
 backend/cache/
+
+# local secrets (e.g. GEMINI_API_KEY)
+.env.*
+!.env.example
+.vercel

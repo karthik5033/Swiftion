@@ -64,9 +64,9 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': 'http://localhost:8000',
+      '/api': process.env.API_TARGET ?? 'http://localhost:8000',
       '/ws': {
-        target: 'ws://localhost:8000',
+        target: (process.env.API_TARGET ?? 'http://localhost:8000').replace(/^http/, 'ws'),
         ws: true,
       },
     },

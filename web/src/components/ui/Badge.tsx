@@ -9,22 +9,29 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const toneClasses: Record<BadgeTone, string> = {
-  neutral: 'bg-mist text-slate border-line',
-  teal: 'bg-teal-soft text-teal border-teal/20',
-  amber: 'bg-amber/10 text-amber border-amber/20',
-  rose: 'bg-rose/10 text-rose border-rose/20',
+  neutral: 'text-slate',
+  teal: 'text-teal',
+  amber: 'text-amber',
+  rose: 'text-rose',
+}
+const dotClasses: Record<BadgeTone, string> = {
+  neutral: 'bg-faint',
+  teal: 'bg-teal',
+  amber: 'bg-amber',
+  rose: 'bg-rose',
 }
 
 export function Badge({ tone = 'neutral', className, children, ...rest }: BadgeProps) {
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium leading-5',
+        'inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium leading-5',
         toneClasses[tone],
         className,
       )}
       {...rest}
     >
+      <span className={clsx('h-1.5 w-1.5 shrink-0 rounded-full', dotClasses[tone])} aria-hidden="true" />
       {children}
     </span>
   )

@@ -5,6 +5,64 @@
 @tailwind utilities;
 
 @layer base {
+  :root,
+  [data-theme='light'] {
+    /* Coframe-style warm paper with a sage accent; dark bands use .band */
+    --night: 247 246 242;
+    --night-2: 255 255 255;
+    --night-3: 239 237 231;
+    --fg: 29 30 32;
+    --haze: 104 107 112;
+    --glow: 92 116 64;
+    --glow-2: 122 145 92;
+    --edge: rgba(29, 30, 32, 0.09);
+    --grid-line: rgba(29, 30, 32, 0.05);
+    --glass: rgba(247, 246, 242, 0.72);
+    /* app palette (control room, analytics, checkout) */
+    --paper: 255 255 255;
+    --mist: 247 246 242;
+    --line: 231 229 223;
+    --ink: 29 30 32;
+    --slate: 104 107 112;
+    --faint: 141 144 148;
+    --teal: 92 116 64;
+    --teal-soft: 236 240 228;
+    --amber: 176 116 30;
+    --rose: 176 66 48;
+    --ghost: 180 180 174;
+  }
+
+  [data-theme='dark'],
+  .band,
+  .on-dark {
+    --night: 21 22 24;
+    --night-2: 30 31 34;
+    --night-3: 40 41 45;
+    --fg: 240 239 235;
+    --haze: 150 152 157;
+    --glow: 169 192 138;
+    --glow-2: 196 214 170;
+    --edge: rgba(255, 255, 255, 0.09);
+    --grid-line: rgba(255, 255, 255, 0.05);
+    --glass: rgba(21, 22, 24, 0.66);
+    --paper: 30 31 34;
+    --mist: 21 22 24;
+    --line: 50 51 55;
+    --ink: 240 239 235;
+    --slate: 150 152 157;
+    --faint: 115 118 123;
+    --teal: 169 192 138;
+    --teal-soft: 42 49 35;
+    --amber: 222 164 80;
+    --rose: 228 118 100;
+    --ghost: 104 107 112;
+  }
+
+  [data-theme='dark'] .band {
+    --night: 13 14 15;
+    --night-2: 24 25 27;
+  }
+
   html,
   body {
     @apply bg-paper text-ink font-sans antialiased;
@@ -12,7 +70,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #0F6E68;
+    outline: 2px solid rgb(var(--glow));
     outline-offset: 2px;
   }
 }
@@ -20,6 +78,42 @@
 @layer utilities {
   .tnum {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Coframe headlines are flat: ink first line, sage second line */
+  .text-gradient {
+    color: rgb(var(--fg));
+  }
+
+  .text-gradient-glow {
+    color: rgb(var(--glow));
+  }
+
+  .band {
+    background-color: rgb(var(--night));
+    color: rgb(var(--fg));
+  }
+
+  /* dot-matrix texture used on dark bands and product backdrops */
+  .bg-dots {
+    background-image: radial-gradient(rgb(var(--fg) / 0.22) 1px, transparent 1.2px);
+    background-size: 7px 7px;
+  }
+
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 30%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 30%, transparent 100%);
+  }
+
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--edge);
   }
 }
 
@@ -33,3 +127,33 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* moving packets of glowing dots along the pipeline paths */
+.pipe-flow {
+  animation: pipe-flow 2.8s linear infinite;
+}
+
+@keyframes pipe-flow {
+  to {
+    stroke-dashoffset: -161.4;
+  }
+}
+
+/* walkthrough captions: each new beat eases in */
+.story-beat { animation: story-beat 420ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes story-beat { from { opacity: 0; transform: translateY(6px); } }
+
+/* monsoon: slanted rain streaks over the map, moved with transform only */
+.story-rain { overflow: hidden; background: linear-gradient(180deg, rgb(60 80 110 / 0.16), rgb(60 80 110 / 0.06)); }
+.story-rain::before {
+  content: ''; position: absolute; left: -20%; right: -20%; top: -240px; bottom: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='120'%3E%3Cg stroke='rgb(120,150,190)' stroke-opacity='.45' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M8 6v22M40 52v18M24 88v24M56 20v14'/%3E%3C/g%3E%3C/svg%3E");
+  transform: rotate(12deg);
+  animation: story-rain 0.55s linear infinite;
+}
+@keyframes story-rain { from { transform: rotate(12deg) translateY(0); } to { transform: rotate(12deg) translateY(120px); } }
+@media (prefers-reduced-motion: reduce) {
+  .story-beat { animation-name: story-fade; }
+  .story-rain::before { animation: none; }
+}
+@keyframes story-fade { from { opacity: 0; } }

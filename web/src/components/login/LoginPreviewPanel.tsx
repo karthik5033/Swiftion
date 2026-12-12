@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { api } from '../../lib/api'
+import { useTheme } from '../../lib/theme'
 import type { SimCompareResult } from '../../lib/types'
 import type { CityStage } from '../three/CityScene'
 import { SceneSkeleton } from '../three/SceneSkeleton'
@@ -60,6 +61,8 @@ function formatSigned(value: number, decimals = 1): string {
 
 /** Desktop right-hand preview panel with cycling 3D city diorama and live benchmark stats. */
 export function LoginPreviewPanel() {
+  const [theme] = useTheme()
+  const isDark = theme === 'dark'
   const isDesktop = useIsDesktop()
   const reducedMotion = useReducedMotion()
   const [stageIndex, setStageIndex] = useState(0)
@@ -108,7 +111,7 @@ export function LoginPreviewPanel() {
         label: 'Avg delivery time',
         value: `${sk.avg_min.toFixed(1)} min`,
         detail: `vs ${bk.avg_min.toFixed(1)} min baseline`,
-        toneClass: 'text-ink',
+        toneClass: 'text-fg',
       },
       {
         label: 'On-time delta',
@@ -116,10 +119,10 @@ export function LoginPreviewPanel() {
         detail: `${sk.on_time_pct.toFixed(1)}% vs ${bk.on_time_pct.toFixed(1)}%`,
         toneClass:
           delta.on_time_pts > 0
-            ? 'text-teal'
+            ? 'text-glow'
             : delta.on_time_pts < 0
               ? 'text-rose'
-              : 'text-ink',
+              : 'text-fg',
       },
       {
         label: 'Cost per order',
@@ -127,10 +130,10 @@ export function LoginPreviewPanel() {
         detail: `₹${sk.cost_per_order.toFixed(1)} vs ₹${bk.cost_per_order.toFixed(1)}`,
         toneClass:
           delta.cost_pct < 0
-            ? 'text-teal'
+            ? 'text-glow'
             : delta.cost_pct > 0
               ? 'text-rose'
-              : 'text-ink',
+              : 'text-fg',
       },
     ]
   }, [compare])
@@ -138,21 +141,31 @@ export function LoginPreviewPanel() {
   const activeStage = STAGE_ITEMS[stageIndex] ?? STAGE_ITEMS[0]
 
   return (
-    <aside className="hidden flex-col justify-between border-l border-line bg-mist p-12 lg:flex xl:p-16">
-      <div className="flex flex-1 flex-col justify-center">
+    <aside className="relative hidden overflow-hidden flex-col justify-between border-l border-edge bg-night-2 p-12 lg:flex xl:p-16">
+      <div className="pointer-events-none absolute inset-0 bg-grid" aria-hidden="true" />
+      <div
+        className="pointer-events-none absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 h-[420px] w-[420px] rounded-full blur-3xl"
+        style={{
+          background:
+            'radial-gradient(circle, rgb(var(--glow) / 0.16) 0%, rgb(var(--glow) / 0.05) 45%, transparent 72%)',
+        }}
+        aria-hidden="true"
+      />
+
+      <div className="relative z-10 flex flex-1 flex-col justify-center">
         <div className="w-full">
-          <div className="h-[360px] w-full overflow-hidden rounded-hero border border-line bg-paper xl:h-[430px]">
+          <div className="h-[360px] w-full overflow-hidden rounded-2xl border border-edge bg-night/80 xl:h-[430px]">
             {isDesktop ? (
-              <Suspense fallback={<SceneSkeleton className="border-0 !bg-paper" />}>
-                <CityScene stage={activeStage.stage} />
+              <Suspense fallback={<SceneSkeleton night={isDark} className="border-0" />}>
+                <CityScene stage={activeStage.stage} night={isDark} />
               </Suspense>
             ) : null}
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
-              <span className="h-2 w-2 rounded-full bg-teal" aria-hidden="true" />
-              <p className="text-sm font-medium text-ink">{activeStage.label}</p>
+              <span className="h-2 w-2 rounded-full bg-glow shadow-[0_0_8px_rgb(var(--glow))]" aria-hidden="true" />
+              <p className="text-sm font-medium text-fg">{activeStage.label}</p>
             </div>
 
             <div className="flex items-center gap-1.5" role="group" aria-label="Simulation stage">
@@ -165,8 +178,8 @@ export function LoginPreviewPanel() {
                     onClick={() => setStageIndex(idx)}
                     aria-label={item.label}
                     aria-pressed={isActive}
-                    className={`h-1.5 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 ${
-                      isActive ? 'w-6 bg-teal' : 'w-2 bg-line hover:bg-faint'
+                    className={`h-1.5 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow ${
+                      isActive ? 'w-6 bg-glow' : 'w-2 bg-fg/15 hover:bg-fg/30'
                     }`}
                   />
                 )
@@ -178,26 +191,26 @@ export function LoginPreviewPanel() {
 
       {statsLoading ? (
         <div
-          className="grid grid-cols-3 gap-6 border-t border-line pt-6"
+          className="relative z-10 grid grid-cols-3 gap-6 border-t border-edge pt-6"
           aria-label="Loading simulation metrics"
         >
           {Array.from({ length: 3 }).map((_, idx) => (
             <div key={idx} className="space-y-2">
-              <Skeleton className="h-3.5 w-24 bg-line/70" />
-              <Skeleton className="h-7 w-20 bg-line/70" />
-              <Skeleton className="h-3 w-28 bg-line/70" />
+              <Skeleton className="h-3.5 w-24 bg-fg/10" />
+              <Skeleton className="h-7 w-20 bg-fg/10" />
+              <Skeleton className="h-3 w-28 bg-fg/10" />
             </div>
           ))}
         </div>
       ) : statItems.length > 0 ? (
-        <div className="grid grid-cols-3 gap-6 border-t border-line pt-6">
+        <div className="relative z-10 grid grid-cols-3 gap-6 border-t border-edge pt-6">
           {statItems.map((item) => (
             <div key={item.label}>
-              <p className="text-xs text-slate">{item.label}</p>
+              <p className="text-xs text-haze">{item.label}</p>
               <p className={`tnum mt-1 text-2xl font-semibold tracking-tight ${item.toneClass}`}>
                 {item.value}
               </p>
-              <p className="tnum mt-1 text-xs text-slate">{item.detail}</p>
+              <p className="tnum mt-1 text-xs text-haze">{item.detail}</p>
             </div>
           ))}
         </div>

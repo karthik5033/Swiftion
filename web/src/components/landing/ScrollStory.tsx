@@ -1,12 +1,13 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import type { CityStage } from '../three/CityScene';
+import { useTheme } from '../../lib/theme';
 import { SceneSkeleton } from '../three/SceneSkeleton';
+import { Reveal, SectionEyebrow, SpotlightCard } from './SpotlightCard';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const CityScene = lazy(() => import('../three/CityScene'));
+const CityStoryMap = lazy(() => import('./CityStoryMap'));
 
 interface StoryStage {
   stage: 1 | 2 | 3 | 4;
@@ -65,11 +66,12 @@ function useIsDesktop(): boolean {
 }
 
 export function ScrollStory() {
+  const [theme] = useTheme();
+  const isDark = theme === 'dark';
   const sectionRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const isDesktop = useIsDesktop();
   const [activeStage, setActiveStage] = useState<1 | 2 | 3 | 4>(1);
-  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -88,7 +90,6 @@ export function ScrollStory() {
           anticipatePin: 1,
           onUpdate: (self) => {
             const p = self.progress;
-            setProgress(p);
             const idx = Math.min(3, Math.floor(p * 4));
             setActiveStage((idx + 1) as 1 | 2 | 3 | 4);
           },
@@ -101,75 +102,63 @@ export function ScrollStory() {
     };
   }, [isDesktop]);
 
-  const stageProgressPct = Math.max(25, Math.round((progress > 0 ? progress : activeStage / 4) * 100));
-
   return (
     <section
       id="how-it-works"
       ref={sectionRef}
-      className="border-b border-line bg-paper"
+      className="bg-night"
     >
       <div
         ref={pinRef}
-        className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] lg:pt-[88px] lg:pb-6 lg:h-screen flex flex-col justify-center"
+        className="max-w-[1200px] mx-auto px-4 sm:px-6 py-24 md:py-32 lg:pt-[84px] lg:pb-10 lg:h-screen flex flex-col"
       >
-        <div className="mb-8 lg:mb-6 max-w-[560px]">
-          <h2 className="text-[32px] sm:text-[36px] lg:text-[clamp(32px,4.2vh,44px)] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
-            Four planning steps on every 15-second tick
+        <Reveal className="mx-auto mb-8 lg:mb-6 max-w-[720px] text-center shrink-0">
+          <SectionEyebrow>How it works</SectionEyebrow>
+          <h2 className="mt-3 text-[32px] sm:text-[36px] lg:text-[clamp(28px,4vh,40px)] font-normal tracking-[-0.035em] leading-[1.08] text-gradient">
+            Four planning steps on
+            <br className="hidden sm:block" />{' '}
+            <span className="text-gradient-glow">every 15-second tick</span>
           </h2>
-          <p className="mt-3 text-base leading-[1.6] text-slate">
+          <p className="mt-3 text-[15px] leading-[1.65] text-haze [@media(min-width:1024px)_and_(max-height:760px)]:hidden">
             {isDesktop
               ? 'Scroll through how RushLess prepares the Bengaluru South fleet before an order is ever packed.'
               : 'See how RushLess prepares the Bengaluru South fleet before an order is ever packed.'}
           </p>
-        </div>
+        </Reveal>
 
         {isDesktop ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            <div className="lg:col-span-5 relative pl-6">
-              {/* Thin vertical progress rail */}
-              <div
-                className="absolute left-0 top-1 bottom-1 w-[2px] bg-line rounded-full overflow-hidden"
-                aria-hidden="true"
-              >
-                <div
-                  className="w-full bg-teal transition-all duration-200"
-                  style={{ height: `${stageProgressPct}%` }}
-                />
-              </div>
-
-              <div className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch lg:flex-1 lg:min-h-0">
+            <div className="lg:col-span-5 lg:min-h-0 lg:overflow-y-auto flex flex-col justify-center">
+              <div className="divide-y divide-edge/60 border-l-2 border-edge">
                 {STAGES.map((item) => {
                   const isActive = activeStage === item.stage;
                   return (
                     <button
                       key={item.stage}
                       type="button"
-                      onClick={() => {
-                        setActiveStage(item.stage);
-                        setProgress(item.stage / 4);
+                      onClick={() => setActiveStage(item.stage)}
+                      style={{
+                        borderLeftColor: isActive ? 'rgb(var(--glow))' : 'transparent',
                       }}
-                      className={`w-full min-h-[40px] text-left p-4 rounded-[12px] border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal ${
-                        isActive
-                          ? 'border-teal bg-teal-soft/45'
-                          : 'border-transparent hover:border-line hover:bg-mist/60'
-                      }`}
+                      className="-ml-[2px] w-full min-h-[40px] border-l-2 pl-5 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
                     >
                       <div className="flex items-baseline gap-3">
-                        <span
-                          className={`text-sm font-medium tabular-nums ${
-                            isActive ? 'text-teal' : 'text-faint'
-                          }`}
-                        >
+                        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-haze tabular-nums">
                           0{item.stage}
                         </span>
-                        <span className="text-lg font-semibold tracking-[-0.02em] text-ink">
+                        <span
+                          className={`text-lg tracking-[-0.02em] ${
+                            isActive ? 'font-medium text-fg' : 'font-normal text-haze'
+                          }`}
+                        >
                           {item.title}
                         </span>
                       </div>
-                      <p className="mt-1.5 text-sm font-medium text-ink">{item.summary}</p>
                       {isActive && (
-                        <p className="mt-1.5 text-sm leading-[1.55] text-slate">{item.detail}</p>
+                        <div className="mt-2 space-y-1.5">
+                          <p className="text-sm font-medium text-fg/90">{item.summary}</p>
+                          <p className="text-sm leading-[1.6] text-haze">{item.detail}</p>
+                        </div>
                       )}
                     </button>
                   );
@@ -177,13 +166,22 @@ export function ScrollStory() {
               </div>
             </div>
 
-            <div className="lg:col-span-7">
-              <div className="h-[320px] sm:h-[400px] lg:h-[clamp(320px,calc(100vh-300px),520px)] rounded-[20px] border border-line bg-mist/60 overflow-hidden relative">
-                <Suspense fallback={<SceneSkeleton />}>
-                  <CityScene stage={activeStage as CityStage} />
-                </Suspense>
-                <div className="absolute left-4 bottom-4 px-3 py-1.5 rounded-[6px] bg-paper/90 border border-line text-xs text-slate tabular-nums">
-                  Stage {activeStage} of 4 — {STAGES[activeStage - 1].title}
+            <div className="lg:col-span-7 flex flex-col lg:min-h-0">
+              <div className="h-[340px] sm:h-[420px] lg:h-full lg:min-h-0 rounded-2xl border border-edge bg-night-2 shadow-[0_1px_2px_rgb(0_0_0/0.04)] overflow-hidden flex flex-col">
+                <div className="h-9 px-4 border-b border-edge bg-night-2 flex items-center justify-between gap-4 shrink-0">
+                  <div className="flex items-center gap-1.5" aria-hidden="true">
+                    <span className="w-2 h-2 rounded-full bg-fg/15" />
+                    <span className="w-2 h-2 rounded-full bg-fg/15" />
+                    <span className="w-2 h-2 rounded-full bg-fg/15" />
+                  </div>
+                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-haze tabular-nums">
+                    Stage {activeStage} of 4 — {STAGES[activeStage - 1].title}
+                  </span>
+                </div>
+                <div className="relative flex-1 min-h-0 bg-[linear-gradient(180deg,rgb(var(--night-3)),rgb(var(--night)))]">
+                  <Suspense fallback={<SceneSkeleton night={isDark} className="border-0" />}>
+                    <CityStoryMap stage={activeStage} night={isDark} />
+                  </Suspense>
                 </div>
               </div>
             </div>
@@ -192,25 +190,34 @@ export function ScrollStory() {
           <div className="space-y-8">
             {STAGES.map((item) => (
               <article key={item.stage} className="space-y-4">
-                <div className="rounded-[12px] border border-line bg-paper p-5">
+                <SpotlightCard className="p-5">
                   <div className="flex items-baseline gap-3">
-                    <span className="text-sm font-medium text-teal tabular-nums">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-haze tabular-nums">
                       0{item.stage}
                     </span>
-                    <h3 className="text-lg font-semibold tracking-[-0.02em] text-ink">
+                    <h3 className="text-lg font-normal tracking-[-0.02em] text-fg">
                       {item.title}
                     </h3>
                   </div>
-                  <p className="mt-1.5 text-sm font-medium text-ink">{item.summary}</p>
-                  <p className="mt-1.5 text-sm leading-[1.55] text-slate">{item.detail}</p>
-                </div>
+                  <p className="mt-1.5 text-sm font-medium text-fg/90">{item.summary}</p>
+                  <p className="mt-1.5 text-sm leading-[1.55] text-haze">{item.detail}</p>
+                </SpotlightCard>
 
-                <div className="h-[260px] sm:h-[340px] rounded-[20px] border border-line bg-mist/60 overflow-hidden relative pointer-events-none select-none">
-                  <Suspense fallback={<SceneSkeleton />}>
-                    <CityScene stage={item.stage as CityStage} />
-                  </Suspense>
-                  <div className="absolute left-4 bottom-4 px-3 py-1.5 rounded-[6px] bg-paper/90 border border-line text-xs text-slate tabular-nums">
-                    Stage {item.stage} of 4 — {item.title}
+                <div className="h-[380px] sm:h-[480px] rounded-2xl border border-edge bg-night-2 shadow-[0_1px_2px_rgb(0_0_0/0.04)] overflow-hidden flex flex-col pointer-events-none select-none">
+                  <div className="h-9 px-4 border-b border-edge bg-night-2 flex items-center justify-between gap-4 shrink-0">
+                    <div className="flex items-center gap-1.5" aria-hidden="true">
+                      <span className="w-2 h-2 rounded-full bg-fg/15" />
+                      <span className="w-2 h-2 rounded-full bg-fg/15" />
+                      <span className="w-2 h-2 rounded-full bg-fg/15" />
+                    </div>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-haze tabular-nums">
+                      Stage {item.stage} of 4 — {item.title}
+                    </span>
+                  </div>
+                  <div className="relative flex-1 min-h-0 bg-[linear-gradient(180deg,rgb(var(--night-3)),rgb(var(--night)))]">
+                    <Suspense fallback={<SceneSkeleton night={isDark} className="border-0" />}>
+                      <CityStoryMap stage={item.stage} night={isDark} />
+                    </Suspense>
                   </div>
                 </div>
               </article>

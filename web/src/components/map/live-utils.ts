@@ -13,8 +13,8 @@ export const SCENARIO_WINDOW_MINUTES = 225 // 17:30 to 21:15
 export const SCENARIO_WINDOW_SECONDS = SCENARIO_WINDOW_MINUTES * 60
 const STORE_MATCH_DEG_SQ = 0.0008 * 0.0008
 
-export const TEAL_RGB: readonly [number, number, number] = [15, 110, 104]
-export const GHOST_RGB: readonly [number, number, number] = [167, 173, 179]
+export const TEAL_RGB: readonly [number, number, number] = [92, 116, 64]
+export const GHOST_RGB: readonly [number, number, number] = [176, 176, 170]
 
 export const MAP_STYLE =
   'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
@@ -52,33 +52,42 @@ export interface RiderTrail {
   path: [number, number][]
 }
 
-export interface DeliveryLink {
+export interface RiderRoute {
   id: string
-  from: [number, number]
-  to: [number, number]
+  task: 'store' | 'drop' | 'move'
+  /** [lon, lat] points from the rider's current position to the end of the leg */
+  path: [number, number][]
 }
+
+/** Road polylines per rider, keyed by rider id; the server sends each leg's polyline once. */
+export type RouteCache = Map<string, { leg: number; path: [number, number][] }>
 
 export type RiderPositionHistory = Record<string, [number, number][]>
 export type RiderLastStoreMap = Record<string, string>
 
 export const RGBA = {
-  ink: [26, 29, 33, 255] as Color,
+  ink: [29, 30, 32, 255] as Color,
   white: [255, 255, 255, 255] as Color,
   whiteSoft: [255, 255, 255, 235] as Color,
   line: [227, 229, 225, 255] as Color,
   slate: [91, 98, 107, 255] as Color,
   faint: [141, 147, 154, 220] as Color,
-  teal: [15, 110, 104, 255] as Color,
-  tealIdle: [15, 110, 104, 130] as Color,
+  teal: [92, 116, 64, 255] as Color,
+  tealIdle: [92, 116, 64, 130] as Color,
   tealSoft: [227, 241, 239, 255] as Color,
-  deliveringLine: [15, 110, 104, 150] as Color,
+  deliveringLine: [92, 116, 64, 150] as Color,
+  // road routes still ahead of each rider, by job
+  routeDrop: [92, 116, 64, 235] as Color,
+  routeStore: [92, 116, 64, 120] as Color,
+  routeMove: [120, 128, 136, 150] as Color,
+  routeGhost: [150, 150, 144, 110] as Color,
   amberFill: [183, 121, 31, 38] as Color, // 15% opacity
   amberStroke: [183, 121, 31, 110] as Color,
   amberBadgeBg: [253, 244, 230, 245] as Color,
   amberBadgeBorder: [183, 121, 31, 220] as Color,
   amberBadgeText: [146, 91, 14, 255] as Color,
-  ghostFill: [167, 173, 179, 115] as Color, // #A7ADB3 at 45% opacity
-  offline: [167, 173, 179, 130] as Color,
+  ghostFill: [176, 176, 170, 115] as Color, // #A7ADB3 at 45% opacity
+  offline: [176, 176, 170, 130] as Color,
   breakAmber: [183, 121, 31, 210] as Color,
 }
 
@@ -273,46 +282,36 @@ export function updateRiderLastStores(
   return next
 }
 
-/** Match delivering riders to out orders from the same observed store; skip if not derivable. */
-export function buildDeliveryLinks(
-  riders: LiveRider[],
-  orders: LiveOrder[],
-  lastStoreByRider: RiderLastStoreMap,
-): DeliveryLink[] {
-  const outOrders = orders.filter((o) => o.status === 'out' && Boolean(o.store))
-  if (outOrders.length === 0) return []
+/** Remember each rider's road polyline for the leg it is on. */
+export function updateRouteCache(cache: RouteCache, riders: LiveRider[]) {
+  for (const r of riders) {
+    if (r.leg == null) {
+      cache.delete(r.id)
+    } else if (r.route) {
+      cache.set(r.id, { leg: r.leg, path: r.route.map(([lat, lon]) => [lon, lat] as [number, number]) })
+    }
+  }
+}
 
-  const usedOrderIds = new Set<string>()
-  const links: DeliveryLink[] = []
-
-  for (const rider of riders) {
-    if (rider.status !== 'delivering') continue
-    const storeId = lastStoreByRider[rider.id]
-    if (!storeId) continue
-
-    const storeOrders = outOrders.filter((o) => o.store === storeId)
-    if (storeOrders.length === 0) continue
-
-    const unused = storeOrders.filter((o) => !usedOrderIds.has(o.id))
-    const pool = unused.length > 0 ? unused : storeOrders
-
-    let nearest = pool[0]
-    let nearestDist = distSq(rider.lat, rider.lon, nearest.lat, nearest.lon)
-    for (let i = 1; i < pool.length; i += 1) {
-      const d = distSq(rider.lat, rider.lon, pool[i].lat, pool[i].lon)
-      if (d < nearestDist) {
-        nearestDist = d
-        nearest = pool[i]
+/** The part of each rider's road route still ahead of them. */
+export function remainingRoutes(riders: LiveRider[], cache: RouteCache): RiderRoute[] {
+  const out: RiderRoute[] = []
+  for (const r of riders) {
+    if (r.task !== 'store' && r.task !== 'drop' && r.task !== 'move') continue
+    const c = cache.get(r.id)
+    if (!c || c.leg !== r.leg || c.path.length < 2) continue
+    let best = 0
+    let bestD = Infinity
+    for (let i = 0; i < c.path.length; i += 1) {
+      const d = distSq(r.lat, r.lon, c.path[i][1], c.path[i][0])
+      if (d < bestD) {
+        bestD = d
+        best = i
       }
     }
-
-    usedOrderIds.add(nearest.id)
-    links.push({
-      id: `${rider.id}-${nearest.id}`,
-      from: [rider.lon, rider.lat],
-      to: [nearest.lon, nearest.lat],
-    })
+    const ahead = c.path.slice(best + 1)
+    if (ahead.length === 0) continue
+    out.push({ id: r.id, task: r.task, path: [[r.lon, r.lat], ...ahead] })
   }
-
-  return links
+  return out
 }

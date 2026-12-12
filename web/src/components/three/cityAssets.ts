@@ -217,11 +217,88 @@ export function createCityTextures(): CityTextures {
   return { flowAlpha, ghostAlpha };
 }
 
-export function createRouteMaterials(textures: CityTextures): RouteMaterials {
+export function createNightWindowTexture(): THREE.CanvasTexture {
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, size, size);
+
+  // Subtle horizontal window bands and top rim accent
+  ctx.fillStyle = '#A9C08A';
+  ctx.fillRect(0, 1, size, 2);
+  for (let row = 10; row < size - 6; row += 12) {
+    for (let col = 6; col < size - 6; col += 14) {
+      if ((row + col) % 3 !== 0) {
+        ctx.fillStyle = (row + col) % 5 === 0 ? '#C4D6AA' : '#1E8A7E';
+        ctx.fillRect(col, row, 7, 2);
+      }
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function createRouteMaterials(textures: CityTextures, night = false): RouteMaterials {
+  if (night) {
+    return {
+      base: new THREE.MeshStandardMaterial({
+        color: '#A9C08A',
+        emissive: '#A9C08A',
+        emissiveIntensity: 2.2,
+        toneMapped: false,
+        alphaMap: textures.flowAlpha,
+        transparent: true,
+        opacity: 0.95,
+        roughness: 0.25,
+        depthWrite: false,
+      }),
+      loop: new THREE.MeshStandardMaterial({
+        color: '#A9C08A',
+        emissive: '#A9C08A',
+        emissiveIntensity: 2.4,
+        toneMapped: false,
+        alphaMap: textures.flowAlpha,
+        transparent: true,
+        opacity: 0,
+        roughness: 0.22,
+        depthWrite: false,
+      }),
+      monsoon: new THREE.MeshStandardMaterial({
+        color: '#C4D6AA',
+        emissive: '#A9C08A',
+        emissiveIntensity: 2.3,
+        toneMapped: false,
+        alphaMap: textures.flowAlpha,
+        transparent: true,
+        opacity: 0,
+        roughness: 0.25,
+        depthWrite: false,
+      }),
+      ghost: new THREE.MeshStandardMaterial({
+        color: '#64748B',
+        emissive: '#1E293B',
+        emissiveIntensity: 0.25,
+        alphaMap: textures.ghostAlpha,
+        transparent: true,
+        opacity: 0.32,
+        roughness: 0.7,
+        depthWrite: false,
+      }),
+    };
+  }
+
   return {
     base: new THREE.MeshStandardMaterial({
-      color: '#0F6E68',
-      emissive: '#0F6E68',
+      color: '#5C7440',
+      emissive: '#5C7440',
       emissiveIntensity: 0.4,
       alphaMap: textures.flowAlpha,
       transparent: true,
@@ -230,8 +307,8 @@ export function createRouteMaterials(textures: CityTextures): RouteMaterials {
       depthWrite: false,
     }),
     loop: new THREE.MeshStandardMaterial({
-      color: '#0F6E68',
-      emissive: '#0F6E68',
+      color: '#5C7440',
+      emissive: '#5C7440',
       emissiveIntensity: 0.45,
       alphaMap: textures.flowAlpha,
       transparent: true,
@@ -240,8 +317,8 @@ export function createRouteMaterials(textures: CityTextures): RouteMaterials {
       depthWrite: false,
     }),
     monsoon: new THREE.MeshStandardMaterial({
-      color: '#0F6E68',
-      emissive: '#0F6E68',
+      color: '#5C7440',
+      emissive: '#5C7440',
       emissiveIntensity: 0.42,
       alphaMap: textures.flowAlpha,
       transparent: true,

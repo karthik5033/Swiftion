@@ -5,6 +5,14 @@ import { ToastProvider } from './components/ui'
 import { useAuth } from './lib/auth'
 
 const Landing = lazy(() => import('./pages/Landing'))
+const Architecture = lazy(() =>
+  import('./pages/Architecture').then((m) => ({ default: m.Architecture })),
+)
+const Simulation = lazy(() =>
+  import('./pages/Simulation').then((m) => ({ default: m.Simulation })),
+)
+const Docs = lazy(() => import('./pages/Docs').then((m) => ({ default: m.Docs })))
+const GitHub = lazy(() => import('./pages/GitHub').then((m) => ({ default: m.GitHub })))
 const Login = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })))
 const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })))
 const Analytics = lazy(() =>
@@ -53,6 +61,10 @@ export default function App() {
       <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<Landing />} />
+          <Route path="/architecture" element={<Architecture />} />
+          <Route path="/simulation" element={<Simulation />} />
+          <Route path="/docs" element={<Docs />} />
+          <Route path="/github" element={<GitHub />} />
           <Route path="/login" element={<Login />} />
           <Route path="/app" element={<GuardedAppShell />}>
             <Route index element={<Overview />} />

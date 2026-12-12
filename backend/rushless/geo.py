@@ -154,3 +154,78 @@ def travel_min(a, b, speed_mult=1.0, raining=False, flood_aware=False):
 def society_of(p):
     """Apartment-society cluster id (~200 m cells): orders in one cell share a gate."""
     return (round(p[0] / 0.0018), round(p[1] / 0.0018))
+
+
+# ---------- road geometry for the live view (data/roads.npz from build_roads.py) ----------
+_R = None
+
+
+def _roads():
+    global _R
+    if _R is None:
+        try:
+            import numpy as np
+            from scipy.sparse import csr_matrix
+            z = np.load(_DATA / "roads.npz")
+            n = len(z["lat"])
+            u, v, w = z["u"], z["v"], z["km"].astype(float)
+            rows, cols = np.concatenate([u, v]), np.concatenate([v, u])
+            dry = np.concatenate([w, w])
+            wet = np.where(np.concatenate([z["flood"], z["flood"]]), dry * 4.0, dry)  # same 4x as build_matrix
+            _R = {"np": np, "lat": z["lat"], "lon": z["lon"], "coslat": math.cos(math.radians(12.92)),
+                  "A": csr_matrix((dry, (rows, cols)), shape=(n, n)),
+                  "Af": csr_matrix((wet, (rows, cols)), shape=(n, n)), "snap": {}, "paths": {}}
+        except Exception:  # no roads file or no scipy: the live view falls back to straight legs
+            _R = False
+    return _R
+
+
+def _snap(R, p):
+    k = (round(p[0], 4), round(p[1], 4))
+    i = R["snap"].get(k)
+    if i is None:
+        d2 = (R["lat"] - p[0]) ** 2 + ((R["lon"] - p[1]) * R["coslat"]) ** 2
+        i = R["snap"][k] = int(R["np"].argmin(d2))
+    return i
+
+
+def road_path(a, b, flood_aware=False):
+    """Shortest road polyline a->b as [(lat, lon), ...], starting at a and ending at b.
+    Display only: leg timing still comes from travel_min, so simulation results do not change."""
+    R = _roads()
+    if not R or km(a, b) < 0.03:
+        return [a, b]
+    from scipy.sparse.csgraph import dijkstra
+    s, t = _snap(R, a), _snap(R, b)
+    key = (s, t, flood_aware)
+    nodes = R["paths"].get(key)
+    if nodes is None:
+        limit = km(a, b) * 3.0 + 0.8
+        dist, pred = dijkstra(R["Af"] if flood_aware else R["A"], indices=s, return_predecessors=True, limit=limit)
+        if not math.isfinite(dist[t]):
+            nodes = []
+        else:
+            nodes, x = [], t
+            while x != s and x >= 0:
+                nodes.append(x)
+                x = pred[x]
+            nodes.append(s)
+            nodes.reverse()
+        if len(R["paths"]) > 20_000:
+            R["paths"].clear()
+        R["paths"][key] = nodes
+    return [a] + [(float(R["lat"][i]), float(R["lon"][i])) for i in nodes] + [b]
+
+
+def along(path, f):
+    """Point a fraction f (0..1) of the way along a polyline, by distance."""
+    if f <= 0:
+        return path[0]
+    seg = [km(p, q) for p, q in zip(path, path[1:])]
+    goal, acc = sum(seg) * min(f, 1.0), 0.0
+    for (p, q), d in zip(zip(path, path[1:]), seg):
+        if acc + d >= goal and d > 0:
+            k = (goal - acc) / d
+            return (p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k)
+        acc += d
+    return path[-1]

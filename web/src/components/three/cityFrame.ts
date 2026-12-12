@@ -43,6 +43,18 @@ const AMBER_COLOR = new THREE.Color('#B7791F');
 const BLDG_BASE = new THREE.Color('#FBFBF9');
 const BLDG_DIM = new THREE.Color('#E5E7E3');
 
+const NIGHT_STREET_A = new THREE.Color('#0B0F14');
+const NIGHT_STREET_B = new THREE.Color('#0E131B');
+const NIGHT_BLOCK_A = new THREE.Color('#101722');
+const NIGHT_BLOCK_B = new THREE.Color('#131C29');
+const NIGHT_HEX_DIM = new THREE.Color('#06080C');
+const NIGHT_LAKE_COLOR = new THREE.Color('#0D252C');
+const NIGHT_AMBER_COLOR = new THREE.Color('#D97706');
+const NIGHT_BLDG_BASE = new THREE.Color('#212C3D');
+const NIGHT_BLDG_DIM = new THREE.Color('#141B26');
+const NIGHT_INST_A = new THREE.Color('#DCE7F4');
+const NIGHT_INST_B = new THREE.Color('#F2F7FC');
+
 const MAX_TILT_RAD = THREE.MathUtils.degToRad(4);
 
 const dummy = new THREE.Object3D();
@@ -55,6 +67,7 @@ export function populateStaticBuildings(
   bldgMesh: THREE.InstancedMesh | null,
   towerMesh: THREE.InstancedMesh | null,
   treeMesh: THREE.InstancedMesh | null = null,
+  night = false,
 ): void {
   if (bldgMesh) {
     layout.buildings.forEach((b, i) => {
@@ -63,8 +76,13 @@ export function populateStaticBuildings(
       dummy.scale.set(b.w, b.h, b.d);
       dummy.updateMatrix();
       bldgMesh.setMatrixAt(i, dummy.matrix);
+      if (night) {
+        tempColor.copy(NIGHT_INST_A).lerp(NIGHT_INST_B, (i % 5) / 4);
+        bldgMesh.setColorAt(i, tempColor);
+      }
     });
     bldgMesh.instanceMatrix.needsUpdate = true;
+    if (night && bldgMesh.instanceColor) bldgMesh.instanceColor.needsUpdate = true;
   }
 
   if (towerMesh) {
@@ -74,8 +92,13 @@ export function populateStaticBuildings(
       dummy.scale.set(t.w, t.h, t.d);
       dummy.updateMatrix();
       towerMesh.setMatrixAt(i, dummy.matrix);
+      if (night) {
+        tempColor.copy(NIGHT_INST_B);
+        towerMesh.setColorAt(i, tempColor);
+      }
     });
     towerMesh.instanceMatrix.needsUpdate = true;
+    if (night && towerMesh.instanceColor) towerMesh.instanceColor.needsUpdate = true;
   }
 
   if (treeMesh) {
@@ -139,6 +162,7 @@ export function applyCityFrame(
   dt: number,
   entrance: boolean,
   reducedMotion: boolean,
+  night = false,
 ): void {
   if (refs.root) {
     let riseY = 0;
@@ -156,8 +180,18 @@ export function applyCityFrame(
     refs.root.rotation.x = reducedMotion ? 0 : -w.smoothPointerY * MAX_TILT_RAD * 0.85;
   }
 
+  const streetA = night ? NIGHT_STREET_A : STREET_A;
+  const streetB = night ? NIGHT_STREET_B : STREET_B;
+  const blockA = night ? NIGHT_BLOCK_A : BLOCK_A;
+  const blockB = night ? NIGHT_BLOCK_B : BLOCK_B;
+  const hexDim = night ? NIGHT_HEX_DIM : HEX_DIM;
+  const lakeColor = night ? NIGHT_LAKE_COLOR : LAKE_COLOR;
+  const amberColor = night ? NIGHT_AMBER_COLOR : AMBER_COLOR;
+  const bldgBase = night ? NIGHT_BLDG_BASE : BLDG_BASE;
+  const bldgDim = night ? NIGHT_BLDG_DIM : BLDG_DIM;
+
   if (refs.bldgMaterial) {
-    refs.bldgMaterial.color.copy(BLDG_BASE).lerp(BLDG_DIM, w.forecast * 0.85);
+    refs.bldgMaterial.color.copy(bldgBase).lerp(bldgDim, w.forecast * 0.85);
   }
 
   if (refs.hexMesh) {
@@ -169,16 +203,16 @@ export function applyCityFrame(
       if (hex.isLake) {
         height = 0.015;
         yCenter = 0.0075;
-        tempColor.copy(LAKE_COLOR);
+        tempColor.copy(lakeColor);
       } else if (hex.isFlood) {
         height = THREE.MathUtils.lerp(HERO_HEX_TOP, 0.012, w.monsoon);
         yCenter = height / 2;
-        tempColor.copy(hex.isAlt ? STREET_A : STREET_B).lerp(AMBER_COLOR, w.monsoon * 0.92);
+        tempColor.copy(hex.isAlt ? streetA : streetB).lerp(amberColor, w.monsoon * 0.92);
       } else {
         const isBlockTile = hex.isBlock || hex.isStore;
-        tempColor.copy(isBlockTile ? (hex.isAlt ? BLOCK_A : BLOCK_B) : hex.isAlt ? STREET_A : STREET_B);
+        tempColor.copy(isBlockTile ? (hex.isAlt ? blockA : blockB) : hex.isAlt ? streetA : streetB);
         if (w.forecast > 0.01 && hex.demand <= 0.32) {
-          tempColor.lerp(HEX_DIM, w.forecast * 0.72);
+          tempColor.lerp(hexDim, w.forecast * 0.72);
         }
       }
 

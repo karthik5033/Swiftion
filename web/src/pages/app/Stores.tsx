@@ -137,15 +137,7 @@ export function Stores() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink">Stores</h2>
-            <Badge tone="neutral" className="tnum">
-              Seed {seed}
-            </Badge>
-            {!loading && !error ? (
-              <Badge tone="neutral" className="tnum">
-                {stores.length} locations
-              </Badge>
-            ) : null}
+            <h2 className="text-[26px] font-normal tracking-[-0.03em] text-ink">Stores</h2>
           </div>
           <p className="text-sm text-slate">
             Dark-store picker queues, stock alerts, waiting riders, and fulfilled order volume.
@@ -211,7 +203,7 @@ export function Stores() {
                 <Card key={store.id} className="flex flex-col justify-between gap-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
-                      <h3 className="text-base font-semibold text-ink">{store.name}</h3>
+                      <h3 className="text-base font-medium tracking-[-0.01em] text-ink">{store.name}</h3>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge tone="neutral" className="tnum">
                           {store.id}
@@ -225,7 +217,7 @@ export function Stores() {
                     <dl className="grid grid-cols-2 gap-3">
                       <div>
                         <dt className="text-xs text-slate">Orders this evening</dt>
-                        <dd className="tnum mt-0.5 text-lg font-semibold text-ink">
+                        <dd className="tnum mt-0.5 text-lg font-normal tracking-[-0.02em] text-ink">
                           {store.orders_today}
                         </dd>
                       </div>
@@ -235,7 +227,7 @@ export function Stores() {
                           className={
                             mobileStore
                               ? 'mt-1 text-sm font-semibold text-ink'
-                              : 'tnum mt-0.5 text-lg font-semibold text-ink'
+                              : 'tnum mt-0.5 text-lg font-normal tracking-[-0.02em] text-ink'
                           }
                         >
                           {formatPickers(store)}
@@ -243,19 +235,19 @@ export function Stores() {
                       </div>
                       <div>
                         <dt className="text-xs text-slate">Peak queue</dt>
-                        <dd className="tnum mt-0.5 text-lg font-semibold text-ink">
+                        <dd className="tnum mt-0.5 text-lg font-normal tracking-[-0.02em] text-ink">
                           {peakQueue}
                         </dd>
                       </div>
                       <div>
                         <dt className="text-xs text-slate">Avg queue</dt>
-                        <dd className="tnum mt-0.5 text-lg font-semibold text-ink">
+                        <dd className="tnum mt-0.5 text-lg font-normal tracking-[-0.02em] text-ink">
                           {avgQueue.toFixed(1)}
                         </dd>
                       </div>
                       <div className="col-span-2">
                         <dt className="text-xs text-slate">Peak riders waiting</dt>
-                        <dd className="tnum mt-0.5 text-lg font-semibold text-ink">
+                        <dd className="tnum mt-0.5 text-lg font-normal tracking-[-0.02em] text-ink">
                           {store.riders_waiting}
                         </dd>
                       </div>
@@ -305,7 +297,7 @@ export function Stores() {
 
           <Card className="min-w-0 p-4 sm:p-6">
             <div className="mb-4 space-y-1">
-              <h3 className="text-base font-semibold text-ink">Orders per store</h3>
+              <h3 className="text-base font-medium tracking-[-0.01em] text-ink">Orders per store</h3>
               <p className="text-xs text-slate">
                 Completed evening-peak orders fulfilled from each dark store and micro-depot.
               </p>
@@ -317,15 +309,15 @@ export function Stores() {
                   barCategoryGap="28%"
                   margin={{ top: 8, right: 12, left: -12, bottom: 4 }}
                 >
-                  <CartesianGrid stroke="#E3E5E1" strokeDasharray="3 3" vertical={false} />
+                  <CartesianGrid stroke="rgb(var(--line))" strokeDasharray="3 3" vertical={false} />
                   <XAxis
                     dataKey="name"
-                    tick={{ fill: '#5B626B', fontSize: 12 }}
-                    axisLine={{ stroke: '#E3E5E1' }}
+                    tick={{ fill: 'rgb(var(--slate))', fontSize: 12 }}
+                    axisLine={{ stroke: 'rgb(var(--line))' }}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: '#5B626B', fontSize: 12 }}
+                    tick={{ fill: 'rgb(var(--slate))', fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
                     width={44}
@@ -333,12 +325,12 @@ export function Stores() {
                   />
                   <Tooltip
                     content={<StoreOrdersTooltip />}
-                    cursor={{ fill: '#F5F6F4', fillOpacity: 0.7 }}
+                    cursor={{ fill: 'rgb(var(--mist))', fillOpacity: 0.7 }}
                   />
                   <Bar
                     dataKey="orders_today"
                     name="Orders this evening"
-                    fill="#0F6E68"
+                    fill="rgb(var(--teal))"
                     radius={[4, 4, 0, 0]}
                     maxBarSize={44}
                   />

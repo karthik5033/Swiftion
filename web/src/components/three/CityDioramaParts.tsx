@@ -6,6 +6,7 @@ import {
   HERO_HEX_TOP,
   createCityTextures,
   createLakeGeometry,
+  createNightWindowTexture,
   createPlinthRoadRingGeometry,
   createRiderPuckGeometry,
   createRoundedHexPlinthGeometry,
@@ -34,26 +35,43 @@ export function useIsDesktop(): boolean {
   return isDesktop;
 }
 
-export function useCityResources(layout: CityLayout) {
+export function useCityResources(layout: CityLayout, night = false) {
   const plinthGeo = useMemo(() => createRoundedHexPlinthGeometry(), []);
   const roadRingGeo = useMemo(() => createPlinthRoadRingGeometry(), []);
   const treeGeo = useMemo(() => createTreeGeometry(), []);
   const puckGeo = useMemo(() => createRiderPuckGeometry(0.09, 0.115), []);
   const lakeGeo = useMemo(() => createLakeGeometry(), []);
   const textures = useMemo(() => createCityTextures(), []);
-  const routeMaterials = useMemo(() => createRouteMaterials(textures), [textures]);
+  const nightWindowTex = useMemo(() => (night ? createNightWindowTexture() : null), [night]);
+  const routeMaterials = useMemo(() => createRouteMaterials(textures, night), [textures, night]);
 
   const bldgMaterial = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: '#FBFBF9', roughness: 0.8, metalness: 0 }),
-    [],
+    () =>
+      night
+        ? new THREE.MeshStandardMaterial({
+            color: '#212C3D',
+            emissive: '#A9C08A',
+            emissiveMap: nightWindowTex,
+            emissiveIntensity: 0.65,
+            roughness: 0.55,
+            metalness: 0.25,
+          })
+        : new THREE.MeshStandardMaterial({ color: '#FBFBF9', roughness: 0.8, metalness: 0 }),
+    [night, nightWindowTex],
   );
 
   const plinthMaterials = useMemo(
-    () => [
-      new THREE.MeshStandardMaterial({ color: '#F2F3F0', roughness: 0.88, metalness: 0 }),
-      new THREE.MeshStandardMaterial({ color: '#EEF0EC', roughness: 0.88, metalness: 0 }),
-    ],
-    [],
+    () =>
+      night
+        ? [
+            new THREE.MeshStandardMaterial({ color: '#0B0F14', roughness: 0.72, metalness: 0.18 }),
+            new THREE.MeshStandardMaterial({ color: '#121821', roughness: 0.72, metalness: 0.18 }),
+          ]
+        : [
+            new THREE.MeshStandardMaterial({ color: '#F2F3F0', roughness: 0.88, metalness: 0 }),
+            new THREE.MeshStandardMaterial({ color: '#EEF0EC', roughness: 0.88, metalness: 0 }),
+          ],
+    [night],
   );
 
   const baseTubeGeos = useMemo(
@@ -74,6 +92,8 @@ export function useCityResources(layout: CityLayout) {
   );
 
   useEffect(() => {
+    const texList: THREE.Texture[] = [textures.flowAlpha, textures.ghostAlpha];
+    if (nightWindowTex) texList.push(nightWindowTex);
     return () =>
       disposeCityResources(
         [
@@ -88,7 +108,7 @@ export function useCityResources(layout: CityLayout) {
           ...ghostTubeGeos,
         ],
         [bldgMaterial, ...plinthMaterials, ...Object.values(routeMaterials)],
-        [textures.flowAlpha, textures.ghostAlpha],
+        texList,
       );
   }, [
     plinthGeo,
@@ -97,6 +117,7 @@ export function useCityResources(layout: CityLayout) {
     puckGeo,
     lakeGeo,
     textures,
+    nightWindowTex,
     bldgMaterial,
     plinthMaterials,
     routeMaterials,
@@ -123,7 +144,38 @@ export function useCityResources(layout: CityLayout) {
   };
 }
 
-export function DioramaLights() {
+export function DioramaLights({ night = false }: { night?: boolean }) {
+  if (night) {
+    return (
+      <>
+        <ambientLight intensity={0.28} color="#94A3B8" />
+        <directionalLight
+          position={[7, 11, 6]}
+          intensity={0.95}
+          color="#CBD5E1"
+          castShadow
+          shadow-mapSize-width={2048}
+          shadow-mapSize-height={2048}
+          shadow-radius={3.5}
+          shadow-bias={-0.0004}
+          shadow-normalBias={0.02}
+          shadow-camera-near={1}
+          shadow-camera-far={28}
+          shadow-camera-left={-6}
+          shadow-camera-right={6}
+          shadow-camera-top={6}
+          shadow-camera-bottom={-6}
+        />
+        <directionalLight position={[-7, 5, -5]} intensity={0.65} color="#A9C08A" />
+        {/* local light rig: no remote HDR download, works offline */}
+        <Environment resolution={64} environmentIntensity={0.25}>
+          <Lightformer intensity={1.4} color="#C4D6AA" position={[0, 6, -4]} scale={[12, 6, 1]} />
+          <Lightformer intensity={0.7} color="#94A3B8" position={[-6, 3, 4]} scale={[6, 6, 1]} />
+        </Environment>
+      </>
+    );
+  }
+
   return (
     <>
       <ambientLight intensity={0.35} color="#FFFFFF" />
@@ -157,9 +209,10 @@ export function DioramaLights() {
 interface StoreMarkersProps {
   stores: StoreData[];
   isDesktop: boolean;
+  night?: boolean;
 }
 
-export function StoreMarkers({ stores, isDesktop }: StoreMarkersProps) {
+export function StoreMarkers({ stores, isDesktop, night = false }: StoreMarkersProps) {
   return (
     <>
       {stores.map((s) => (
@@ -167,11 +220,12 @@ export function StoreMarkers({ stores, isDesktop }: StoreMarkersProps) {
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}>
             <ringGeometry args={[0.24, 0.295, 32]} />
             <meshStandardMaterial
-              color="#0F6E68"
-              emissive="#0F6E68"
-              emissiveIntensity={0.75}
+              color={night ? '#A9C08A' : '#5C7440'}
+              emissive={night ? '#A9C08A' : '#5C7440'}
+              emissiveIntensity={night ? 2.2 : 0.75}
+              toneMapped={!night}
               transparent
-              opacity={0.85}
+              opacity={night ? 0.95 : 0.85}
               roughness={0.35}
               depthWrite={false}
             />
@@ -179,15 +233,25 @@ export function StoreMarkers({ stores, isDesktop }: StoreMarkersProps) {
           <group rotation={[0, s.rotY, 0]}>
             <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
               <boxGeometry args={[0.36, 0.24, 0.34]} />
-              <meshStandardMaterial color="#FBFBF9" roughness={0.8} metalness={0} />
+              <meshStandardMaterial
+                color={night ? '#1E293B' : '#FBFBF9'}
+                roughness={night ? 0.55 : 0.8}
+                metalness={night ? 0.2 : 0}
+              />
             </mesh>
             <mesh position={[0, 0.244, 0]}>
               <boxGeometry args={[0.26, 0.028, 0.24]} />
-              <meshStandardMaterial color="#0F6E68" emissive="#0F6E68" emissiveIntensity={0.45} roughness={0.4} />
+              <meshStandardMaterial
+                color={night ? '#A9C08A' : '#5C7440'}
+                emissive={night ? '#A9C08A' : '#5C7440'}
+                emissiveIntensity={night ? 2.4 : 0.45}
+                toneMapped={!night}
+                roughness={0.4}
+              />
             </mesh>
           </group>
           {isDesktop && (
-            <LabelSprite text={s.name} position={[0, 0.48, 0]} />
+            <LabelSprite text={s.name} position={[0, 0.48, 0]} night={night} />
           )}
         </group>
       ))}

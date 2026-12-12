@@ -281,11 +281,39 @@ def llm_reply(model: str, question: str, context: str):
         return None
 
 
+def gemini_reply(question: str, context: str):
+    """Narrative from Google Gemini when GEMINI_API_KEY is set; None on any failure (caller falls back)."""
+    import os
+    import urllib.request
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key:
+        return None, None
+    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    body = json.dumps({
+        "system_instruction": {"parts": [{"text": SYSTEM}]},
+        "contents": [{"role": "user", "parts": [{"text": f"Operator question: {question}\n\n{context}"}]}],
+        # thinking off: this is a short summary of numbers we already computed, so keep it fast
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 400, "thinkingConfig": {"thinkingBudget": 0}},
+    }).encode()
+    req = urllib.request.Request(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            out = json.loads(r.read())
+        text = "".join(p.get("text", "") for p in out["candidates"][0]["content"]["parts"]).strip()
+        return (text or None), model
+    except Exception as e:  # network, quota, bad key: never break the copilot, the template still answers
+        import logging
+        logging.getLogger("rushless.copilot").warning("Gemini call failed: %s", type(e).__name__)
+        return None, model
+
+
 def ask(message: str, scenario_id: str = "normal_weekday", seed: int = 7) -> dict:
     """Copilot turn: parse the question into events, fork the simulation, test policies, recommend.
 
     Tool calls (same tools the MCP server exposes): inject_event -> fork_sim -> test_policies.
-    The narrative comes from a local LLM (Ollama) when available, otherwise from a template; the
+    The narrative comes from Gemini (GEMINI_API_KEY) or a local LLM (Ollama) when available, otherwise from a template; the
     numbers always come from the simulator.
     """
     from . import tools
@@ -334,11 +362,15 @@ def ask(message: str, scenario_id: str = "normal_weekday", seed: int = 7) -> dic
         f"Best policy tested: {best['policy']} ({best['on_time_pct']}% on time, {best['avg_min']} min, "
         f"Rs {best['cost_per_order']} per order). Approve it to apply; nothing changes until you do."
     )
-    model = llm_model()
-    reply = llm_reply(model, message, context) if model else None
+    reply, gem = gemini_reply(message, context)
+    engine_name = f"gemini:{gem}" if reply else "rule-based"
+    if not reply:
+        model = llm_model()
+        reply = llm_reply(model, message, context) if model else None
+        engine_name = f"ollama:{model}" if reply else "rule-based"
     return {
         "reply": reply or template,
-        "engine": f"ollama:{model}" if reply else "rule-based",
+        "engine": engine_name,
         "plan": {"changes": parsed["changes"], "policies": policies, "recommended": best["policy"]},
         "result": {"baseline_kpi": b_kpi, "plan_kpi": p_kpi},
         "tokens": tok,

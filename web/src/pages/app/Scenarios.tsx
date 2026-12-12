@@ -7,7 +7,6 @@ import {
   Card,
   EmptyState,
   Skeleton,
-  type BadgeTone,
 } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
 import { useSim } from '../../lib/sim-context'
@@ -19,13 +18,6 @@ function formatPctDelta(pct: number): string {
   const rounded = Math.round(pct)
   if (rounded === 0) return '0%'
   return rounded > 0 ? `+${rounded}%` : `${rounded}%`
-}
-
-function tagTone(tag: string): BadgeTone {
-  if (tag === 'weather' || tag === 'stress') return 'amber'
-  if (tag === 'supply' || tag === 'inventory') return 'rose'
-  if (tag === 'demand' || tag === 'last-100m') return 'teal'
-  return 'neutral'
 }
 
 export function Scenarios() {
@@ -67,7 +59,7 @@ export function Scenarios() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink">
+        <h2 className="text-[26px] font-normal tracking-[-0.03em] text-ink">
           Scenarios & judge mode
         </h2>
         <p className="text-sm text-slate">
@@ -128,7 +120,7 @@ export function Scenarios() {
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-base font-semibold text-ink">{item.name}</h3>
+                      <h3 className="text-base font-medium tracking-[-0.01em] text-ink">{item.name}</h3>
                       {isActive ? <Badge tone="teal">Active</Badge> : null}
                     </div>
                     <p className="text-sm leading-relaxed text-slate">{item.description}</p>
@@ -152,11 +144,6 @@ export function Scenarios() {
 
                   <div className="flex flex-wrap gap-1.5">
                     {r?.check.meets_brief ? <Badge tone="teal">meets brief</Badge> : null}
-                    {item.tags.map((tag) => (
-                      <Badge key={tag} tone={tagTone(tag)}>
-                        {tag}
-                      </Badge>
-                    ))}
                   </div>
                 </button>
               )

@@ -2,11 +2,14 @@ import clsx from 'clsx';
 import {
   Bar,
   BarChart,
+  CartesianGrid,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { useTheme } from '../../lib/theme';
+import { SpotlightCard } from './SpotlightCard';
 
 export interface ResultsChartProps {
   baselineAvg: number;
@@ -39,8 +42,8 @@ function ChartTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
 
   return (
-    <div className="rounded-control border border-line bg-paper px-3 py-2 text-xs shadow-soft">
-      <p className="mb-1.5 font-medium text-ink">{label} delivery time</p>
+    <div className="rounded-lg border border-edge bg-night-3 px-3 py-2 text-xs shadow-lg">
+      <p className="mb-1.5 font-medium text-fg">{label} delivery time</p>
       <div className="space-y-1">
         {payload.map((entry) => {
           const isRushLess = entry.dataKey === 'rushless';
@@ -50,17 +53,17 @@ function ChartTooltip({ active, payload, label }: CustomTooltipProps) {
               key={String(entry.dataKey)}
               className="flex items-center justify-between gap-4"
             >
-              <span className="inline-flex items-center gap-1.5 text-slate">
+              <span className="inline-flex items-center gap-1.5 text-haze">
                 <span
                   className={clsx(
                     'inline-block h-2 w-2 rounded-sm',
-                    isRushLess ? 'bg-teal' : 'bg-ghost',
+                    isRushLess ? 'bg-glow' : 'bg-haze/70',
                   )}
                   aria-hidden="true"
                 />
                 {entry.name}
               </span>
-              <span className="tnum font-medium text-ink">{numVal} min</span>
+              <span className="tnum font-medium text-fg">{numVal} min</span>
             </div>
           );
         })}
@@ -77,6 +80,13 @@ export function ResultsChart({
   reducedMotion = false,
   className,
 }: ResultsChartProps) {
+  const [theme] = useTheme();
+  const isDark = theme === 'dark';
+  const gridStroke = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26,29,33,0.08)';
+  const tickFill = isDark ? '#94A3B8' : '#5B626B';
+  const tealFill = isDark ? '#A9C08A' : '#5C7440';
+  const cursorFill = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(26,29,33,0.04)';
+
   const data: ChartRow[] = [
     {
       metric: 'Average',
@@ -91,30 +101,25 @@ export function ResultsChart({
   ];
 
   return (
-    <div
-      className={clsx(
-        'tnum rounded-panel border border-line bg-mist/40 p-5 sm:p-6 font-sans',
-        className,
-      )}
-    >
+    <SpotlightCard className={clsx('tnum p-5 sm:p-6 font-sans', className)}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-medium text-ink">
+          <h3 className="text-sm font-medium text-fg">
             Delivery time comparison (min)
           </h3>
-          <p className="mt-0.5 text-xs text-faint">
+          <p className="mt-0.5 text-xs text-haze">
             P90 tail latency: {baselineP90.toFixed(1)} → {rushlessP90.toFixed(1)} min
           </p>
         </div>
 
-        <div className="flex items-center gap-4 text-xs text-slate">
+        <div className="flex items-center gap-4 text-xs text-haze">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-ghost" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-haze/70" aria-hidden="true" />
             <span>Baseline</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-teal" aria-hidden="true" />
-            <span className="font-medium text-ink">RushLess</span>
+            <span className="h-2.5 w-2.5 rounded-sm bg-glow" aria-hidden="true" />
+            <span className="font-medium text-fg">RushLess</span>
           </span>
         </div>
       </div>
@@ -128,29 +133,30 @@ export function ResultsChart({
             barCategoryGap="24%"
             margin={{ top: 4, right: 16, left: 0, bottom: 2 }}
           >
+            <CartesianGrid stroke={gridStroke} horizontal={false} />
             <XAxis
               type="number"
-              tick={{ fill: '#8D939A', fontSize: 12 }}
-              axisLine={{ stroke: '#8D939A', strokeOpacity: 0.45 }}
+              tick={{ fill: tickFill, fontSize: 12 }}
+              axisLine={{ stroke: gridStroke }}
               tickLine={false}
               tickFormatter={(value: number | string) => `${value}m`}
             />
             <YAxis
               type="category"
               dataKey="metric"
-              tick={{ fill: '#8D939A', fontSize: 12 }}
-              axisLine={{ stroke: '#8D939A', strokeOpacity: 0.45 }}
+              tick={{ fill: tickFill, fontSize: 12 }}
+              axisLine={{ stroke: gridStroke }}
               tickLine={false}
               width={64}
             />
             <Tooltip
               content={<ChartTooltip />}
-              cursor={{ fill: '#F5F6F4', fillOpacity: 0.8 }}
+              cursor={{ fill: cursorFill }}
             />
             <Bar
               dataKey="baseline"
               name="Baseline"
-              fill="#A7ADB3"
+              fill="#64748B"
               radius={[0, 4, 4, 0]}
               maxBarSize={18}
               isAnimationActive={!reducedMotion}
@@ -159,7 +165,7 @@ export function ResultsChart({
             <Bar
               dataKey="rushless"
               name="RushLess"
-              fill="#0F6E68"
+              fill={tealFill}
               radius={[0, 4, 4, 0]}
               maxBarSize={18}
               isAnimationActive={!reducedMotion}
@@ -168,6 +174,6 @@ export function ResultsChart({
           </BarChart>
         </ResponsiveContainer>
       </div>
-    </div>
+    </SpotlightCard>
   );
 }

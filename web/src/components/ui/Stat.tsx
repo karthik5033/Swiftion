@@ -31,7 +31,7 @@ export function Stat({
     <div className={clsx('flex flex-col gap-1', className)}>
       <span className="text-sm text-slate">{label}</span>
       <div className="flex items-baseline gap-1.5">
-        <span className="tnum text-2xl font-semibold tracking-tight text-ink">
+        <span className="tnum text-[26px] font-normal tracking-[-0.03em] text-ink">
           {value}
         </span>
         {unit ? <span className="text-sm text-slate">{unit}</span> : null}

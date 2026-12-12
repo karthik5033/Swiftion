@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { LeverStoreAnimation } from './LeverStoreAnimation';
+import { StoryMapFrame } from './StoryMapFrame';
+import { Reveal, SectionEyebrow, SpotlightCard } from './SpotlightCard';
 import { leverSaving, useResults, type ResultsFile } from '../../lib/results';
 
 type Stat = { value: string; label: string; accent: boolean };
@@ -23,73 +24,113 @@ function featuredStats(res: ResultsFile | null): Stat[] {
 }
 
 
+interface MiniPanelRow {
+  label: string;
+  value: string;
+  highlight?: boolean;
+}
+
+function MiniPanel({
+  header,
+  rows,
+  barWidth,
+}: {
+  header: string;
+  rows: MiniPanelRow[];
+  barWidth?: string;
+}) {
+  return (
+    <div className="mt-1 rounded-xl border border-edge bg-night p-3 text-[12px]">
+      <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-haze">
+        {header}
+      </div>
+      {rows.map((row, idx) => (
+        <div
+          key={row.label}
+          className={`flex items-center justify-between gap-3 py-1.5${idx > 0 ? ' border-t border-edge' : ''}`}
+        >
+          <span className="text-haze">{row.label}</span>
+          <span className={`${row.highlight ? 'text-glow' : 'text-fg'} tabular-nums text-right`}>
+            {row.value}
+          </span>
+        </div>
+      ))}
+      {barWidth && (
+        <div className="mt-1.5 h-1 rounded-full bg-fg/10">
+          <div className="h-full rounded-full bg-glow" style={{ width: barWidth }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DiagramHandoff() {
   return (
-    <svg viewBox="0 0 180 56" className="w-full max-w-[180px] h-[56px]" fill="none" aria-hidden="true">
-      <path d="M10 18H150" stroke="#E3E5E1" strokeWidth="6" strokeLinecap="round" />
-      <path d="M10 18H118" stroke="#A7ADB3" strokeWidth="6" strokeLinecap="round" />
-      <path d="M10 40H150" stroke="#E3E5E1" strokeWidth="6" strokeLinecap="round" />
-      <path d="M58 40H118" stroke="#0F6E68" strokeWidth="6" strokeLinecap="round" />
-      <path d="M118 8V50" stroke="#1A1D21" strokeWidth="1.25" strokeDasharray="3 3" />
-      <circle cx="118" cy="40" r="5" fill="#E3F1EF" stroke="#0F6E68" strokeWidth="1.5" />
-      <text x="156" y="21" fontSize="8" fill="#5B626B">pack</text>
-      <text x="156" y="43" fontSize="8" fill="#5B626B">rider</text>
-    </svg>
+    <MiniPanel
+      header="Just-in-time handoff"
+      rows={[
+        { label: 'Picker priority', value: 'Closest rider first' },
+        { label: 'Rider arrival', value: 'As bag is packed' },
+        { label: 'Shelf & bay idle', value: 'Zero-wait', highlight: true },
+      ]}
+      barWidth="92%"
+    />
   );
 }
 
 function DiagramBatching() {
   return (
-    <svg viewBox="0 0 180 56" className="w-full max-w-[180px] h-[56px]" fill="none" aria-hidden="true">
-      <circle cx="22" cy="28" r="5" fill="#0F6E68" />
-      <path
-        d="M27 28C55 8 92 8 118 18C144 28 144 46 112 48C82 50 56 42 27 28Z"
-        stroke="#0F6E68"
-        strokeWidth="1.6"
-      />
-      <circle cx="88" cy="12" r="4" fill="#FFFFFF" stroke="#1A1D21" strokeWidth="1.5" />
-      <circle cx="132" cy="34" r="4" fill="#FFFFFF" stroke="#1A1D21" strokeWidth="1.5" />
-      <circle cx="78" cy="44" r="4" fill="#FFFFFF" stroke="#1A1D21" strokeWidth="1.5" />
-    </svg>
+    <MiniPanel
+      header="PyVRP batch solver"
+      rows={[
+        { label: 'Solver tick', value: '15 s' },
+        { label: 'Drops per batch', value: '2 to 4', highlight: true },
+        { label: 'Rider matching', value: 'Hungarian' },
+      ]}
+      barWidth="76%"
+    />
   );
 }
 
 function DiagramReposition() {
   return (
-    <svg viewBox="0 0 180 56" className="w-full max-w-[180px] h-[56px]" fill="none" aria-hidden="true">
-      <rect x="12" y="34" width="16" height="14" rx="2" stroke="#1A1D21" strokeWidth="1.4" />
-      <rect x="34" y="24" width="16" height="24" rx="2" stroke="#1A1D21" strokeWidth="1.4" />
-      <rect x="56" y="10" width="16" height="38" rx="2" fill="#E3F1EF" stroke="#0F6E68" strokeWidth="1.6" />
-      <path d="M138 38C118 38 106 24 82 24" stroke="#0F6E68" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M88 19L80 24L88 29" stroke="#0F6E68" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="144" cy="38" r="5" fill="#0F6E68" />
-    </svg>
+    <MiniPanel
+      header="LightGBM demand forecast"
+      rows={[
+        { label: 'Zone forecast', value: '20 min ahead', highlight: true },
+        { label: 'Idle riders wait at', value: 'Store or e-cart' },
+        { label: 'Staging rule', value: 'Most orders / free rider' },
+      ]}
+      barWidth="84%"
+    />
   );
 }
 
 function DiagramMicroDepot() {
   return (
-    <svg viewBox="0 0 180 56" className="w-full max-w-[180px] h-[56px]" fill="none" aria-hidden="true">
-      <polygon points="34,10 52,20 52,38 34,48 16,38 16,20" stroke="#1A1D21" strokeWidth="1.4" />
-      <rect x="26" y="23" width="16" height="12" rx="2" fill="#E3F1EF" stroke="#0F6E68" strokeWidth="1.5" />
-      <path d="M56 29H122" stroke="#0F6E68" strokeWidth="1.6" strokeDasharray="3 3" />
-      <circle cx="134" cy="21" r="4.5" stroke="#1A1D21" strokeWidth="1.5" />
-      <circle cx="148" cy="35" r="4.5" stroke="#1A1D21" strokeWidth="1.5" />
-    </svg>
+    <MiniPanel
+      header="Mobile e-cart depots"
+      rows={[
+        { label: 'Preloaded stock', value: '2 e-carts · top-20 SKUs' },
+        { label: 'Service radius', value: 'Within 1.8 km' },
+        { label: 'Fully covered basket', value: 'Skips picking', highlight: true },
+      ]}
+      barWidth="70%"
+    />
   );
 }
 
 function DiagramSocietyGate() {
   return (
-    <svg viewBox="0 0 180 56" className="w-full max-w-[180px] h-[56px]" fill="none" aria-hidden="true">
-      <rect x="96" y="10" width="42" height="38" rx="4" stroke="#1A1D21" strokeWidth="1.5" />
-      <line x1="108" y1="20" x2="114" y2="20" stroke="#1A1D21" strokeWidth="1.4" />
-      <line x1="122" y1="20" x2="128" y2="20" stroke="#1A1D21" strokeWidth="1.4" />
-      <line x1="108" y1="30" x2="114" y2="30" stroke="#1A1D21" strokeWidth="1.4" />
-      <line x1="122" y1="30" x2="128" y2="30" stroke="#1A1D21" strokeWidth="1.4" />
-      <path d="M16 38H88" stroke="#0F6E68" strokeWidth="1.75" />
-      <circle cx="88" cy="38" r="5" fill="#E3F1EF" stroke="#0F6E68" strokeWidth="1.6" />
-    </svg>
+    <MiniPanel
+      header="Society gate batching"
+      rows={[
+        { label: 'Gate and lift dwell', value: '3 to 5 min' },
+        { label: 'Same-society drops', value: 'One gate entry' },
+        { label: 'Gate-Meet checkout', value: 'Rs 10 off', highlight: true },
+      ]}
+      barWidth="65%"
+    />
   );
 }
 
@@ -116,70 +157,71 @@ function LeverTile({
 }: LeverCardProps) {
   const results = useResults();
   return (
-    <article
-      className={`rounded-[12px] border border-line p-5 sm:p-7 flex flex-col justify-between gap-5 ${
-        featured ? 'bg-mist' : 'bg-paper'
-      } ${className}`}
+    <SpotlightCard
+      as="article"
+      className={`p-5 sm:p-7 ${featured ? 'bg-night-2' : ''} ${className}`}
     >
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-medium text-teal tabular-nums">{number}</span>
-          <span className="text-xs text-faint tabular-nums">{metric}</span>
+      <div className="flex h-full flex-col justify-between gap-5">
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-haze tabular-nums">{number}</span>
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-haze tabular-nums">{metric}</span>
+          </div>
+          <h3
+            className={`mt-3 font-semibold tracking-[-0.02em] text-gradient ${
+              featured ? 'text-2xl sm:text-[28px] leading-[1.2]' : 'text-xl leading-[1.25]'
+            }`}
+          >
+            {title}
+          </h3>
+          <p className="mt-2.5 text-sm sm:text-[15px] leading-[1.6] text-haze">{description}</p>
         </div>
-        <h3
-          className={`mt-3 font-semibold tracking-[-0.02em] text-ink ${
-            featured ? 'text-2xl sm:text-[28px] leading-[1.2]' : 'text-xl leading-[1.25]'
-          }`}
-        >
-          {title}
-        </h3>
-        <p className="mt-2.5 text-sm sm:text-[15px] leading-[1.6] text-slate">{description}</p>
-      </div>
 
-      {featured ? (
-        <div className="flex flex-col gap-5">
-          {diagram}
+        {featured ? (
+          <div className="flex flex-col gap-5">
+            {diagram}
 
-          <div className="pt-4 border-t border-line/80 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {featuredStats(results).map((stat) => (
-                <div
-                  key={stat.label}
-                  className="rounded-[8px] border border-line bg-paper px-3.5 py-3"
-                >
+            <div className="pt-4 border-t border-edge space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {featuredStats(results).map((stat, idx) => (
                   <div
-                    className={`text-lg sm:text-[20px] font-semibold tracking-[-0.02em] leading-[1.2] tabular-nums ${
-                      stat.accent ? 'text-teal' : 'text-ink'
-                    }`}
+                    key={stat.label}
+                    className="rounded-2xl border border-edge bg-night-2 px-3.5 py-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)]"
                   >
-                    {stat.value}
+                    <div
+                      className={`text-lg sm:text-[20px] font-normal tracking-[-0.03em] leading-[1.2] tabular-nums ${
+                        idx === 0 && stat.accent ? 'text-glow' : 'text-fg'
+                      }`}
+                    >
+                      {stat.value}
+                    </div>
+                    <div className="mt-1 text-xs leading-[1.45] text-haze">{stat.label}</div>
                   </div>
-                  <div className="mt-1 text-xs leading-[1.45] text-slate">{stat.label}</div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs leading-[1.5]">
-              <span className="text-slate">
-                The nearest store was out of stock; RushLess rerouted to the store that could deliver soonest.
-              </span>
-              <span className="text-faint tabular-nums shrink-0">
-                Mean of seeds 1-5, levers added one at a time.
-              </span>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs leading-[1.5]">
+                <span className="text-haze">
+                  The nearest store was out of stock; RushLess rerouted to the store that could deliver soonest.
+                </span>
+                <span className="text-haze/75 tabular-nums shrink-0">
+                  Mean of seeds 1-5, levers added one at a time.
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      ) : (
-        <div className="pt-2 space-y-3">
-          {diagram}
-          {statLine && (
-            <p className="pt-2.5 border-t border-line/80 text-xs sm:text-[13px] font-medium leading-[1.45] text-teal tabular-nums">
-              {statLine}
-            </p>
-          )}
-        </div>
-      )}
-    </article>
+        ) : (
+          <div className="pt-2 space-y-3">
+            {diagram}
+            {statLine && (
+              <p className="pt-2.5 border-t border-edge text-xs sm:text-[13px] font-medium leading-[1.45] text-glow tabular-nums">
+                {statLine}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </SpotlightCard>
   );
 }
 
@@ -194,24 +236,27 @@ export function Levers() {
     .filter(Boolean)
     .join(', ');
   return (
-    <section id="product" className="border-b border-line bg-paper">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] md:py-[128px]">
-        <div className="max-w-[640px]">
-          <h2 className="text-[32px] sm:text-[36px] lg:text-[48px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
-            Six operational levers, one dispatch brain
+    <section id="product" className="bg-night">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-24 md:py-32">
+        <Reveal className="mx-auto max-w-[720px] text-center">
+          <SectionEyebrow>Six operational levers</SectionEyebrow>
+          <h2 className="mt-3 text-[32px] sm:text-[36px] lg:text-[48px] font-normal tracking-[-0.035em] leading-[1.08] text-gradient">
+            Six operational levers,
+            <br className="hidden sm:block" />{' '}
+            <span className="text-gradient-glow">one dispatch brain</span>
           </h2>
-          <p className="mt-4 text-base leading-[1.6] text-slate">
+          <p className="mt-4 text-[15px] leading-[1.65] text-haze">
             RushLess removes idle wait at stores, shelves, and apartment gates so riders deliver faster without riding faster.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <Reveal delay={0.08} className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-5">
           <LeverTile
             number="01"
             title="Smart store choice and stock-out recovery"
             description="Each basket goes to the store that can deliver it soonest, counting picker queue, pack time, rider approach and the road leg. A store that is out of an item is skipped, or the customer is offered a substitute, so one stock-out never stalls the order."
             metric="Total-time argmin"
-            diagram={<LeverStoreAnimation />}
+            diagram={<StoryMapFrame stage={5} className="h-[300px] sm:h-[360px]" />}
             featured
             className="lg:col-span-7 lg:row-span-2"
           />
@@ -264,7 +309,7 @@ export function Levers() {
             statLine={saved(res, 'monsoon_evening', 'society', 'in the monsoon evening') ?? undefined}
             className="lg:col-span-4"
           />
-        </div>
+        </Reveal>
       </div>
     </section>
   );

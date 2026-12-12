@@ -127,44 +127,44 @@ export function FleetLine({
       <div className="w-full min-w-0" style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 6, right: 12, left: -12, bottom: 2 }}>
-            <CartesianGrid stroke="#E3E5E1" strokeDasharray="3 3" vertical={false} />
+            <CartesianGrid stroke="rgb(var(--line))" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="minute"
               tickFormatter={(v: number | string) => `${v}m`}
-              tick={{ fill: '#5B626B', fontSize: 12 }}
-              axisLine={{ stroke: '#E3E5E1' }}
+              tick={{ fill: 'rgb(var(--slate))', fontSize: 12 }}
+              axisLine={{ stroke: 'rgb(var(--line))' }}
               tickLine={false}
             />
             <YAxis
               tickFormatter={(v: number | string) => `${v}m`}
-              tick={{ fill: '#5B626B', fontSize: 12 }}
+              tick={{ fill: 'rgb(var(--slate))', fontSize: 12 }}
               axisLine={false}
               tickLine={false}
               width={44}
             />
             <Tooltip
               content={<LineTooltip />}
-              cursor={{ stroke: '#E3E5E1', strokeWidth: 1 }}
+              cursor={{ stroke: 'rgb(var(--line))', strokeWidth: 1 }}
             />
             <Line
               type="monotone"
               dataKey="baseline_avg"
               name="Baseline"
-              stroke="#A7ADB3"
+              stroke="rgb(var(--ghost))"
               strokeWidth={2}
               strokeDasharray="5 4"
               dot={false}
-              activeDot={{ r: 4, fill: '#A7ADB3', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+              activeDot={{ r: 4, fill: 'rgb(var(--ghost))', stroke: 'rgb(var(--paper))', strokeWidth: 1.5 }}
               connectNulls
             />
             <Line
               type="monotone"
               dataKey="rushless_avg"
               name="RushLess"
-              stroke="#0F6E68"
+              stroke="rgb(var(--teal))"
               strokeWidth={2.25}
               dot={false}
-              activeDot={{ r: 4, fill: '#0F6E68', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+              activeDot={{ r: 4, fill: 'rgb(var(--teal))', stroke: 'rgb(var(--paper))', strokeWidth: 1.5 }}
               connectNulls
             />
           </LineChart>

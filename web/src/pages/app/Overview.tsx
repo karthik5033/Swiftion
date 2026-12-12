@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertCircle, RefreshCw } from 'lucide-react'
 import { FleetHistogram, FleetLine } from '../../components/charts'
-import { Badge, Button, Card, EmptyState, Skeleton, Stat } from '../../components/ui'
+import { Button, Card, EmptyState, Skeleton, Stat } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
 import { useSim } from '../../lib/sim-context'
 import type { AblationStep, Lever, ScenarioItem, SimCompareResult } from '../../lib/types'
@@ -188,12 +188,9 @@ export function Overview() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink">
+            <h2 className="text-[26px] font-normal tracking-[-0.03em] text-ink">
               {activeScenario?.name ?? formatScenarioFallback(scenario)}
             </h2>
-            <Badge tone="neutral" className="tnum">
-              Seed {seed}
-            </Badge>
           </div>
           <p className="max-w-2xl text-sm text-slate">
             {activeScenario?.description ??
@@ -254,7 +251,7 @@ export function Overview() {
           <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card className="min-w-0 p-4 sm:p-6">
               <div className="mb-4 space-y-1">
-                <h3 className="text-base font-semibold text-ink">
+                <h3 className="text-base font-medium tracking-[-0.01em] text-ink">
                   Average delivery time over evening
                 </h3>
                 <p className="text-xs text-slate">
@@ -269,7 +266,7 @@ export function Overview() {
 
             <Card className="min-w-0 p-4 sm:p-6">
               <div className="mb-4 space-y-1">
-                <h3 className="text-base font-semibold text-ink">
+                <h3 className="text-base font-medium tracking-[-0.01em] text-ink">
                   Delivery-time distribution
                 </h3>
                 <p className="text-xs text-slate">

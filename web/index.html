@@ -8,7 +8,7 @@
       name="description"
       content="RushLess cuts delivery time in Bengaluru quick commerce peaks with smarter dispatch, batching and honest ETAs."
     />
-    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="theme-color" content="#F7F6F2" />
     <meta property="og:title" content="RushLess - the ops brain for quick commerce" />
     <meta
       property="og:description"
@@ -16,6 +16,10 @@
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />
+    <script>
+      // Set theme before paint to avoid a flash; light is the default.
+      document.documentElement.dataset.theme = localStorage.getItem('rushless-theme') === 'dark' ? 'dark' : 'light';
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>

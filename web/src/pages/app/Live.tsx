@@ -6,15 +6,16 @@ import { LiveControlsPanel } from '../../components/map/LiveControlsPanel'
 import { LiveMap } from '../../components/map/LiveMap'
 import { MapLegend } from '../../components/map/MapLegend'
 import { WhyDrawer } from '../../components/map/WhyDrawer'
+import { DispatchFeed, type FeedItem } from '../../components/map/DispatchFeed'
 import {
-  buildDeliveryLinks,
   buildRiderTrails,
   formatSimClock,
   mergeStores,
+  remainingRoutes,
   updatePositionHistory,
-  updateRiderLastStores,
+  updateRouteCache,
   type ChaosEvent,
-  type RiderLastStoreMap,
+  type RouteCache,
   type RiderPositionHistory,
   type SelectedEntity,
 } from '../../components/map/live-utils'
@@ -66,10 +67,12 @@ export function Live() {
   const [baselineFrame, setBaselineFrame] = useState<LiveTick | null>(null)
   const [rushlessHistory, setRushLessHistory] = useState<RiderPositionHistory>({})
   const [baselineHistory, setBaselineHistory] = useState<RiderPositionHistory>({})
-  const [riderLastStores, setRiderLastStores] = useState<RiderLastStoreMap>({})
+  const [feed, setFeed] = useState<FeedItem[]>([])
+  const rushlessRoutesRef = useRef<RouteCache>(new Map())
+  const baselineRoutesRef = useRef<RouteCache>(new Map())
   const [chaosEvents, setChaosEvents] = useState<ChaosEvent[]>([])
   const [selected, setSelected] = useState<SelectedEntity | null>(null)
-  const [mobileTab, setMobileTab] = useState<'controls' | 'chaos' | 'kpis'>('controls')
+  const [mobileTab, setMobileTab] = useState<'controls' | 'chaos' | 'feed' | 'kpis'>('controls')
   const [mobileSheetOpen, setMobileSheetOpen] = useState(true)
 
   const socketRef = useRef<LiveConnection | null>(null)
@@ -94,7 +97,9 @@ export function Live() {
     setBaselineFrame(null)
     setRushLessHistory({})
     setBaselineHistory({})
-    setRiderLastStores({})
+    setFeed([])
+    rushlessRoutesRef.current = new Map()
+    baselineRoutesRef.current = new Map()
     setChaosEvents([])
     setSelected(null)
     setSocketError(false)
@@ -134,12 +139,23 @@ export function Live() {
         }
         receivedFrame = true
         if (frame.fleet === 'rushless') {
+          updateRouteCache(rushlessRoutesRef.current, frame.riders)
           setRushLessFrame(frame)
           setRushLessHistory((prev) => updatePositionHistory(prev, frame.riders))
-          setRiderLastStores((prev) =>
-            updateRiderLastStores(prev, frame.riders, frame.stores),
-          )
+          const events = frame.events ?? []
+          if (events.length > 0) {
+            setFeed((prev) =>
+              [
+                ...events
+                  .slice()
+                  .reverse()
+                  .map((e, i) => ({ id: `${e.t}-${e.rider}-${i}`, ...e })),
+                ...prev,
+              ].slice(0, 30),
+            )
+          }
         } else if (frame.fleet === 'baseline') {
+          updateRouteCache(baselineRoutesRef.current, frame.riders)
           setBaselineFrame(frame)
           setBaselineHistory((prev) => updatePositionHistory(prev, frame.riders))
         }
@@ -228,14 +244,14 @@ export function Live() {
     [baselineHistory, baselineFrame?.riders],
   )
 
-  const deliveryLinks = useMemo(
-    () =>
-      buildDeliveryLinks(
-        rushlessFrame?.riders ?? [],
-        rushlessFrame?.orders ?? [],
-        riderLastStores,
-      ),
-    [rushlessFrame?.riders, rushlessFrame?.orders, riderLastStores],
+  // the route cache refs are updated in the same handler that sets these frames
+  const rushlessRoutes = useMemo(
+    () => remainingRoutes(rushlessFrame?.riders ?? [], rushlessRoutesRef.current),
+    [rushlessFrame?.riders],
+  )
+  const baselineRoutes = useMemo(
+    () => remainingRoutes(baselineFrame?.riders ?? [], baselineRoutesRef.current),
+    [baselineFrame?.riders],
   )
 
   const latestSelectedRider = useMemo(() => {
@@ -258,7 +274,8 @@ export function Live() {
         baselineRiders={baselineFrame?.riders ?? []}
         rushlessTrails={rushlessTrails}
         baselineTrails={baselineTrails}
-        deliveryLinks={deliveryLinks}
+        rushlessRoutes={rushlessRoutes}
+        baselineRoutes={baselineRoutes}
         showRushLess={showRushLess}
         showBaseline={showBaseline}
         onSelectEntity={setSelected}
@@ -280,11 +297,18 @@ export function Live() {
           />
         </div>
 
-        <div className="pointer-events-auto w-[292px]">
+        <div className="pointer-events-auto flex w-[320px] flex-col gap-3">
           <ChaosPanel
             disabled={!connected || !playing}
             events={chaosEvents}
             onTriggerChaos={handleTriggerChaos}
+          />
+          <DispatchFeed
+            items={feed}
+            onSelectRider={(id) => {
+              const rider = rushlessFrame?.riders.find((r) => r.id === id)
+              if (rider) setSelected({ kind: 'rider', rider })
+            }}
           />
         </div>
       </div>
@@ -316,11 +340,12 @@ export function Live() {
                 label: 'Chaos',
                 badge: chaosEvents.length > 0 ? chaosEvents.length : undefined,
               },
+              { id: 'feed', label: 'Decisions' },
               { id: 'kpis', label: 'KPIs' },
             ]}
             value={mobileTab}
             onChange={(id) => {
-              setMobileTab(id as 'controls' | 'chaos' | 'kpis')
+              setMobileTab(id as 'controls' | 'chaos' | 'feed' | 'kpis')
               setMobileSheetOpen(true)
             }}
             className="min-w-0 flex-1 [&>button]:min-h-[40px] [&>button]:flex-1 [&>button]:justify-center [&>button]:px-2"
@@ -366,6 +391,11 @@ export function Live() {
                 disabled={!connected || !playing}
                 events={chaosEvents}
                 onTriggerChaos={handleTriggerChaos}
+                className="border-0 bg-transparent p-0 shadow-none backdrop-blur-none"
+              />
+            ) : mobileTab === 'feed' ? (
+              <DispatchFeed
+                items={feed}
                 className="border-0 bg-transparent p-0 shadow-none backdrop-blur-none"
               />
             ) : (

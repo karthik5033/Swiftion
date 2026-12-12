@@ -58,7 +58,7 @@ export function KpiStrip({ rushlessKpi, baselineKpi, className }: KpiStripProps)
             <div key={m.label} className="min-w-0 space-y-0.5">
               <div className="truncate text-xs text-slate">{m.label}</div>
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                <span className="tnum text-base font-semibold tracking-tight text-ink">
+                <span className="tnum text-base font-medium tracking-[-0.01em] text-ink">
                   {rushlessKpi ? (
                     <span className="text-teal">{m.format(rushlessKpi)}</span>
                   ) : (

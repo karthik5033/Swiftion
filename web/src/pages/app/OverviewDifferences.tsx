@@ -57,7 +57,7 @@ export function OverviewDifferences({ steps, levers }: OverviewDifferencesProps)
     <Card>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <h3 className="text-base font-semibold text-ink">What made the difference</h3>
+          <h3 className="text-base font-medium tracking-[-0.01em] text-ink">What made the difference</h3>
           <p className="text-xs text-slate">
             Top operational levers reducing delivery time on this seed.
           </p>

@@ -128,7 +128,7 @@ export function Drawer({
             <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
               <div className="min-w-0">
                 {title ? (
-                  <h2 className="truncate text-base font-semibold text-ink">{title}</h2>
+                  <h2 className="truncate text-base font-medium tracking-[-0.01em] text-ink">{title}</h2>
                 ) : null}
                 {description ? (
                   <p className="mt-0.5 text-sm text-slate">{description}</p>

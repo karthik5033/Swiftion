@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertCircle, RefreshCw } from 'lucide-react'
 import clsx from 'clsx'
 import { AblationWaterfall, FleetHistogram } from '../../components/charts'
-import { Badge, Button, Card, EmptyState, Skeleton } from '../../components/ui'
+import { Button, Card, EmptyState, Skeleton } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
 import { useSim } from '../../lib/sim-context'
 import type {
@@ -186,9 +186,7 @@ export function Analytics() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink">Analytics</h2>
-            <Badge tone="neutral">{activeScenarioName}</Badge>
-            <Badge tone="neutral" className="tnum">Seed {seed}</Badge>
+            <h2 className="text-[26px] font-normal tracking-[-0.03em] text-ink">Analytics</h2>
           </div>
           <p className="text-sm text-slate">
             Lever ablation waterfall, baseline vs RushLess efficiency metrics, and cross-scenario sweeps.
@@ -214,7 +212,7 @@ export function Analytics() {
         <>
           <Card className="min-w-0 p-4 sm:p-6">
             <div className="mb-4 space-y-1">
-              <h3 className="text-base font-semibold text-ink">
+              <h3 className="text-base font-medium tracking-[-0.01em] text-ink">
                 Ablation waterfall on average delivery time
               </h3>
               <p className="text-xs text-slate">
@@ -226,7 +224,7 @@ export function Analytics() {
 
           <Card padding="none" className="overflow-hidden">
             <div className="border-b border-line px-4 py-4 sm:px-6">
-              <h3 className="text-base font-semibold text-ink">Operational KPI breakdown</h3>
+              <h3 className="text-base font-medium tracking-[-0.01em] text-ink">Operational KPI breakdown</h3>
               <p className="mt-0.5 text-xs text-slate">
                 Baseline vs RushLess performance on {activeScenarioName} (seed {seed}).
               </p>
@@ -280,7 +278,7 @@ export function Analytics() {
 
           <Card className="min-w-0 p-4 sm:p-6">
             <div className="mb-4 space-y-1">
-              <h3 className="text-base font-semibold text-ink">Delivery-time distribution</h3>
+              <h3 className="text-base font-medium tracking-[-0.01em] text-ink">Delivery-time distribution</h3>
               <p className="text-xs text-slate">
                 Delivered order counts across 2-minute buckets for baseline and RushLess.
               </p>

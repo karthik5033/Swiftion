@@ -49,7 +49,7 @@ export function LiveControlsPanel({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-baseline gap-2">
-          <span className="tnum text-xl font-semibold tracking-tight text-ink">
+          <span className="tnum text-xl font-normal tracking-[-0.02em] text-ink">
             {clock}
           </span>
           <span className="tnum text-xs text-slate">+{elapsedMin} min</span>

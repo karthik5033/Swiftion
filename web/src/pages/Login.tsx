@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { LoginPreviewPanel } from '../components/login/LoginPreviewPanel'
+import { ThemeToggle } from '../components/landing/ThemeToggle'
 import { Button, Input, Logo, Select } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import type { LoginRequest, UserRole } from '../lib/types'
@@ -76,28 +77,30 @@ export function Login() {
   const isBusy = submittingMode !== null
 
   return (
-    <div className="grid min-h-screen bg-paper text-ink lg:grid-cols-2">
+    <div className="grid min-h-screen bg-night text-fg lg:grid-cols-2 selection:bg-glow/25 selection:text-glow-2">
       <div className="flex flex-col justify-between px-4 py-6 sm:px-12 sm:py-8 lg:px-16">
-        <div>
+        <div className="flex items-center justify-between gap-4">
           <Link
             to="/"
             aria-label="RushLess home"
-            className="inline-flex w-fit rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2"
+            className="inline-flex w-fit rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glow"
           >
-            <Logo />
+            <Logo dark />
           </Link>
+          <ThemeToggle />
         </div>
 
         <div className="mx-auto w-full max-w-sm py-12">
-          <h1 className="text-3xl font-semibold tracking-[-0.03em] text-ink">
+          <h1 className="text-3xl font-semibold tracking-[-0.03em] text-gradient">
             Sign in to RushLess
           </h1>
-          <p className="mt-2 text-sm text-slate">
+          <p className="mt-2 text-sm text-haze">
             Access the Bengaluru South operations workspace.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-4" noValidate>
             <Input
+              dark
               label="Name"
               placeholder="Meera Nair"
               value={name}
@@ -112,6 +115,7 @@ export function Login() {
               className="h-10 lg:h-9"
             />
             <Input
+              dark
               label="Work email"
               type="email"
               placeholder="meera@rushless.local"
@@ -127,6 +131,7 @@ export function Login() {
               className="h-10 lg:h-9"
             />
             <Select
+              dark
               label="Role"
               value={role}
               onChange={(event) => setRole(event.target.value as UserRole)}
@@ -142,7 +147,7 @@ export function Login() {
                 variant="primary"
                 size="lg"
                 disabled={isBusy}
-                className="w-full"
+                className="w-full rounded-full !bg-fg !text-night !border-fg hover:!bg-fg/90 focus-visible:ring-2 focus-visible:ring-glow"
               >
                 {submittingMode === 'form' ? 'Signing in...' : 'Continue'}
               </Button>
@@ -152,18 +157,18 @@ export function Login() {
                 size="lg"
                 disabled={isBusy}
                 onClick={handleDemoSignIn}
-                className="w-full"
+                className="w-full rounded-full !bg-fg/5 !text-fg !border-edge hover:!bg-fg/10 focus-visible:ring-2 focus-visible:ring-glow"
               >
                 {submittingMode === 'demo'
                   ? 'Signing in...'
                   : 'Continue as demo operator'}
               </Button>
             </div>
-            <p className="text-xs text-faint">No password needed in this demo.</p>
+            <p className="text-xs text-haze/75">No password needed in this demo.</p>
           </form>
         </div>
 
-        <p className="text-xs text-faint">
+        <p className="text-xs text-haze/75">
           HSR Layout, Koramangala, and BTM simulation workspace
         </p>
       </div>

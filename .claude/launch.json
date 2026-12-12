@@ -1,7 +1,53 @@
 {
   "version": "0.0.1",
   "configurations": [
-    {"name": "backend", "runtimeExecutable": "python", "runtimeArgs": ["-m", "uvicorn", "app:app", "--port", "8000", "--app-dir", "backend"], "port": 8000},
-    {"name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "web", "run", "dev"], "port": 5173}
+    {
+      "name": "backend",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "app:app",
+        "--port",
+        "8000",
+        "--app-dir",
+        "backend"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "backend-test",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "app:app",
+        "--port",
+        "8010",
+        "--app-dir",
+        "backend"
+      ],
+      "port": 8010
+    },
+    {
+      "name": "web-test",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set API_TARGET=http://localhost:8010&& npm --prefix web run dev -- --port 5175 --strictPort"
+      ],
+      "port": 5175
+    }
   ]
 }

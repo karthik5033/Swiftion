@@ -1,4 +1,5 @@
 import { ShieldCheck, Info } from 'lucide-react';
+import { Reveal, SectionEyebrow, SpotlightCard } from './SpotlightCard';
 
 const SAFETY_POINTS = [
   'A hard 25 km/h cap applies to both fleets; in rain the road speed drops 15% and flood spots are routed around, never sped through.',
@@ -16,76 +17,79 @@ const ORDER_REASONS = [
 
 export function Safety() {
   return (
-    <section id="safety" className="border-b border-line bg-paper">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-[72px] md:py-[128px]">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          <div className="lg:col-span-6">
-            <h2 className="text-[32px] sm:text-[36px] lg:text-[48px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink">
-              Safety caps built into the solver, not a policy slide
-            </h2>
-            <p className="mt-4 text-base leading-[1.6] text-slate">
-              Speed is never an optimisation variable. Every dispatch decision respects shift limits and logs a plain-language reason in the spirit of the Karnataka Gig Workers Act, 2025.
-            </p>
+    <section id="safety" className="bg-night">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-24 md:py-32">
+        <Reveal className="mx-auto max-w-[720px] text-center">
+          <SectionEyebrow>Rider safety</SectionEyebrow>
+          <h2 className="mt-3 text-[32px] sm:text-[36px] lg:text-[48px] font-normal tracking-[-0.035em] leading-[1.08] text-gradient">
+            Safety caps built into the solver,
+            <br className="hidden sm:block" />{' '}
+            <span className="text-gradient-glow">not a policy slide</span>
+          </h2>
+          <p className="mt-4 text-[15px] leading-[1.65] text-haze">
+            Speed is never an optimisation variable. Every dispatch decision respects shift limits and logs a plain-language reason in the spirit of the Karnataka Gig Workers Act, 2025.
+          </p>
+        </Reveal>
 
-            <ul className="mt-7 space-y-3.5">
+        <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <Reveal className="lg:col-span-6">
+            <ul className="space-y-4">
               {SAFETY_POINTS.map((point) => (
-                <li key={point} className="flex items-start gap-3 text-sm sm:text-base leading-[1.55] text-ink">
-                  <ShieldCheck className="w-5 h-5 text-teal shrink-0 mt-0.5" aria-hidden="true" />
+                <li key={point} className="flex items-start gap-3 text-sm sm:text-[15px] leading-[1.6] text-fg/90">
+                  <ShieldCheck className="w-5 h-5 text-glow shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{point}</span>
                 </li>
               ))}
             </ul>
-          </div>
+          </Reveal>
 
-          <div className="lg:col-span-6">
-            <div className="rounded-[12px] border border-line bg-mist/60 p-4 sm:p-7">
-              <div className="rounded-[12px] border border-line bg-paper p-4 sm:p-6 shadow-soft">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-[6px] bg-teal-soft text-teal flex items-center justify-center">
-                      <Info className="w-4 h-4" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <h3 className="text-base font-semibold text-ink">Why did I get this order?</h3>
-                      <p className="text-xs text-slate tabular-nums">Order O0042, HSR Sector 2</p>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-[6px] bg-teal-soft text-teal text-xs font-medium">
-                    Verified safe
-                  </span>
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 py-3 px-3.5 rounded-[8px] bg-mist/70 border border-line text-xs">
-                  <div>
-                    <div className="text-faint">Rider</div>
-                    <div className="mt-0.5 font-medium text-ink">R52</div>
+          <Reveal delay={0.1} className="lg:col-span-6">
+            <SpotlightCard className="p-5 sm:p-7">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-edge">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl border border-edge bg-night text-glow flex items-center justify-center">
+                    <Info className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div>
-                    <div className="text-faint">Fatigue index</div>
-                    <div className="mt-0.5 font-medium text-ink tabular-nums">0.28 (low)</div>
-                  </div>
-                  <div>
-                    <div className="text-faint">Speed cap</div>
-                    <div className="mt-0.5 font-medium text-ink tabular-nums">25 km/h</div>
+                    <h3 className="text-base font-semibold text-fg">Why did I get this order?</h3>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-haze tabular-nums">Order O0042, HSR Sector 2</p>
                   </div>
                 </div>
+                <span className="px-2.5 py-1 rounded-full border border-edge bg-night font-mono text-[11px] uppercase tracking-[0.14em] text-glow">
+                  Verified safe
+                </span>
+              </div>
 
-                <ul className="mt-5 space-y-2.5">
-                  {ORDER_REASONS.map((reason) => (
-                    <li key={reason} className="flex items-start gap-2.5 text-sm leading-[1.55] text-slate">
-                      <span className="w-1.5 h-1.5 rounded-full bg-teal shrink-0 mt-2" aria-hidden="true" />
-                      <span>{reason}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="mt-5 pt-4 border-t border-line flex flex-wrap items-center justify-between gap-2 text-xs text-faint">
-                  <span>Next mandatory break in 1 h 42 m</span>
-                  <span className="tabular-nums">Decision log #99412</span>
+              <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 py-3 px-3.5 rounded-2xl bg-night border border-edge text-xs">
+                <div>
+                  <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-haze">Rider</div>
+                  <div className="mt-0.5 font-medium text-fg">R52</div>
+                </div>
+                <div>
+                  <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-haze">Fatigue index</div>
+                  <div className="mt-0.5 font-medium text-fg tabular-nums">0.28 (low)</div>
+                </div>
+                <div>
+                  <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-haze">Speed cap</div>
+                  <div className="mt-0.5 font-medium text-fg tabular-nums">25 km/h</div>
                 </div>
               </div>
-            </div>
-          </div>
+
+              <ul className="mt-5 space-y-2.5">
+                {ORDER_REASONS.map((reason) => (
+                  <li key={reason} className="flex items-start gap-2.5 text-sm leading-[1.55] text-haze">
+                    <span className="w-1.5 h-1.5 rounded-full bg-glow shrink-0 mt-2" aria-hidden="true" />
+                    <span>{reason}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-5 pt-4 border-t border-edge flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-haze">
+                <span>Next mandatory break in 1 h 42 m</span>
+                <span className="tabular-nums">Decision log #99412</span>
+              </div>
+            </SpotlightCard>
+          </Reveal>
         </div>
       </div>
     </section>

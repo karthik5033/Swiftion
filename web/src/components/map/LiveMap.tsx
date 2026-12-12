@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import DeckGL from '@deck.gl/react'
-import { LineLayer, PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
+import { PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
+import { PathStyleExtension } from '@deck.gl/extensions'
 import type { PickingInfo } from '@deck.gl/core'
 import Map from 'react-map-gl/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -17,7 +18,7 @@ import {
   riderFillColor,
   statusLabel,
   trailColors,
-  type DeliveryLink,
+  type RiderRoute,
   type MergedStore,
   type RiderTrail,
   type SelectedEntity,
@@ -31,16 +32,18 @@ export interface LiveMapProps {
   baselineRiders: LiveRider[]
   rushlessTrails?: RiderTrail[]
   baselineTrails?: RiderTrail[]
-  deliveryLinks?: DeliveryLink[]
+  /** each rider's real road route still ahead, from the simulation */
+  rushlessRoutes?: RiderRoute[]
+  baselineRoutes?: RiderRoute[]
   showRushLess: boolean
   showBaseline: boolean
   onSelectEntity: (entity: SelectedEntity) => void
 }
 
 const TOOLTIP_STYLE: Partial<CSSStyleDeclaration> = {
-  backgroundColor: '#FFFFFF',
-  color: '#1A1D21',
-  border: '1px solid #E3E5E1',
+  backgroundColor: 'rgb(var(--paper))',
+  color: 'rgb(var(--ink))',
+  border: '1px solid rgb(var(--line))',
   borderRadius: '6px',
   padding: '6px 10px',
   fontSize: '12px',
@@ -56,7 +59,8 @@ export function LiveMap({
   baselineRiders,
   rushlessTrails = [],
   baselineTrails = [],
-  deliveryLinks = [],
+  rushlessRoutes = [],
+  baselineRoutes = [],
   showRushLess,
   showBaseline,
   onSelectEntity,
@@ -167,17 +171,34 @@ export function LiveMap({
         getPath: (d) => d.path,
         getColor: (d) => trailColors(d.path.length, TEAL_RGB),
       }),
-      new LineLayer<DeliveryLink>({
-        id: 'delivering-links',
-        data: deliveryLinks,
-        visible: showRushLess,
+      new PathLayer<RiderRoute>({
+        id: 'baseline-routes',
+        data: baselineRoutes,
+        visible: showBaseline,
         pickable: false,
         widthUnits: 'pixels',
         getWidth: 1.5,
-        getSourcePosition: (d) => d.from,
-        getTargetPosition: (d) => d.to,
-        getColor: RGBA.deliveringLine,
+        capRounded: true,
+        jointRounded: true,
+        getPath: (d) => d.path,
+        getColor: RGBA.routeGhost,
       }),
+      new PathLayer<RiderRoute>({
+        id: 'rushless-routes',
+        data: rushlessRoutes,
+        visible: showRushLess,
+        pickable: false,
+        widthUnits: 'pixels',
+        getWidth: (d: RiderRoute) => (d.task === 'drop' ? 3 : 2),
+        capRounded: true,
+        jointRounded: true,
+        getPath: (d: RiderRoute) => d.path,
+        getColor: (d: RiderRoute) => (d.task === 'drop' ? RGBA.routeDrop : d.task === 'store' ? RGBA.routeStore : RGBA.routeMove),
+        // dashed = riding empty (to a store, or repositioning); solid = carrying orders
+        getDashArray: (d: RiderRoute) => (d.task === 'drop' ? [0, 0] : [4, 3]),
+        dashJustified: true,
+        extensions: [new PathStyleExtension({ dash: true })],
+      } as never),
       new ScatterplotLayer<LiveOrder>({
         id: 'orders',
         data: orders,
@@ -289,7 +310,8 @@ export function LiveMap({
       floodSpots,
       baselineTrails,
       rushlessTrails,
-      deliveryLinks,
+      rushlessRoutes,
+      baselineRoutes,
       orders,
       baselineRiders,
       rushlessRiders,

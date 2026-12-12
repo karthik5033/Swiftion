@@ -28,7 +28,7 @@ export function EmptyState({
         {icon ?? <Inbox className="h-5 w-5" aria-hidden="true" />}
       </div>
       <div className="space-y-1">
-        <h3 className="text-base font-semibold text-ink">{title}</h3>
+        <h3 className="text-base font-medium tracking-[-0.01em] text-ink">{title}</h3>
         {description ? (
           <p className="max-w-lg text-sm leading-relaxed text-slate">{description}</p>
         ) : null}

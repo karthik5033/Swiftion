@@ -188,7 +188,7 @@ export function ScenarioSweepPanel({ scenarios, seed }: ScenarioSweepPanelProps)
       <div className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="text-base font-semibold text-ink">Scenario sweep</h3>
+            <h3 className="text-base font-medium tracking-[-0.01em] text-ink">Scenario sweep</h3>
             {avgImprovementPct !== null ? (
               <Badge tone={avgImprovementPct >= 0 ? 'teal' : 'rose'} className="tnum">
                 Average improvement {avgImprovementPct >= 0 ? '' : '-'}
@@ -285,27 +285,27 @@ export function ScenarioSweepPanel({ scenarios, seed }: ScenarioSweepPanelProps)
                 barCategoryGap="24%"
                 margin={{ top: 8, right: 12, left: -12, bottom: 20 }}
               >
-                <CartesianGrid stroke="#E3E5E1" strokeDasharray="3 3" vertical={false} />
+                <CartesianGrid stroke="rgb(var(--line))" strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="name"
                   interval={0}
                   angle={-18}
                   textAnchor="end"
                   height={66}
-                  tick={{ fill: '#5B626B', fontSize: 11 }}
-                  axisLine={{ stroke: '#E3E5E1' }}
+                  tick={{ fill: 'rgb(var(--slate))', fontSize: 11 }}
+                  axisLine={{ stroke: 'rgb(var(--line))' }}
                   tickLine={false}
                 />
                 <YAxis
                   tickFormatter={(v: number | string) => `${v}m`}
-                  tick={{ fill: '#5B626B', fontSize: 12 }}
+                  tick={{ fill: 'rgb(var(--slate))', fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
                   width={44}
                 />
-                <Tooltip content={<SweepTooltip />} cursor={{ fill: '#F5F6F4', fillOpacity: 0.7 }} />
-                <Bar dataKey="baselineAvg" name="Baseline" fill="#A7ADB3" radius={[3, 3, 0, 0]} maxBarSize={24} />
-                <Bar dataKey="rushlessAvg" name="RushLess" fill="#0F6E68" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                <Tooltip content={<SweepTooltip />} cursor={{ fill: 'rgb(var(--mist))', fillOpacity: 0.7 }} />
+                <Bar dataKey="baselineAvg" name="Baseline" fill="rgb(var(--ghost))" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                <Bar dataKey="rushlessAvg" name="RushLess" fill="rgb(var(--teal))" radius={[3, 3, 0, 0]} maxBarSize={24} />
               </BarChart>
             </ResponsiveContainer>
           </div>
